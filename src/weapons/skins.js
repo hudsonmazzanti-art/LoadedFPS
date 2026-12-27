@@ -205,6 +205,6 @@ export function getDecals() {
   // chip face
   g.save(); g.translate(896, 640); g.fillStyle = PAL.red; g.fillRect(-128, -128, 256, 256); g.fillStyle = PAL.cream; for (let i = 0; i < 8; i++) { g.save(); g.rotate(i / 8 * TAU); g.fillRect(-20, -130, 40, 38); g.restore(); } g.beginPath(); g.arc(0, 0, 76, 0, TAU); g.fill(); g.fillStyle = PAL.red; g.beginPath(); g.arc(0, 0, 62, 0, TAU); g.fill(); g.fillStyle = PAL.cream; spade(g, 0, 0, 40); g.restore();
   // name plates
-  WEAPON_IDS.forEach((id, i) => { const y = 512 + i * 84; g.fillStyle = PAL.ink; g.fillRect(0, y, 512, 84); g.strokeStyle = PAL.mustard; g.lineWidth = 6; g.strokeRect(10, y + 9, 492, 66); g.fillStyle = PAL.cream; g.font = `52px Shrikhand,"Cooper Black",${F}`; let w = g.measureText(WEAPONS[id].name).width; g.save(); g.translate(256, y + 45); g.scale(Math.min(1, 440 / w), 1); g.fillText(WEAPONS[id].name, 0, 0); g.restore(); });
+  WEAPON_IDS.forEach((id, i) => { const y = 512 + i * 84; g.fillStyle = PAL.ink; g.fillRect(0, y, 512, 84); g.strokeStyle = PAL.mustard; g.lineWidth = 6; g.strokeRect(10, y + 9, 492, 66); g.fillStyle = PAL.cream; g.font = `52px Spicy Rice,"Cooper Black",${F}`; let w = g.measureText(WEAPONS[id].name).width; g.save(); g.translate(256, y + 45); g.scale(Math.min(1, 440 / w), 1); g.fillText(WEAPONS[id].name, 0, 0); g.restore(); });
   decalTex = finish(c); return decalTex;
 }

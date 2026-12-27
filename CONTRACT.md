@@ -5,6 +5,8 @@ You can tap reload again to skill-stop each reel. Kills drop chips into a pot; a
 (five-card hand = poker hand = damage multiplier), then choose to cash out or let it ride. A roulette wheel picks each wave's twist.
 Play money only: nothing is ever bought with real money, and printed odds are the true odds.
 
+**Update: the art direction is now a 1930s rubber-hose cartoon** (inked outlines, pie-cut eyes, white gloves, big band score; fonts Spicy Rice and Grandstander). Where the 1970s notes below disagree, this line wins.
+
 **Art direction: 1970s Vegas lounge.** Tomato red, tangerine, mustard, cream, chocolate, with turquoise as support and hot pink as
 sharp accent (see PAL in src/config.js). Sunburst mirrors, wood panelling, globe lamps, marquee bulbs, shag, terrazzo, loud geometric carpet.
 Chunky, rounded, toy-like low-poly with confident silhouettes. Think a Saul Bass poster turned into a stop-motion set.

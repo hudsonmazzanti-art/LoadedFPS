@@ -4,7 +4,7 @@ import { PAL, SYMBOL_IDS } from '../config.js';
 import { drawSymbol } from '../symbols.js';
 import { rng } from './kit.js';
 
-export const FONT = "'Shrikhand','Cooper Black','Bowlby One',Georgia,serif";
+export const FONT = "'Spicy Rice','Cooper Black','Bowlby One',Georgia,serif";
 export const FONT_NUM = "'Bowlby One','Arial Black',Impact,sans-serif";
 const TAU = Math.PI * 2;
 

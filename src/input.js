@@ -55,7 +55,7 @@ export function createInput(canvas, ui, settings) {
   document.addEventListener('visibilitychange', () => { if (document.hidden) { clear(); if (st.active) st.pause = true; } });
 
   // ---- touch
-  const R = 52;
+  const R = 64;
   const drawStick = (x, y) => { T.knob.style.transform = `translate(${x}px,${y}px)`; };
   const cap = (el, id) => { try { el.setPointerCapture(id); } catch {} };
   T.move.addEventListener('pointerdown', e => {
@@ -73,27 +73,37 @@ export function createInput(canvas, ui, settings) {
       const b = T.move.getBoundingClientRect(); T.stick.style.left = (mv.x - b.left) + 'px'; T.stick.style.top = (mv.y - b.top) + 'px';
     }
     drawStick(x, y);
-    const m = Math.min(1, Math.hypot(x, y) / R), q = m < .14 ? 0 : Math.min(1, (m - .14) / .6), n = Math.hypot(x, y) || 1;
+    const m = Math.min(1, Math.hypot(x, y) / R), q = m < .16 ? 0 : Math.min(1, (m - .16) / .55), n = Math.hypot(x, y) || 1;
     st.mx = x / n * q; st.mz = y / n * q;
   });
   const endMove = e => { if (mv && e.pointerId === mv.id) { mv = null; st.mx = st.mz = 0; drawStick(0, 0); T.stick.classList.remove('on'); T.stick.style.cssText = ''; } };
   T.move.addEventListener('pointerup', endMove); T.move.addEventListener('pointercancel', endMove); T.move.addEventListener('lostpointercapture', endMove);
 
-  const lookOn = (el, onDown, onUp) => {
-    el.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') return; e.preventDefault(); e.stopPropagation(); setDev('touch'); cap(el, e.pointerId); looks.set(e.pointerId, { x: e.clientX, y: e.clientY, t: performance.now() }); onDown?.(); });
+  // One finger steers at a time. A finger may start anywhere on the right, even on a button: if it moves it steers, if it taps it presses.
+  const SLOP = 7, HOLD = 130; let steer = null;
+  const lookOn = (el, press, release, opt = {}) => {
+    el.addEventListener('pointerdown', e => {
+      if (e.pointerType === 'mouse') return; e.preventDefault(); e.stopPropagation(); setDev('touch');
+      if (settings.lookSmooth && !press && Math.max(e.width || 0, e.height || 0) > 110) return; // a palm, not a finger
+      cap(el, e.pointerId); const l = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now(), t0: e.timeStamp, moved: false, done: false };
+      looks.set(e.pointerId, l); if (steer == null || !looks.has(steer)) steer = e.pointerId;
+      if (press && opt.now?.()) { l.done = true; press(); }
+      // wait for the next frame before deciding: on a stuttering phone queued moves arrive after the timer but before the frame
+      else if (press) l.timer = setTimeout(() => requestAnimationFrame(() => { if (looks.get(e.pointerId) !== l || l.moved || l.done || looks.get(steer)?.moved) return; l.done = true; press(); }), HOLD); // parked on a button while another finger aims: a bump, not a press
+    });
     el.addEventListener('pointermove', e => {
-      const l = looks.get(e.pointerId); if (!l) return;
-      const dx = e.clientX - l.x, dy = e.clientY - l.y, now = performance.now(), sp = Math.hypot(dx, dy) / Math.max(4, now - l.t);
-      l.x = e.clientX; l.y = e.clientY; l.t = now;
-      const k = .0058 * settings.sens * (1 + Math.min(1.1, sp * .55)); // gentle acceleration: small drags aim, flicks turn around
+      const l = looks.get(e.pointerId); if (!l) return; let dx = e.clientX - l.x, dy = e.clientY - l.y; const now = performance.now(), dt = Math.max(4, now - l.t), sm = settings.lookSmooth;
+      if (!l.moved) { if (Math.hypot(e.clientX - l.x0, e.clientY - l.y0) < (press ? SLOP * 1.6 : sm ? SLOP * .7 : 2)) return; l.moved = true; l.x = e.clientX; l.y = e.clientY; l.t = now; clearTimeout(l.timer); if (!looks.get(steer)?.moved) steer = e.pointerId; return; }
+      l.x = e.clientX; l.y = e.clientY; l.t = now; if (steer !== e.pointerId) return; const d = Math.hypot(dx, dy); if (d > 140) return; // two fingers merged into one
+      const sp = d / dt; let k = .0058 * settings.sens * (1 + Math.min(1.1, sp * .55)); if (sm) k *= .45 + .55 * Math.min(1, sp / .12); // tremor is slow and tiny, real aiming is not
       st.lookX += dx * k; st.lookY += dy * k * .8;
     });
-    const up = e => { if (looks.delete(e.pointerId)) onUp?.(); };
+    const up = e => { const l = looks.get(e.pointerId); if (!l) return; looks.delete(e.pointerId); clearTimeout(l.timer); if (steer === e.pointerId) { steer = null; for (const [id, o] of looks) if (o.moved) steer = id; } if (press && !l.moved && !l.done && e.type === 'pointerup' && e.timeStamp - l.t0 < 280 && Math.hypot(e.clientX - l.x0, e.clientY - l.y0) < SLOP * 1.6) press(); release?.(); };
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('lostpointercapture', up);
   };
   lookOn(T.look);
-  lookOn(T.fire, () => { st.fire = true; st.firePressed = true; T.fire.classList.add('down'); }, () => { st.fire = false; T.fire.classList.remove('down'); });
-  for (const k of ['jump', 'dash', 'reload', 'swap', 'use']) lookOn(T[k], () => { st[k] = true; T[k].classList.add('down'); try { navigator.vibrate?.(8); } catch {} }, () => T[k].classList.remove('down'));
+  lookOn(T.fire, () => { st.fire = true; st.firePressed = true; T.fire.classList.add('down'); }, () => { st.fire = false; T.fire.classList.remove('down'); }, { now: () => true });
+  for (const k of ['jump', 'dash', 'reload', 'swap', 'use']) lookOn(T[k], () => { st[k] = true; T[k].classList.add('down'); try { navigator.vibrate?.(8); } catch {} setTimeout(() => T[k].classList.remove('down'), 140); }, null, { now: () => k === 'reload' && !!st.spinning }); // stopping a reel is about timing, so that one is instant
   T.pause.addEventListener('click', () => { if (st.active) st.pause = true; });
   addEventListener('touchmove', e => { if (st.active && e.cancelable) e.preventDefault(); }, { passive: false });
 

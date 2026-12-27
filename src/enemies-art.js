@@ -16,6 +16,7 @@ const { THREE, Rig, Builder, makeMaterial, clamp, smooth, TAU } = K;
 const DEFS = { stacker, dealer, dicer, eye, bouncer, joker, bandit, pitboss, onearm };
 const TPL = {};
 const EMPTY = {};
+const BEAT = 124 / 60; // everybody bounces to the band
 let seq = 0;
 
 export const enemyTemplate = (type) => {
@@ -34,10 +35,11 @@ export function createEnemyModel(type) {
   const R = cfg.height * 1.15 + 0.6; mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, cfg.height * 0.55, 0), R); root.add(mesh);
   const muzzle = new THREE.Object3D(), mz = def.muzzle, mb = tpl.bones[tpl.index[mz[0]]].pos; muzzle.position.set(mz[1] - mb[0], mz[2] - mb[1], mz[3] - mb[2]); rig.get(mz[0]).add(muzzle);
   const head = rig.get('head'), id = seq++;
-  const st = { t: 0, ph: 0, mv: 0, windup: 0, attack: 0, dead: 0, spawn: 1, hurt: 0, blink: 1, charge: 0.6, chase: 0.8, glow: 0, snap: true, fresh: true };
+  const st = { t: 0, ph: 0, mv: 0, windup: 0, attack: 0, dead: 0, spawn: 1, hurt: 0, blink: 1, charge: 0.6, chase: 0.8, glow: 0, dip: 0, snap: true, fresh: true };
   const model = { type, root, muzzle, head, rig, mesh, material, materials: [material] };
   if (def.init) def.init(st, model);
-  const stride = def.stride || 1.35, seed = (id * 0.618034) % 1;
+  rig.freeHips = tpl.index.thL !== undefined && tpl.bones[tpl.index.thL].parent === 0;
+  const cadence = (def.beats || 1) * BEAT * TAU, dipH = def.dip || 0, seed = (id * 0.618034) % 1;
 
   model.reset = () => {
     st.t = seed * 9; st.ph = 0; st.mv = 0; st.windup = st.attack = st.dead = st.hurt = st.glow = 0; st.spawn = 1; st.blink = 1; st.charge = 0.6; st.chase = 0.8; st.snap = st.fresh = true;
@@ -51,14 +53,18 @@ export function createEnemyModel(type) {
     const mode = s.mode || 'idle', p = clamp(s.p || 0), speed = s.speed || 0;
     st.t += dt; const t = st.t;
     const mvT = mode === 'windup' || mode === 'dead' ? 0 : clamp(speed / (cfg.speed * 0.75)); st.mv = st.snap ? mvT : st.mv + (mvT - st.mv) * (1 - Math.exp(-11 * dt));
-    st.ph = (st.ph + speed * dt / stride * TAU) % (TAU * 4);
+    st.ph = (st.ph + cadence * dt * (speed > 0.2 ? clamp(speed / cfg.speed, 0.55, 1.35) : 0)) % (TAU * 4);
     st.windup = mode === 'windup' ? Math.max(p, 0.001) : 0; st.attack = mode === 'attack' ? Math.max(p, 0.001) : 0; st.dead = mode === 'dead' ? Math.max(p, 0.001) : 0;
     st.spawn = s.spawn === undefined ? 1 : clamp(s.spawn); st.hurt = clamp(s.hurt || 0); st.glow = 0;
     const bp = (t * 0.31 + seed) % 1; st.blink = bp < 0.05 && mode !== 'windup' ? Math.max(0.1, Math.abs(bp - 0.025) / 0.025) : 1;
     const burn = clamp(s.burn || 0), shock = clamp(s.shock || 0), hurt = st.hurt;
 
+    // knees dip on every beat; hoses answer a moment later
+    const alive = 1 - clamp(st.dead * 4), bph = t * BEAT * TAU, dn = 0.5 + 0.5 * Math.cos(bph); st.dip = dn * dn * alive * (1 - st.windup * 0.8) * (1 - st.attack * 0.5); rig.sink = st.dip * dipH * (1 - st.mv * 0.55); rig.wob = Math.sin(bph - 1.1) * (0.11 + st.mv * 0.06) * alive;
+
     rig.begin();
     def.animate(rig, dt, s, st);
+    { const q = 1.025 - st.dip * 0.075, w = 1 / Math.sqrt(q); rig.S('base', w, q, w); }
     // shared reactions: hit flinch, electric jitter, airborne stretch, final shrink into the pop
     if (hurt) { rig.S('base', 1 + hurt * 0.05, 1 - hurt * 0.07, 1 + hurt * 0.05); }
     if (shock) { rig.P('base', Math.sin(t * 83) * 0.03 * shock, 0, Math.cos(t * 71) * 0.03 * shock); rig.R('base', 0, Math.sin(t * 97) * 0.06 * shock, Math.sin(t * 61) * 0.05 * shock); }

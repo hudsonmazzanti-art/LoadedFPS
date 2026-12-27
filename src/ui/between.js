@@ -5,7 +5,7 @@ import { I } from './icons.js';
 import { cardSVG, miniSVG, cardLabel, BACK } from './cardart.js';
 
 // Shrink a title until its longest word fits.
-function fit(n) { let s = parseFloat(getComputedStyle(n).fontSize); const words = n.textContent.split(' '), x = fit.c ||= document.createElement('canvas').getContext('2d'); x.font = `${s}px Shrikhand, Georgia, serif`; const w = Math.max(...words.map(t => x.measureText(t).width)) + 3; if (w > n.clientWidth) n.style.fontSize = Math.max(12, Math.floor(s * n.clientWidth / w * 4) / 4) + 'px'; }
+function fit(n) { let s = parseFloat(getComputedStyle(n).fontSize); const words = n.textContent.split(' '), x = fit.c ||= document.createElement('canvas').getContext('2d'); x.font = `${s}px "Spicy Rice", Georgia, serif`; const w = Math.max(...words.map(t => x.measureText(t).width)) + 3; if (w > n.clientWidth) n.style.fontSize = Math.max(12, Math.floor(s * n.clientWidth / w * 4) / 4) + 'px'; }
 
 export function between(ctx, d) {
   const { play, mount } = ctx;

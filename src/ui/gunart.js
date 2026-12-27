@@ -24,5 +24,5 @@ const G = {
 };
 export function gunSVG(id, skin = 'house', cls = '') {
   const s = SKINS[skin] || SKINS.house, u = 'g' + (++uid), p = PAT[s.pattern](s);
-  return `<svg class="gun ${cls}" viewBox="0 0 200 100" aria-hidden="true"><defs><pattern id="${u}" width="60" height="60" patternUnits="userSpaceOnUse"><rect width="60" height="60" fill="${s.body}"/>${p}</pattern></defs>${G[id](s, `url(#${u})`)}</svg>`;
+  return `<svg class="gun ${cls}" viewBox="0 0 200 100" aria-hidden="true"><defs><pattern id="${u}" width="60" height="60" patternUnits="userSpaceOnUse"><rect width="60" height="60" fill="${s.body}"/>${p}</pattern></defs><g stroke="#211510" stroke-width="2.6" stroke-linejoin="round">${G[id](s, `url(#${u})`)}</g></svg>`;
 }

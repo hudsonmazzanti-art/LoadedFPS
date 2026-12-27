@@ -9,6 +9,7 @@ import { createInput } from './input.js';
 import { createWeaponModel } from './weapons-art.js';
 import { createEnemyModel, prewarmEnemies } from './enemies-art.js';
 import { Game } from './game.js';
+import { createFilm } from './film.js';
 
 const canvas = document.getElementById('view'), save = loadSave(), S = save.settings, persist = () => store(save);
 const coarse = matchMedia('(pointer:coarse)').matches;
@@ -27,8 +28,14 @@ let world = null;
 function setWorld(id) { if (world?.id === id) return world; if (world) { scene.remove(world.group); world.dispose(); } world = createWorld(id, { quality: quality() }); world.id = id; scene.add(world.group); scene.background = world.background; scene.fog = world.fog; return world; }
 const game = new Game({ scene, camera, vmRoot, fx, audio, ui, input, save, persist, setWorld }); game.lowEnd = coarse; game.onMount = () => onMount();
 
+const film = createFilm(renderer, { samples: coarse ? 0 : 4 }), filmSet = () => film.set({ mode: S.film, calm: S.reduceFlash });
+function draw(gun) {
+  if (S.film !== 'off') return film.render(scene, camera, gun ? vmScene : null, vmCam, T);
+  renderer.clear(); renderer.render(scene, camera); if (gun) { renderer.clearDepth(); renderer.render(vmScene, vmCam); }
+}
+const touchSet = () => { ui.setTouchScale?.(S.buttonSize); ui.setFireButton?.(S.fireButton || !S.autoFire); if (game.vm) onMount(); };
 // ------------------------------------------------------------------ sizing and adaptive resolution
-let pr = 1, prMax = 1, W = 1, H = 1;
+let T = 0, pr = 1, prMax = 1, W = 1, H = 1;
 function applyQuality() { const d = devicePixelRatio || 1; prMax = S.quality === 'low' ? Math.min(d, 1) : S.quality === 'high' ? Math.min(d, 2) : Math.min(d, coarse ? 1.6 : 1.75); pr = prMax; resize(); }
 function resize() {
   W = Math.max(1, innerWidth); H = Math.max(1, innerHeight); renderer.setPixelRatio(pr); renderer.setSize(W, H, false); const a = W / H;
@@ -64,7 +71,7 @@ game.onPause = () => { if (paused || !game.running) return; paused = true; input
 const resume = () => { ui.hideAll(); paused = false; audio.setMusic(game.state === 'between' ? 'shop' : game.boss || game.wave % 5 === 0 ? 'boss' : 'fight'); input.setActive(true); input.lock(); clock = performance.now(); };
 const pauseMenu = () => { screen = 'pause'; ui.pause({ pot: Math.round(game.pot), wave: game.wave, hand: game.hand, on: { resume: () => { screen = 'game'; resume(); }, settings: () => settings(pauseMenu), quit: () => { ui.hideAll(); paused = false; screen = 'game'; game.finish(false); } } }); };
 function settings(back) {
-  screen = 'settings'; ui.settings({ values: S, on: { change: (k, v) => { S[k] = v; if (k === 'sfx' || k === 'music') vols(); if (k === 'quality') applyQuality(); if (k === 'fov') fov(0); if (k === 'reduceFlash') fx.setReduceFlash(v); persist(); }, reset: () => { Object.assign(S, DEFAULT_SETTINGS); vols(); applyQuality(); persist(); settings(back); }, back } });
+  screen = 'settings'; ui.settings({ values: S, on: { change: (k, v) => { S[k] = v; if (k === 'sfx' || k === 'music') vols(); if (k === 'quality') applyQuality(); if (k === 'fov') fov(0); if (k === 'reduceFlash') { fx.setReduceFlash(v); filmSet(); } if (k === 'film') filmSet(); if (k === 'buttonSize' || k === 'fireButton' || k === 'autoFire') touchSet(); persist(); }, reset: () => { Object.assign(S, DEFAULT_SETTINGS); vols(); applyQuality(); filmSet(); touchSet(); fx.setReduceFlash(S.reduceFlash); persist(); settings(back); }, back } });
 }
 const view = () => ({ bank: save.bank, save: { weapons: save.weapons, weapon: save.weapon, skins: save.skins, skin: save.skin, comps: save.comps } });
 const pay = n => { if (save.bank < n) return false; save.bank -= n; return true; };
@@ -88,24 +95,23 @@ function drawPreview(t) {
   renderer.setViewport(0, H - h, w, h); renderer.setScissor(0, H - h, w, h); renderer.setScissorTest(true); renderer.autoClear = true; renderer.render(vmScene, pvCam); renderer.autoClear = false; renderer.setScissorTest(false); renderer.setViewport(0, 0, W, H); const g = cv.getContext('2d'); g.clearRect(0, 0, cw, ch); g.drawImage(canvas, 0, 0, cw, ch, 0, 0, cw, ch);
 }
 // ------------------------------------------------------------------ loop
-let clock = performance.now(), T = 0, slowF = 0, fastF = 0, cool = 0;
+let clock = performance.now(), slowF = 0, fastF = 0, cool = 0;
 function frame(now) {
   requestAnimationFrame(frame); let dt = (now - clock) / 1000; clock = now; if (dt <= 0) return; const real = dt; dt = Math.min(dt, .05); T += dt;
   if (screen === 'game' && real < .3 && S.quality === 'auto') { cool -= real; if (real > .0225) slowF += 1; else slowF = Math.max(0, slowF - .5); if (real < .0175) fastF++; else fastF = 0; if (cool < 0 && slowF > 40 && pr > .7) { pr = Math.max(.7, pr * .86); slowF = 0; cool = 2; resize(); } else if (cool < 0 && fastF > 900 && pr < prMax) { pr = Math.min(prMax, pr * 1.08); fastF = 0; cool = 6; resize(); } }
   step(dt);
 }
 function step(dt) {
-  if (paused) { renderer.clear(); renderer.render(scene, camera); if (game.vm) { renderer.clearDepth(); renderer.render(vmScene, vmCam); } return; }
+  if (paused) { draw(!!game.vm); return; }
   if (screen === 'shop') { renderer.clear(); drawPreview(T); }
   if (game.running) { game.update(dt); fov(game.fovAdd || 0); world.update(game.dt ?? dt, T); fx.update(game.dt ?? dt, camera); }
-  else { world.update(dt, T); fx.update(dt, camera); if (screen !== 'game') { const p = world.playerSpawn, y = p.yaw || 0; camera.position.set(p.x + Math.cos(y) * Math.sin(T * .16) * 1.1, 1.75 + Math.sin(T * .23) * .15, p.z - Math.sin(y) * Math.sin(T * .16) * 1.1); camera.rotation.set(-.03 + Math.sin(T * .19) * .02, y + Math.sin(T * .16) * -.14, 0, 'YXZ'); fov(0); for (const c of cast) { c.s.t += dt; c.m.animate(dt, c.s); } } }
-  if (screen === 'shop') { renderer.clear(); renderer.render(scene, camera); return; }
-  renderer.clear(); renderer.render(scene, camera); if (screen === 'game' && game.running && game.vm) { renderer.clearDepth(); renderer.render(vmScene, vmCam); }
+  else { world.update(dt, T); fx.update(dt, camera); if (screen !== 'game') { const p = world.playerSpawn, y = p.yaw || 0; camera.position.set(p.x + Math.cos(y) * Math.sin(T * .16) * 1.1, 1.75 + Math.sin(T * .23) * .15, p.z - Math.sin(y) * Math.sin(T * .16) * 1.1); camera.rotation.set(-.03 + Math.sin(T * .19) * .02, y + Math.sin(T * .16) * -.14, 0, 'YXZ'); fov(0); for (const c of cast) { c.s.t += dt; c.acc = (c.acc || 0) + dt; if (c.acc >= 1 / 15) { c.m.animate(c.acc, c.s); c.acc = 0; } } } }
+  draw(screen === 'game' && game.running && !!game.vm);
 }
 addEventListener('pointerdown', () => audio.unlock(), true); addEventListener('keydown', () => audio.unlock(), true); addEventListener('touchend', () => audio.unlock(), true);
 document.addEventListener('visibilitychange', () => { if (document.hidden) audio.suspend(); else audio.resume(); });
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (game.running) game.onPause(); }); canvas.addEventListener('webglcontextrestored', () => applyQuality());
-vols(); applyQuality(); fx.setReduceFlash(S.reduceFlash);
+vols(); applyQuality(); fx.setReduceFlash(S.reduceFlash); filmSet(); touchSet();
 const boot = () => { prewarmEnemies(); title(); renderer.compile(scene, camera); const b = document.getElementById('boot'); b.dataset.done = 1; b.style.opacity = 0; setTimeout(() => b.remove(), 400); requestAnimationFrame(t => { clock = t; frame(t); }); };
-(document.fonts?.load ? Promise.race([Promise.all(['italic 40px Shrikhand', '40px Shrikhand', '40px "Bowlby One"', '600 20px "Familjen Grotesk"'].map(f => document.fonts.load(f, 'Loaded 0123'))).catch(() => {}), new Promise(r => setTimeout(r, 2500))]) : Promise.resolve()).then(() => setTimeout(boot, 30));
-if (__DEV__) Object.assign(window, { G: game, UI: ui, R: renderer, SV: save, step, IN: input, AU: audio, CAM: camera, SCN: scene });
+(document.fonts?.load ? Promise.race([Promise.all(['italic 40px Spicy Rice', '40px Spicy Rice', '40px "Bowlby One"', '600 20px "Grandstander"'].map(f => document.fonts.load(f, 'Loaded 0123'))).catch(() => {}), new Promise(r => setTimeout(r, 2500))]) : Promise.resolve()).then(() => setTimeout(boot, 30));
+if (__DEV__) Object.assign(window, { FILM: filmSet, G: game, UI: ui, R: renderer, SV: save, step, IN: input, AU: audio, CAM: camera, SCN: scene });

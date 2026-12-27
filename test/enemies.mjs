@@ -1,4 +1,4 @@
-// node test/enemies.mjs [turn|modes|far|spheres|check ...] [--type=a,b]
+// node test/enemies.mjs [turn|modes|far|film|spheres|line|check ...] [--type=a,b]
 import { createRequire } from 'module'; import esbuild from 'esbuild'; import http from 'http';
 const { chromium } = createRequire(import.meta.url)(process.env.PW || 'playwright');
 const root = new URL('..', import.meta.url).pathname;
@@ -14,13 +14,14 @@ const shot = async (name, cells, cols, opt) => { await pg.evaluate(([c, n, o]) =
 if (want('turn')) for (const t of types) await shot('turn-' + t, [0, 0.6, Math.PI / 2, Math.PI, -0.6, -Math.PI / 2].map((yaw) => ({ type: t, yaw, reels: t === 'onearm' ? ['seven', 'seven', 'seven'] : undefined })), 3);
 if (want('modes')) for (const t of types) {
   const sp = { stacker: 3.4, dealer: 2.4, dicer: 5.2, eye: 3.6, bouncer: 2.2, joker: 4.2, bandit: 6.4, pitboss: 2.4, onearm: 1.7 }[t], y = 0.55, c = (o, yaw = y) => ({ type: t, o, yaw, pad: 1.6 });
-  const L = [c({}), c({ mode: 'move', speed: sp, frames: 60 }), c({ mode: 'move', speed: sp, frames: 66 }), c({ mode: 'move', speed: sp, frames: 73 }), c({ mode: 'windup', p: .4 }), c({ mode: 'windup', p: 1 }), c({ mode: 'attack', p: .12 }), c({ mode: 'attack', p: .3 }), c({ mode: 'attack', p: .75 }), c({ mode: 'dead', p: .2 }), c({ mode: 'dead', p: .5 }), c({ mode: 'dead', p: .82 }), c({ hurt: 1 }), c({ burn: 1 }), c({ shock: 1, frames: 63 }), c({ spawn: .25 }), c({ spawn: .55 }), c({ spawn: .8 }), c({ hp: .5 }), c({ hp: .2 })];
+  const L = [c({}), c({ mode: 'move', speed: sp, frames: 15 }), c({ mode: 'move', speed: sp, frames: 17 }), c({ mode: 'move', speed: sp, frames: 19 }), c({ mode: 'windup', p: .4 }), c({ mode: 'windup', p: 1 }), c({ mode: 'attack', p: .12 }), c({ mode: 'attack', p: .3 }), c({ mode: 'attack', p: .75 }), c({ mode: 'dead', p: .2 }), c({ mode: 'dead', p: .5 }), c({ mode: 'dead', p: .82 }), c({ hurt: 1 }), c({ burn: 1 }), c({ shock: 1, frames: 16 }), c({ spawn: .25 }), c({ spawn: .55 }), c({ spawn: .8 }), c({ hp: .5 }), c({ hp: .2 })];
   if (t === 'pitboss') { L[18] = c({ mode: 'attack', p: .4, data: { attack: 'spin' } }); L[19] = c({ mode: 'attack', p: .4, data: { attack: 'cards' } }); }
   if (t === 'onearm') { L[18] = c({ mode: 'attack', p: .5, data: { spin: true } }); L[19] = c({ mode: 'idle', data: { spin: 1 } }); }
   await shot('modes-' + t, L, 5);
 }
 if (want('spheres')) await shot('spheres', TYPES.map((type) => ({ type, spheres: true, yaw: 0 })), 5);
 if (want('line')) await shot('line', TYPES.map((type) => ({ type, yaw: .35 })), 5);
+if (want('film')) { const R = ['seven', 'seven', 'seven']; await shot('film', TYPES.map((type) => ({ type, yaw: .35, reels: type === 'onearm' ? R : undefined })), 5, { film: 'color' }); await shot('film-far', TYPES.map((type) => ({ type, far: true, crop: 14, yaw: .4 })), 9, { film: 'color' }); }
 if (want('far')) { await shot('far', TYPES.map((type) => ({ type, far: true, yaw: .4 })), 5); await shot('farzoom', TYPES.map((type) => ({ type, far: true, crop: 5.2, yaw: .4 })), 9); }
 if (want('check')) {
   const r = await pg.evaluate((T) => {

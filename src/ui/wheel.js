@@ -1,24 +1,26 @@
 // The mod roulette. A big wheel leans in from the top edge; the ball settles at its lowest point, above the name plate.
+import { pieEye } from './mascot.js';
 import { el, $, anim, calm, esc, SPRING, IN } from './dom.js';
 import { I, MOD_IC } from './icons.js';
-const TAU = Math.PI * 2, INK = '#1d0f0c';
+const FADE = { '#f3b63a': '#e2ad45', '#d8321f': '#c4412f', '#0fa3a0': '#3d948c', '#ff7fa5': '#e08a8c', '#f2762e': '#d97b3c', '#5a1420': '#5b2423', '#0c6b52': '#3c6b4f' };
+const TAU = Math.PI * 2, INK = '#211510';
 const darkText = c => ['#f3b63a', '#ff7fa5', '#f2762e'].includes(c);
 function paint(mods) {
   const S = 900, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d'), n = mods.length, w = TAU / n; x.translate(S / 2, S / 2);
   const disc = (r, f) => { x.beginPath(); x.arc(0, 0, r, 0, TAU); x.fillStyle = f; x.fill(); };
-  disc(448, INK); disc(440, '#7a3b1c'); disc(402, '#c98a2b'); disc(392, INK);
+  disc(448, INK); disc(440, '#7b4a2a'); disc(402, '#e2ad45'); disc(392, INK);
   mods.forEach((m, i) => {
     // pocket i is centred at angle i*w measured from straight down
-    const a = Math.PI / 2 + i * w; x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, 386, a - w / 2, a + w / 2); x.closePath(); x.fillStyle = m.color; x.fill();
-    x.save(); x.rotate(a - Math.PI / 2); const ink = darkText(m.color) ? INK : '#fff0d2';
-    x.font = '34px Shrikhand, Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = ink;
-    let fs = 38; do { x.font = `${--fs}px Shrikhand, Georgia, serif`; } while (x.measureText(m.name).width > 182); x.fillText(m.name, 0, 256);
-    const svg = I[MOD_IC[m.id]] || I.fire; x.translate(-37, 152); x.scale(1.55, 1.55); icon(x, svg, ink, m.color); x.restore();
+    const a = Math.PI / 2 + i * w; x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, 386, a - w / 2, a + w / 2); x.closePath(); x.fillStyle = FADE[m.color] || m.color; x.fill();
+    x.save(); x.rotate(a - Math.PI / 2); const ink = darkText(m.color) ? INK : '#f3e3bf';
+    x.font = '34px "Spicy Rice", Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = ink;
+    let fs = 38; do { x.font = `${--fs}px "Spicy Rice", Georgia, serif`; } while (x.measureText(m.name).width > 182); x.fillText(m.name, 0, 256);
+    const svg = I[MOD_IC[m.id]] || I.fire; x.translate(-37, 152); x.scale(1.55, 1.55); icon(x, svg, ink, FADE[m.color] || m.color); x.restore();
   });
-  x.lineWidth = 7; x.strokeStyle = '#fff0d2'; for (let i = 0; i < n; i++) { const a = Math.PI / 2 + (i + .5) * w; x.beginPath(); x.moveTo(Math.cos(a) * 140, Math.sin(a) * 140); x.lineTo(Math.cos(a) * 386, Math.sin(a) * 386); x.stroke(); }
-  disc(146, INK); disc(138, '#c98a2b'); disc(112, '#7a3b1c'); disc(66, '#f3b63a');
-  for (let i = 0; i < 4; i++) { x.save(); x.rotate(i * TAU / 4 + .4); x.fillStyle = '#f3b63a'; x.fillRect(-9, 0, 18, 118); x.beginPath(); x.arc(0, 122, 17, 0, TAU); x.fill(); x.restore(); }
-  disc(30, '#fff0d2'); return c;
+  x.lineWidth = 9; x.strokeStyle = INK; for (let i = 0; i < n; i++) { const a = Math.PI / 2 + (i + .5) * w; x.beginPath(); x.moveTo(Math.cos(a) * 140, Math.sin(a) * 140); x.lineTo(Math.cos(a) * 386, Math.sin(a) * 386); x.stroke(); }
+  // the hub has a face, looking down at the winning pocket
+  disc(142, INK); disc(132, '#c4412f'); x.lineWidth = 24; x.strokeStyle = '#f3e3bf'; x.setLineDash([32.4, 32.4]); x.beginPath(); x.arc(0, 0, 118, 0, TAU); x.stroke(); x.setLineDash([]); disc(102, INK); disc(94, '#f3e3bf');
+  return c;
 }
 // Paint one of our own simple icons (path / rect / circle / ellipse) into the canvas.
 function icon(x, svg, fg, bg) {
@@ -35,7 +37,7 @@ function icon(x, svg, fg, bg) {
 export function spinWheel(root, play, { mods, index, wave }, onState) {
   return new Promise(res => {
     const m = mods[index], n = mods.length, w = TAU / n, T = 2400, HOLD = 700;
-    const node = el(`<div class="wheel"><div class="w-disc"></div><div class="w-orbit"><i></i></div><div class="w-plate" style="--c:${m.color}"><b>Wave ${wave | 0}</b><span>Spinning for a house rule</span></div></div>`);
+    const node = el(`<div class="wheel"><div class="w-disc"></div><svg class="w-face" viewBox="-60 -60 120 120" aria-hidden="true">${pieEye(-15, -8, 13, 20)}${pieEye(15, -8, 13, 20)}<ellipse cy="13" rx="6" ry="4.5" fill="#211510"/><path d="M-22 22Q0 44 22 22" fill="none" stroke="#211510" stroke-width="5" stroke-linecap="round"/></svg><div class="w-orbit"><i></i></div><div class="w-plate" style="--c:${FADE[m.color] || m.color}"><b>Wave ${wave | 0}</b><span>Spinning for a house rule</span></div></div>`);
     const cv = paint(mods), disc = $(node, '.w-disc'), orb = $(node, '.w-orbit'), ball = $(node, '.w-orbit i'), plate = $(node, '.w-plate'); disc.append(cv); root.append(node); onState?.(true, plate.getBoundingClientRect().bottom + 12);
     anim(node, [{ transform: 'translateY(-60%)', opacity: 0 }, { transform: 'none', opacity: 1 }], 480, { easing: SPRING });
     // Final state: pocket `index` straight down, ball straight down. Both decelerate into it.

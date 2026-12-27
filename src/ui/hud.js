@@ -4,6 +4,8 @@ import { el, $, $$, fmt, mult, anim, bulbs, esc, calm, SPRING, OUT, IN } from '.
 import { I } from './icons.js';
 import { miniSVG } from './cardart.js';
 import { gunSVG } from './gunart.js';
+import { chipGuy, bossArt, star } from './mascot.js';
+import { ENEMIES } from '../config.js';
 import { symCanvas, stripCanvas, stripY } from './sym.js';
 
 const EFF = { burn: 'cherry', shock: 'bell', ricochet: 'clover', blast: 'bar', crit: 'gem' };
@@ -112,30 +114,47 @@ export function createTouch(root) {
   const o = { root: t }; for (const k of ['move', 'look', 'stick', 'knob', 'fire', 'reload', 'jump', 'dash', 'swap', 'use', 'pause']) o[k] = $(t, '.t-' + k);
   // Thumb layout is worked out around the gun's reel drums, which are themselves the reload button.
   let rect = null; const probe = el('<div style="position:absolute;visibility:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)"></div>'); t.append(probe);
+  o.scale = 1.1; o.showFire = false;
   o.layout = r => {
     if (r) rect = { x: r.x, y: r.y, w: r.w, h: r.h, W: innerWidth, H: innerHeight };
     const W = innerWidth, H = innerHeight, land = W > H, cs = getComputedStyle(probe), sr = parseFloat(cs.paddingRight) || 0, sb = parseFloat(cs.paddingBottom) || 0, sl = parseFloat(cs.paddingLeft) || 0;
     const R = rect && rect.W === W && rect.H === H ? rect : land ? { x: W * .62, y: H * .7, w: H * .44, h: H * .26 } : { x: W * .33, y: H * .68, w: W * .48, h: H * .166 };
-    const L = root.classList.contains('lefty'), big = Math.min(W, H) > 600, m = big ? 26 : 8, P = 14;
-    const put = (n, x, y, s) => { n.style.left = Math.round((L ? W - x : x) - s / 2) + 'px'; n.style.top = Math.round(y - s / 2) + 'px'; n.style.width = n.style.height = s + 'px'; };
-    const edge = W - m - (L ? sl : sr), bot = H - (big ? 26 : 11) - sb, rl = o.reload.style;
+    const L = root.classList.contains('lefty'), P = 14, M = 16, GAP = 18, k = o.scale, rl = o.reload.style, setv = (a, b) => root.style.setProperty(a, Math.round(b) + 'px');
+    // work as if right-handed, mirror at the end
+    const D = { x: L ? W - R.x - R.w : R.x, y: R.y, w: R.w, h: R.h }, mr = L ? sl : sr, ml = L ? sr : sl, toRect = (x, y) => Math.hypot(x - Math.max(D.x, Math.min(D.x + D.w, x)), y - Math.max(D.y, Math.min(D.y + D.h, y)));
     rl.left = Math.round(R.x - P) + 'px'; rl.top = Math.round(R.y - P) + 'px'; rl.width = Math.round(R.w + P * 2) + 'px'; rl.height = Math.round(R.h + P * 2) + 'px';
-    let gunX, gunB, promptX, promptB, promptW;
-    const st = big ? 136 : 112; root.style.setProperty('--stick', st + 'px'); const inL = L ? sr : sl;
-    if (land) {
-      const fs = big ? 92 : 80, fx = edge - 6 - fs / 2, fy = bot - 14 - fs / 2; put(o.fire, fx, fy, fs); put(o.dash, fx + 8, fy - 98, 56);
-      const jx = fx - fs / 2 - 26, clear = L || jx - 28 > R.x + R.w + 2; put(o.jump, clear ? jx - 4 : jx, clear ? Math.min(fy - 44, R.y + 20) - (L ? 0 : 26) : Math.min(fy - 78, R.y - P - 28), 56); put(o.swap, fx + 10, fy - 166, 50); put(o.use, fx - 60, fy - 168, 64);
-      const a = L ? 214 + sl : 176 + sl, b = R.x - P; gunX = (a + b) / 2; gunB = 12 + sb; promptX = gunX; promptW = Math.max(180, b - a - 12); promptB = 90 + sb;
-    } else {
-      const fs = big ? 92 : 76, fx = edge - fs / 2, below = bot - (R.y + R.h), fy = bot - fs / 2; put(o.fire, fx, fy, fs);
-      put(o.jump, fx - fs / 2 - 13 - 29, bot - 29, 58); const dy = fy - fs / 2 - 20 - 28; put(o.dash, edge - 28, dy, 56); put(o.swap, edge - 27, dy - 28 - 12 - 25, 50); put(o.use, edge - 33, Math.min(dy - 140, R.y - 42), 64);
-      const a = 10 + st + sl, b = fx - fs / 2 - 13 - 58; gunX = L ? W - (a + b) / 2 : (a + b) / 2; gunB = 12 + sb; promptX = W / 2; promptW = Math.min(W - 156, 420); promptB = H - (R.y - P - 36);
-    }
-    root.style.setProperty('--dx', Math.round(rect && rect.W === W ? Math.min(W / 2, R.x - P - 158) : W / 2) + 'px'); // desktop widget steps aside for the drums
-    // stick: bottom corner, never over the drums
-    const sx = land ? 100 + inL : (big ? 100 : st / 2 + 6) + inL, room = L ? W - (R.x + R.w) : R.x; let sy = land ? 104 + sb : (big ? 130 : st / 2 + 20) + sb;
-    if (sx + st / 2 > room) sy = Math.min(sy, Math.max(48, (H - R.y - R.h) - st / 2 - 2)); root.style.setProperty('--sx', sx + 'px'); root.style.setProperty('--sy', sy + 'px');
-    for (const [k, v] of [['--gx', gunX], ['--gb', gunB], ['--px', promptX], ['--pb', promptB], ['--pw', promptW]]) root.style.setProperty(k, Math.round(v) + 'px');
+    // resting stick: as big as fits in the corner without touching the drums (it grows to full size under the thumb)
+    let sR = land ? 75 : 75 - Math.max(0, o.scale - 1) * 62; /* bigger buttons borrow from the resting ring */ const sm = land ? 16 : 10; while (sR > 46 && toRect(ml + sm + sR, H - sb - sm - sR) < sR + 4) sR -= 2; const sx = ml + sm + sR, sy = H - sb - sm - sR;
+    setv('--stick', sR * 2); setv('--sx', sx); setv('--sy', H - sy);
+    // buttons: each takes the free spot nearest the thumb corner. Beside or above the drums they hug the edge, so the middle right stays empty for looking.
+    // If the asked size does not fit, all of them shrink together until it does.
+    const want = [['jump', 76], ['dash', 76], ['swap', 58], ['use', 70]]; if (o.showFire) want.splice(0, 2, ['fire', 92], ['dash', 76], ['jump', 76]);
+    const pz = { x: L && !land ? -99 : W - mr - 44, y: (parseFloat(cs.paddingTop) || 0) + 40 }; // pause button
+    const cx = W - mr - M, cy = H - sb - M, top = land ? 80 : H * .42, clear = Math.min(110, H * .2, W * .18); let placed;
+    const solve = f => {
+      const out = [];
+      for (const [n, base] of want) {
+        const q = Math.max(n === 'swap' ? 48 : 52, base * f) / 2; let best = 1e9, hit = null;
+        if (n === 'swap' && o.showFire && !land) { let y = sy - sR - 100 - q; while (y > top && toRect(ml + M + q, y) < q + 7) y -= 4; out.push({ n, x: ml + M + q, y, q }); continue; } // left edge, above the ammo
+        for (let y = cy - q; y >= top + q; y -= 3) for (let x = cx - q; x > W * .45; x -= 3) {
+          if (y - q < D.y + D.h && cx - q - x > (land ? q * 2 + GAP + 6 : 0)) break;
+          const d = Math.hypot(cx - x, cy - y) + (n === 'swap' || n === 'use' ? (cx - q - x) * 2 : 0); if (d >= best) continue;
+          if (toRect(x, y) < q + 7 || Math.hypot(x - sx, y - sy) < q + sR + 12 || Math.hypot(x - W / 2, y - H / 2) < q + clear || Math.hypot(x - pz.x, y - pz.y) < q + 28 + GAP + 1 || out.some(p => Math.hypot(p.x - x, p.y - y) < p.q + q + GAP + 1)) continue; best = d; hit = { n, x, y, q };
+        }
+        if (!hit) return null; out.push(hit);
+      }
+      return out;
+    };
+    // On portrait prefer the two main buttons side by side under the drums, even if that costs a little size.
+    for (let f = k; f > .5; f -= .03) { if (placed && (land || f < .9)) break; const t = solve(f), low = t && (land || (t[0].y > D.y + D.h && t[1].y > D.y + D.h)); if (t && (!placed || low)) placed = t; if (low) break; }
+    placed ||= want.map(([n], i) => ({ n, x: cx - 26, y: cy - 26 - i * 70, q: 26 }));
+    for (const p of placed) { const b = o[p.n].style, z = Math.round(p.q * 2); b.left = Math.round((L ? W - p.x : p.x) - p.q) + 'px'; b.top = Math.round(p.y - p.q) + 'px'; b.width = b.height = z + 'px'; b.fontSize = Math.round(z * .52) + 'px'; }
+    // ammo: between stick and drums on landscape, above the stick on portrait
+    let gx, gb, px, pb, pw; const useW = Math.max(...placed.filter(p => p.y < D.y && p.x > W / 2).map(p => p.q * 2), 0) + M + 12;
+    if (land) { const a = sx + sR, b = D.x - P; gx = (a + b) / 2; gb = 14 + sb; px = gx; pw = Math.max(180, b - a - 20); pb = 96 + sb; }
+    else { gx = Math.max(ml + 62, Math.min(sx, D.x - 58)); gb = H - (sy - sR) + 10; px = W / 2; pw = Math.min(W - useW * 2, 420); pb = H - (D.y - P - 36); if (gx + 46 > D.x - P + 6 && H - gb > D.y) { gx = ml + 54; } }
+    setv('--gx', L ? W - gx : gx); setv('--gb', gb); setv('--px', L ? W - px : px); setv('--pb', pb); setv('--pw', pw);
+    setv('--dx', rect && rect.W === W ? Math.min(W / 2, R.x - P - 158) : W / 2); // desktop widget steps aside for the drums
   };
   addEventListener('resize', () => o.layout());
   return o;
@@ -161,9 +180,11 @@ export function createPops(root, play) {
     },
     announce(title, sub = '', tone = 'info') {
       if (wheeling) { if (tone === 'bad') held = [title, sub, tone]; return; }
-      swap('announce'); const n = kill(el(`<div class="announce ${tone}"><i></i><div><b>${esc(title)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</div></div>`), 2100); add(n);
-      inOut(n, { transform: 'translateX(0)' }, 2100);
-      anim(n.firstChild, [{ transform: 'scaleX(0) skewX(-14deg)' }, { transform: 'scaleX(1) skewX(-14deg)' }], 420); anim(n.lastChild, [{ transform: 'translateX(-60px)' }, { transform: 'none' }], 620, { easing: SPRING });
+      swap('announce'); const boss = Object.values(ENEMIES).some(e => e.boss && e.name === title), ms = boss ? 2300 : 2100, wave = /^wave \d+$/i.test(title);
+      const n = kill(el(boss ? `<div class="announce versus"><div class="vs-l"><div>${chipGuy('point', { legs: false })}</div></div><div class="vs-r"><div>${bossArt(title)}</div></div><i class="vs-s">vs</i><div class="vs-t"><span>Now showing</span><b>${esc(title)}</b></div></div>`
+        : `<div class="announce card-t ${tone}">${star()}<div>${wave ? '<em>Presenting</em>' : ''}<b>${esc(title)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</div>${star()}</div>`), ms); add(n);
+      if (boss) { inOut(n, { transform: 'scale(.96)' }, ms); anim($(n, '.vs-l'), [{ transform: 'translateX(-100%)' }, { transform: 'none' }], 380); anim($(n, '.vs-r'), [{ transform: 'translateX(100%)' }, { transform: 'none' }], 380); anim($(n, '.vs-s'), [{ transform: 'scale(3.2) rotate(-40deg)', opacity: 0 }, { transform: 'scale(1) rotate(-8deg)', opacity: 1 }], 340, { delay: 260, fill: 'backwards', easing: SPRING }); }
+      else { inOut(n, { transform: 'translateY(-26px) rotate(-5deg) scale(.7)' }, ms); $$(n, '.star').forEach((x, i) => anim(x, [{ transform: 'scale(0) rotate(-160deg)' }, { transform: 'none' }], 480, { delay: 160 + i * 90, fill: 'backwards', easing: SPRING })); }
     },
     machine({ reels, title, tone = 'gold' }) {
       swap('machine'); const n = kill(el(`<div class="machine ${tone}">${bulbs(18, 6)}<div class="m-r">${reels.map(() => '<span></span>').join('')}</div><b>${esc(title)}</b></div>`), 1700); add(n);
@@ -177,7 +198,7 @@ export function createPops(root, play) {
       if (big) lay.append(n); else add(n);
       const t = $(n, '.j-t');
       if (!big) { t.prepend(symCanvas(id, 40), symCanvas(id, 40)); inOut(n, { transform: 'scale(.6)' }, ms); return; }
-      const r = $(n, '.j-rays'), cv = rays(tier === 'mega' ? ['#f3b63a', '#d8321f'] : [col, '#fff0d2']); r.append(cv);
+      const r = $(n, '.j-rays'), cv = rays(tier === 'mega' ? ['#e2ad45', '#c4412f'] : ['#c4412f', '#f3e3bf']); r.append(cv);
       anim(cv, [{ transform: 'scale(1.5) rotate(0deg)' }, { transform: 'scale(1) rotate(14deg)', offset: .3 }, { transform: 'scale(1.06) rotate(30deg)' }], ms, { easing: 'linear' });
       anim(n, [{ opacity: 0 }, { opacity: 1, offset: .08 }, { opacity: 1, offset: .78 }, { opacity: 0 }], ms, { easing: 'linear', fill: 'both' });
       anim(t, [{ transform: 'scale(.2) rotate(-9deg)' }, { transform: 'scale(1.12) rotate(-3deg)', offset: .22 }, { transform: 'scale(1) rotate(-3deg)', offset: .36 }, { transform: 'scale(1.03) rotate(-3deg)' }], ms, { fill: 'both' });
@@ -193,6 +214,6 @@ export function createPops(root, play) {
 // Sunburst ring with an open middle, painted once then only rotated.
 function rays([a, b]) {
   const c = document.createElement('canvas'), S = c.width = c.height = 720, x = c.getContext('2d'), N = 28; x.translate(S / 2, S / 2);
-  for (let i = 0; i < N; i++) { const w = Math.PI / N, t = i * 2 * w, r0 = S * (i % 2 ? .2 : .235); x.fillStyle = i % 2 ? a : b; x.beginPath(); x.moveTo(Math.cos(t) * r0, Math.sin(t) * r0); x.lineTo(Math.cos(t - w * .55) * S * .5, Math.sin(t - w * .55) * S * .5); x.lineTo(Math.cos(t + w * .55) * S * .5, Math.sin(t + w * .55) * S * .5); x.closePath(); x.fill(); }
+  for (let i = 0; i < N; i++) { const w = Math.PI / N, t = i * 2 * w, r0 = S * (i % 2 ? .2 : .235); x.fillStyle = i % 2 ? a : b; x.beginPath(); x.moveTo(Math.cos(t) * r0, Math.sin(t) * r0); x.lineTo(Math.cos(t - w * .55) * S * .5, Math.sin(t - w * .55) * S * .5); x.lineTo(Math.cos(t + w * .55) * S * .5, Math.sin(t + w * .55) * S * .5); x.closePath(); x.fill(); x.lineWidth = 4; x.strokeStyle = '#211510'; x.stroke(); }
   return c;
 }

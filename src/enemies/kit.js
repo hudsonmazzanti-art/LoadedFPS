@@ -1,4 +1,5 @@
-// Enemy kit: every character is ONE rigidly/smoothly skinned mesh (one draw call) built from painted primitives.
+// 1930s rubber-hose kit: flat two-tone cel paint, hose limbs, gloves, shoes, pie-cut eyes. Outlines come from the film pass, not from here.
+// Every character is ONE rigidly/smoothly skinned mesh (one draw call) built from painted primitives.
 // Templates (geometry, bone layout) are shared; bones, skeleton and material are per instance.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -179,15 +180,23 @@ export const SEVEN = [[-0.5, 0.5], [-0.5, 0.18], [0.08, 0.18], [-0.26, -0.5], [0
 export const scalePts = (pts, sx, sy = sx) => pts.map(([x, y]) => [x * sx, y * sy]);
 
 // ------------------------------------------------------------------ builder
-const _c = new THREE.Color(), _c2 = new THREE.Color();
+const _c = new THREE.Color();
+// aged ink: dark colours collapse to black, the rest fade a little toward warm paper
+const inks = {}, lum = (c) => c.r * 0.3 + c.g * 0.58 + c.b * 0.12;
+export const ink = (hex) => {
+  if (inks[hex]) return inks[hex];
+  const c = new THREE.Color(hex), v = c.clone().convertLinearToSRGB(), hi = max(v.r, v.g, v.b), lo = min(v.r, v.g, v.b), y = v.r * 0.32 + v.g * 0.56 + v.b * 0.12, f = (x, p) => lerp(lerp(x, y, 0.05), p, 0.04);
+  if (hi < 0.42) return (inks[hex] = new THREE.Color('#170f0d')); if (lo > 0.9) return (inks[hex] = new THREE.Color('#fffaec'));
+  return (inks[hex] = new THREE.Color().setRGB(f(v.r, 0.97), f(v.g, 0.9), f(v.b, 0.74), THREE.SRGBColorSpace));
+};
 const _m = new THREE.Matrix4(), _e = new THREE.Euler(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
 export class Builder {
   constructor() { this.bones = []; this.index = {}; this.parts = []; this.bone('base', null, [0, 0, 0]); }
   // pos is in MODEL space (bind pose has no rotations, so everything is authored in place)
   bone(name, parent, pos) { this.index[name] = this.bones.length; this.bones.push({ name, parent: parent == null ? -1 : this.index[parent], pos }); return name; }
   at(name) { return this.bones[this.index[name]].pos; }
-  // o: c main (top) colour, c2 bottom colour (default: darker, warmer), p/r/s transform, local: p relative to the bone,
-  //    glow 0..1 unlit, gloss 0..1 lacquer/metal, dyn 1 = glow driven by charge, 2..3 = bulb chase phase, fc(x,y,z,nx,ny,nz)->hex per face, axis gradient axis
+  // o: c ink (if c2 is also given the lighter of the two wins), p/r/s transform, local: p relative to the bone,
+  //    glow 0..1 unlit, gloss 0..1 lacquer/metal, dyn 1 = glow driven by charge, 2..3 = bulb chase phase, fc(x,y,z,nx,ny,nz)->hex per face
   add(g, bone, o = {}) {
     const bi = this.index[bone]; if (bi === undefined) throw new Error('no bone ' + bone);
     if (o.cull) g = cull(g, o.cull, o.s);
@@ -195,20 +204,16 @@ export class Builder {
     else if (!g.index) g = g.clone(); else g = g.clone();
     const t = g.attributes.tt && g.attributes.tt.array; if (t) g.deleteAttribute('tt');
     const pos = g.attributes.position, n = pos.count, col = new Float32Array(n * 3), fx = new Float32Array(n * 3), si = new Uint8Array(n * 4), sw = new Float32Array(n * 4);
-    g.computeBoundingBox(); const bb = g.boundingBox, ax = o.axis || 'y', lo = bb.min[ax], sz = max(bb.max[ax] - lo, 1e-5);
-    _c.set(o.c || '#fff'); if (o.c2) _c2.set(o.c2); else _c2.copy(_c).multiply({ r: 0.62, g: 0.5, b: 0.52 });
-    if (o.flat) _c2.copy(_c);
+    _c.copy(ink(o.c || '#ffffff')); if (o.c2 && !o.flat && lum(ink(o.c2)) > lum(_c)) _c.copy(ink(o.c2)); // one flat ink per part
     const nrm = g.attributes.normal;
     for (let i = 0; i < n; i++) {
-      let k = smooth((pos['get' + ax.toUpperCase()](i) - lo) / sz);
-      let r = lerp(_c2.r, _c.r, k), gg = lerp(_c2.g, _c.g, k), b = lerp(_c2.b, _c.b, k);
+      let r = _c.r, gg = _c.g, b = _c.b;
       if (o.fc) {
         const f = i - i % 3, x = (pos.getX(f) + pos.getX(f + 1) + pos.getX(f + 2)) / 3, y = (pos.getY(f) + pos.getY(f + 1) + pos.getY(f + 2)) / 3, z = (pos.getZ(f) + pos.getZ(f + 1) + pos.getZ(f + 2)) / 3;
         const h = o.fc(x, y, z, nrm.getX(f), nrm.getY(f), nrm.getZ(f), t ? min(t[f], t[f + 1], t[f + 2]) : 0);
-        if (h) { const q = lerp(o.flat ? 1 : 0.66, 1, k), C = colorCache(h); r = C.r * q; gg = C.g * q; b = C.b * q; }
+        if (h) { const C = ink(h); r = C.r; gg = C.g; b = C.b; }
       }
-      const vs = o.vs ? o.vs(pos.getX(i), pos.getY(i), pos.getZ(i)) : 1;
-      col[i * 3] = clamp(r * vs); col[i * 3 + 1] = clamp(gg * vs); col[i * 3 + 2] = clamp(b * vs);
+      col[i * 3] = clamp(r); col[i * 3 + 1] = clamp(gg); col[i * 3 + 2] = clamp(b);
       fx[i * 3] = o.glow || 0; fx[i * 3 + 1] = o.gloss || 0; fx[i * 3 + 2] = o.dyn || 0;
       si[i * 4] = bi; sw[i * 4] = 1;
       if (o.w && t) { // tube skinning: o.w(t) -> [boneA, boneB, weightB]
@@ -233,6 +238,15 @@ export class Builder {
       if (o.mirror && sd < 0) { const s = o.s ?? 1; q.s = Array.isArray(s) ? [-s[0], s[1], s[2]] : [-s, s, s]; }
       this.add(g, bone.replace('$', sd > 0 ? 'L' : 'R'), q);
     }
+    return this;
+  }
+  // garden hose hanging straight down from p: an anchor bone, four segments pre0..pre3 and an end bone (foot / hand)
+  hose(pre, parent, end, p, L, r0, r1, o) {
+    const [x, y, z] = p, pts = [], rad = []; this.bone(pre, parent, p);
+    for (let k = 0; k < 4; k++) this.bone(pre + k, k ? pre + (k - 1) : pre, [x, y - L * k / 4, z]);
+    this.bone(end, pre + 3, [x, y - L, z]);
+    for (let i = 0; i <= 8; i++) { pts.push([x, y - L * i / 8, z]); rad.push(lerp(r0, r1, i / 8)); }
+    this.add(tube(pts, rad, o.seg || 7, false), pre, { ...o, w: (t) => { const f = t / 2, k = clamp(Math.round(f), 1, 3); return [pre + (k - 1), pre + k, smooth(f - k + 0.5)]; } });
     return this;
   }
   // straight-down limb with a smooth joint. root at a, joint at b, end at c (model space), $-paired if both is set
@@ -291,26 +305,32 @@ function dropBuried(parts) {
     if (keep.length === ix.length) return g; g.setIndex(keep); return cull(g, [0, 0, 0, -1]); // compacts unused vertices
   }).filter((g) => g.index.count);
 }
-const cc = {}; const colorCache = (h) => cc[h] || (cc[h] = new THREE.Color(h));
 
-// ------------------------------------------------------------------ material: Lambert + painted glow, lacquer highlight, warm rim
+// ------------------------------------------------------------------ material: Lambert inputs, but lit as two flat tones with one hard edge
 function patch(shader) {
   const u = this.userData.u;
   shader.uniforms.uCharge = u.charge; shader.uniforms.uTime = u.time;
   shader.vertexShader = 'attribute vec3 aFx;\nvarying vec3 vFx;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvFx = aFx;');
-  shader.fragmentShader = 'uniform float uCharge;\nuniform float uTime;\nvarying vec3 vFx;\n' + shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-  {
+  shader.fragmentShader = 'uniform float uCharge;\nuniform float uTime;\nvarying vec3 vFx;\n' + shader.fragmentShader.replace('#include <opaque_fragment>', `{
     float g = vFx.x;
-    if (vFx.z > 1.5) g *= .28 + .95 * smoothstep(.42, .5, abs(fract(vFx.z - uTime) * 2. - 1.));
+    if (vFx.z > 1.5) g *= .25 + .9 * step(.46, abs(fract(vFx.z - uTime) * 2. - 1.));
     else if (vFx.z > .5) g *= uCharge;
-    vec3 V = normalize(vViewPosition);
-    float f = 1. - clamp(dot(normal, V), 0., 1.);
-    vec3 R = reflect(-V, normal);
-    float env = smoothstep(-.12, .22, R.y);
-    float spec = smoothstep(.90, .95, dot(R, vec3(.36, .72, .593)));
-    diffuseColor.rgb *= mix(1., mix(.74, 1.3, env), vFx.y);
-    totalEmissiveRadiance += diffuseColor.rgb * (g + .07) + vec3(1., .80, .58) * (f * f * f * (.30 + .30 * clamp(normal.y + .3, 0., 1.)) * (1. - min(g, 1.)) + spec * vFx.y * .75);
-  }`);
+    vec3 E = ambientLightColor, key = vec3(.35, .75, .55);
+    #if NUM_HEMI_LIGHTS > 0
+      E += hemisphereLights[0].skyColor * .65 + hemisphereLights[0].groundColor * .35;
+    #endif
+    #if NUM_DIR_LIGHTS > 0
+      E += directionalLights[0].color * .75; key = directionalLights[0].direction;
+    #endif
+    key = normalize(key + vec3(-.1, .35, .75)); // lean the key toward the camera so faces stay on the light side
+    E *= RECIPROCAL_PI; E = mix(vec3(dot(E, vec3(.33))), E, .5); E /= max(1., max(E.r, max(E.g, E.b)) / 1.06);
+    float d = dot(normal, key) - .16, aa = fwidth(d) + .004, lit = smoothstep(-aa, aa, d);
+    vec3 cel = diffuseColor.rgb * mix(vec3(.56, .45, .43), vec3(1.), lit);
+    vec3 R = reflect(-normalize(vViewPosition), normal);
+    cel = mix(cel, vec3(1., .95, .82), step(.955, dot(R, normalize(vec3(-.30, .62, .70)))) * step(.3, vFx.y));
+    outgoingLight = mix(cel * E, diffuseColor.rgb * max(1., g), min(g, 1.)) + totalEmissiveRadiance;
+  }
+  #include <opaque_fragment>`);
 }
 export function makeMaterial(extra) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, ...extra });
@@ -318,9 +338,10 @@ export function makeMaterial(extra) {
   m.onBeforeCompile = patch; m.customProgramCacheKey = matKey;
   return m;
 }
-const matKey = () => 'loaded-enemy-1';
+const matKey = () => 'loaded-enemy-hose';
 
 // ------------------------------------------------------------------ rig: pose buffer with exponential blending (gives cross-fades and overlap for free)
+const LEG = { L: ['thL0', 'thL1', 'thL2', 'thL3', 'ftL'], R: ['thR0', 'thR1', 'thR2', 'thR3', 'ftR'] }, ARM = { L: ['shL0', 'shL1', 'shL2', 'shL3', 'shL'], R: ['shR0', 'shR1', 'shR2', 'shR3', 'shR'] };
 const CH = 9; // px py pz rx ry rz sx sy sz
 export class Rig {
   constructor(tpl) {
@@ -334,6 +355,10 @@ export class Rig {
     });
     tpl.bones.forEach((b, i) => { if (b.parent >= 0) this.bones[b.parent].add(this.bones[i]); });
     this.head = this.i.head ?? -1;
+    // limbs trail: every hose segment answers a little later than the one before it
+    this.feet = []; this.wob = 0;
+    for (const nm of ['thL', 'thR', 'shL', 'shR']) if (this.i[nm + 0] !== undefined) { const leg = nm[0] === 't'; for (let k = 0; k < 4; k++) this.rate[this.i[nm + k]] = leg ? 30 : [28, 21, 16, 13][k]; }
+    for (const nm of ['ftL', 'ftR']) { let k = this.i[nm]; if (k === undefined) continue; const f = { o: this.bones[k], chain: [] }; for (k = tpl.bones[k].parent; k > 0; k = tpl.bones[k].parent) f.chain.unshift(this.bones[k]); this.feet.push(f); }
     this.begin();
   }
   get(name) { return this.bones[this.i[name]]; }
@@ -347,11 +372,17 @@ export class Rig {
   hide(b, v) { const s = max(v, 0.001); this.S(b, s, s, s); }
   setRate(b, r) { this.rate[this.i[b]] = r; }
   wrap(b, ax, d) { const i = this.i[b] * CH + 3 + ax; this.cur[i] += d; }
-  // two-bone leg in the YZ plane. target is relative to the bind hip. knees point +Z
-  leg(hip, knee, foot, L1, L2, y, z, pitch, roll) {
-    let d = hypot(y, z); d = clamp(d, abs(L1 - L2) + 0.02, (L1 + L2) * 0.999);
-    const a0 = atan2(-z, -y), h = a0 - acos(clamp((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), -1, 1)), k = PI - acos(clamp((L1 * L1 + L2 * L2 - d * d) / (2 * L1 * L2), -1, 1));
-    this.R(hip, h, 0, roll || 0); this.R(knee, k, 0, 0); this.R(foot, -(h + k) + pitch, 0, -(roll || 0));
+  // hose leg: bends into an even arc whose chord hits the target (relative to the hip). bow swings the bulge from forward to outward. stretches when too short
+  hoseLeg(s, L, y, z, pitch, splay, bow) {
+    const pre = s === 'L' ? 'thL' : 'thR', sd = s === 'L' ? 1 : -1, d = hypot(y, z), dd = clamp(d, L * 0.12, L * 0.985), l = L / 4; let a = 0.001, b = 1.5;
+    for (let i = 0; i < 9; i++) { const f = (a + b) / 2; if (l * sin(2 * f) / sin(f / 2) > dd) a = f; else b = f; }
+    this.R(pre, atan2(-z, -y), bow * sd, splay * sd); const n = LEG[s], ex = -max(0, d - dd) / 4; this.R(n[0], -1.5 * a, 0, 0);
+    for (let k = 1; k < 4; k++) { this.R(n[k], a, 0, 0); this.P(n[k], 0, ex, 0); } this.P(n[4], 0, ex, 0); this.R(n[4], pitch, 0, 0);
+  }
+  // hose arm: same total turn an elbow would give, spread along the tube, plus a travelling wobble
+  hoseArm(s, fwd, out, twist, bend) {
+    const n = ARM[s], sd = s === 'L' ? 1 : -1, w = this.wob; this.R(n[4], -fwd, twist * sd, out * sd);
+    this.R(n[0], w * 0.5, 0, 0); this.R(n[1], -bend / 3 - w, 0, 0); this.R(n[2], -bend / 3 + w * 0.2, 0, w * 0.4 * sd); this.R(n[3], -bend / 3 + w * 1.1, 0, 0);
   }
   end(dt) {
     const c = this.cur, t = this.tgt, snap = this.snap; this.snap = false;
@@ -362,32 +393,65 @@ export class Rig {
       o.rotation.set(c[i + 3], c[i + 4], c[i + 5]);
       if (b !== this.head) o.scale.set(c[i + 6], c[i + 7], c[i + 8]); // head.scale belongs to the game (big heads)
     }
+    // soles stay flat on the floor whatever the body does above them
+    for (let i = 0; i < this.feet.length; i++) { const f = this.feet[i]; _q.identity(); for (let k = 0; k < f.chain.length; k++) _q.multiply(f.chain[k].quaternion); f.o.quaternion.premultiply(_q.invert()); }
   }
 }
 // damped spring for floppy bits: a Float32Array(2) [x, v]
 export const spring = (s, target, k, d, dt) => {
-  const h = dt * 0.5;
-  for (let i = 0; i < 2; i++) { s[1] += ((target - s[0]) * k - s[1] * d) * h; s[0] += s[1] * h; }
+  const h = dt * 0.2; // stable at 15 updates a second
+  for (let i = 0; i < 5; i++) { s[1] += ((target - s[0]) * k - s[1] * d) * h; s[0] += s[1] * h; }
   return s[0];
 };
 export const newSpring = () => new Float32Array(2);
 
 // ------------------------------------------------------------------ shared face parts
-// Eyeballs + pupils + glints on bones `eyes` (scale y to blink) and `pupils` (offset to look). Both must exist.
-export function eyes(b, { x, y, z, r, d = 0.55, iris = '#1d0f0c', irisR = 0.42, white = '#fffaf0', tilt = 0.12, seg = 14, asym = 1, glow = 0.5, look = 0 }) {
+// Tall glossy eyes with pie-cut pupils on bones `eyes` (scale y to blink) and `pupils` (offset to look). Both must exist.
+export const pie = (size, wedge = 0.95, at = 0.7, seg = 14, rows = 2) => { const g = strip(new THREE.SphereGeometry(1, seg, rows, at + wedge / 2 - PI, TAU - wedge, 0, Math.asin(size))); g.rotateX(PI / 2); return g; };
+export function eyes(b, { x, y, z, r, ry = 1.35, d = 0.5, size = 0.62, wedge = 0.95, at = 0.75, tilt = 0.1, seg = 14, asym = 1, glow = 1, c = '#ffffff', rim = 0, look = 0.12 }) {
   for (const sd of [1, -1]) {
-    const R = r * (sd < 0 ? asym : 1), cx = x * sd, zf = z + R * d;
-    b.add(ball(1, seg, 8), 'eyes', { c: white, c2: '#e8c9a4', p: [cx, y, z], s: [R, R * 1.08, R * d], r: [0, sd * tilt, 0], glow, cull: [0, 0, 1, -0.1] });
-    const px = cx - sd * (R * 0.14 - look) + sd * sin(tilt) * R * d * 0.6;
-    b.add(ball(1, 10, 6), 'pupils', { cull: FRONT, c: iris, flat: true, p: [px, y - R * 0.04, zf - R * 0.10], s: [R * irisR, R * irisR * 1.12, R * 0.17] });
-    b.add(ball(1, 6, 4), 'pupils', { cull: FRONT, c: '#fff', flat: true, glow: 0.9, p: [px + R * 0.15, y + R * 0.16, zf + R * 0.04], s: R * 0.12 });
+    const R = r * (sd < 0 ? asym : 1), cx = x * sd, o = { p: [cx, y, z], s: [R, R * ry, R * d], r: [0, sd * tilt, 0] };
+    if (rim) b.add(ball(1, seg, 8), 'eyes', { ...o, c: '#170f0d', p: [cx, y, z - R * d * 0.25], s: [R + rim, R * ry + rim, R * d], cull: [0, 0, 1, -0.1] });
+    b.add(ball(1, seg, 8), 'eyes', { ...o, c, glow, cull: [0, 0, 1, -0.1] });
+    b.add(pie(size, wedge, at), 'pupils', { ...o, c: '#170f0d', p: [cx - sd * R * look, y - R * 0.06, z + R * 0.05], s: [R, R * ry, R * d * 1.05] });
   }
+}
+// wide toothy grin, wrapped round the face: z = z0 - wrap * x^2. up > 0 smiles, < 0 scowls
+export function grin(b, bone, { x = 0, y, z, w, h, up = 0.3, wrap = 0, teeth = 6, cheeks = true, c = '#fffdf0', rows = 2, gold = -1, line = 0.045 }) {
+  const N = 12, at = (k, v) => { const lift = up * w * k * k; return [x + k * w, y + lift - h * v * (1 - k * k * k * k * 0.92)]; };
+  const wrapZ = (px, off) => z + off - wrap * (px - x) * (px - x);
+  const band = (g0, off, col, gl) => { const top = [], bot = []; for (let i = 0; i <= N; i++) { const k = (i / N * 2 - 1); const a = at(k, 0), e = at(k, 1); top.push([a[0] + k * g0, a[1] + g0]); bot.push([e[0] + k * g0, e[1] - g0]); }
+    const pos = [], nor = [], ix = []; for (let i = 0; i <= N; i++) for (const q of [top[i], bot[i]]) { pos.push(q[0], q[1], wrapZ(q[0], off)); nor.push(0, 0, 1); } for (let i = 0; i < N; i++) { const a = i * 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } b.add(geo(pos, nor, ix), bone, { c: col, glow: gl }); };
+  const L = h * line * 2.2; band(L, 0, '#170f0d', 0); band(0, L * 0.35, c, 0.9);
+  const mark = (a, e, t) => { const dx = e[0] - a[0], dy = e[1] - a[1], l = hypot(dx, dy) || 1, nx = -dy / l * t, ny = dx / l * t; const q = [[a[0] + nx, a[1] + ny], [a[0] - nx, a[1] - ny], [e[0] - nx, e[1] - ny], [e[0] + nx, e[1] + ny]]; b.add(geo(q.flatMap((v) => [v[0], v[1], wrapZ(v[0], L * 0.7)]), [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], [0, 1, 2, 0, 2, 3]), bone, { c: '#170f0d' }); };
+  for (let i = 1; i < teeth; i++) { const k = i / teeth * 2 - 1; mark(at(k, 0), at(k, 1), h * line); }
+  if (rows > 1) for (let i = 0; i < 6; i++) { const k0 = i / 6 * 2 - 1, k1 = (i + 1) / 6 * 2 - 1; mark(at(k0, 0.5), at(k1, 0.5), h * line); }
+  if (gold >= 0) { const k0 = gold / teeth * 2 - 1, k1 = (gold + 1) / teeth * 2 - 1, q = [at(k0, 0), at(k0, 0.5), at(k1, 0.5), at(k1, 0)]; b.add(geo(q.flatMap((v) => [v[0], v[1], wrapZ(v[0], L * 0.5)]), [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], [0, 1, 2, 0, 2, 3]), bone, { c: '#ffc43d', glow: 0.6 }); }
+  if (cheeks) for (const sd of [1, -1]) { const e = at(sd, 0.25), pts = []; for (let i = 0; i <= 3; i++) { const a = (i / 3 - 0.5) * 2.0; const px = e[0] + sd * (cos(a) * h * 0.42 - h * 0.18), py = e[1] + sin(a) * h * 0.52; pts.push([px, py, wrapZ(px, -h * 0.02)]); } b.add(tube(pts, [h * 0.05, h * 0.085, h * 0.085, h * 0.05], 4, false), bone, { c: '#170f0d' }); }
+}
+// White glove hanging from the wrist at p. s = palm half-width-ish. side +1 = character's left. back = which way (+Z/-Z) the darts face
+export function glove(b, bone, p, s, side, { back = 1, pose = 'open', c = '#ffffff' } = {}) {
+  const [x, y, z] = p, o = { c, glow: 0.12 };
+  b.add(torus(s * 0.40, s * 0.19, 5, 9), bone, { ...o, p: [x, y - s * 0.06, z], r: [PI / 2, 0, 0] });
+  b.add(blob(s * 0.62, s * 0.56, s * 0.42, 0.85, 10, 6), bone, { ...o, p: [x, y - s * 0.66, z] });
+  if (pose === 'fist') { for (let i = -1; i <= 1; i++) b.add(blob(s * 0.23, s * 0.30, s * 0.24, 0.9, 7, 5), bone, { ...o, p: [x + i * s * 0.40, y - s * 0.92, z + s * 0.34] }); b.add(blob(s * 0.21, s * 0.34, s * 0.23, 0.9, 7, 5), bone, { ...o, p: [x - side * s * 0.62, y - s * 0.62, z + s * 0.24], r: [0, 0, side * 0.35] }); }
+  else {
+    for (let i = -1; i <= 1; i++) b.add(tube([[x + i * s * 0.38, y - s * 0.95, z], [x + i * s * 0.52, y - s * 1.35, z - back * s * 0.05], [x + i * s * 0.56, y - s * 1.62, z - back * s * 0.20]], [s * 0.21, s * 0.225, s * 0.20], 6, 'tip'), bone, o);
+    b.add(tube([[x - side * s * 0.40, y - s * 0.52, z], [x - side * s * 0.78, y - s * 0.78, z], [x - side * s * 0.92, y - s * 1.08, z - back * s * 0.06]], [s * 0.21, s * 0.21, s * 0.185], 6, 'tip'), bone, o);
+  }
+  for (let i = -1; i <= 1; i++) { const zz = z + back * s * (i ? 0.40 : 0.435); b.add(tube([[x + i * s * 0.20, y - s * 0.36, zz - back * s * 0.03], [x + i * s * 0.25, y - s * (pose === 'fist' ? 0.64 : 0.80), zz]], [s * 0.035, s * 0.045], 4, false), bone, { c: '#170f0d' }); }
+}
+// Big round shoe, sole on y = 0. s = half width
+export function shoe(b, bone, [x, y, z], s, { c = '#170f0d', sole = '#c98a4a', spat } = {}) {
+  b.add(blob(s * 0.98, s * 0.80, s * 1.05, 0.95, 12, 7), bone, { c, p: [x, y + s * 0.88, z + s * 0.72] }); b.add(blob(s * 0.74, s * 0.80, s * 0.95, 0.85, 8, 5), bone, { c: spat || c, p: [x, y + s * 0.90, z - s * 0.28] });
+  b.add(cyl(1, 1, s * 0.24, 12, 0.06), bone, { c: sole, p: [x, y + s * 0.12, z + s * 0.32], s: [s * 0.98, 1, s * 1.62] });
+  b.add(ball(1, 7, 4), bone, { c: '#ffffff', glow: 1, cull: [0, 1, 0, 0.05], p: [x - s * 0.34, y + s * 1.50, z + s * 1.12], s: [s * 0.27, s * 0.12, s * 0.22], r: [0.5, 0, 0.35] });
 }
 export function crosses(b, bone, { x, y, z, r, c = '#1d0f0c', w = 0.26 }) {
   for (const sd of [1, -1]) for (const q of [1, -1]) b.add(bbox(r * 2, r * 2 * w, r * 0.5, r * 0.12), bone, { cull: SHELL, c, flat: true, p: [x * sd, y, z], r: [0, 0, q * PI / 4] });
 }
 // poker chip lying in XZ. stripes alternate around the rim
-export function chip(r, h, seg = 18) { const e = h * 0.2; return lathe([[0, -h / 2], [r - e, -h / 2, 1], [r, -h / 2 + e, 0], [r, h / 2 - e, 0], [r - e, h / 2, 1], [0, h / 2]], seg); }
+export function chip(r, h, seg = 18) { return lathe([[0, -h / 2], [r * 0.955, -h / 2, 1], [r, 0, 0], [r * 0.955, h / 2, 1], [0, h / 2]], seg); }
 export const chipPaint = (r, base, block, n = 6, inset) => (x, y, z, nx, ny) => {
   const a = (atan2(x, z) / TAU + 1) * n % 1, rad = hypot(x, z);
   if (rad < r * 0.76 && abs(ny) > 0.5) return inset || block; return a < 0.34 ? block : base;
