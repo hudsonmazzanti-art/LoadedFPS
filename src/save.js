@@ -1,0 +1,26 @@
+import { COMPS, WEAPONS, SKINS } from './config.js';
+const KEY = 'loaded.save.v1';
+export const DEFAULT_SETTINGS = { sens: 1, aimAssist: true, autoFire: true, sfx: .9, music: .6, shake: 1, fov: 90, quality: 'auto', reduceFlash: false, invertY: false, leftHanded: false };
+const fresh = () => ({
+  bank: 0, best: { wave: 0, pot: 0 }, weapons: { snake: true }, weapon: 'snake', skins: { house: true }, skin: 'house',
+  comps: {}, runs: 0, tutorial: false, settings: { ...DEFAULT_SETTINGS }, totals: { kills: 0, jackpots: 0 },
+});
+const num = (v, d) => (Number.isFinite(v) ? v : d);
+export function loadSave() {
+  const s = fresh();
+  let o = null;
+  try { o = JSON.parse(localStorage.getItem(KEY)); } catch {}
+  if (!o || typeof o !== 'object') return s;
+  s.bank = Math.max(0, Math.floor(num(o.bank, 0)));
+  s.best = { wave: num(o.best?.wave, 0), pot: num(o.best?.pot, 0) };
+  for (const k in o.weapons || {}) if (WEAPONS[k] && o.weapons[k]) s.weapons[k] = true;
+  for (const k in o.skins || {}) if (SKINS[k] && o.skins[k]) s.skins[k] = true;
+  if (s.weapons[o.weapon]) s.weapon = o.weapon;
+  if (s.skins[o.skin]) s.skin = o.skin;
+  for (const k in o.comps || {}) if (COMPS[k]) s.comps[k] = Math.min(COMPS[k].max, Math.max(0, num(o.comps[k], 0)));
+  s.runs = num(o.runs, 0); s.tutorial = !!o.tutorial;
+  for (const k in DEFAULT_SETTINGS) if (typeof o.settings?.[k] === typeof DEFAULT_SETTINGS[k]) s.settings[k] = o.settings[k];
+  s.totals = { kills: num(o.totals?.kills, 0), jackpots: num(o.totals?.jackpots, 0) };
+  return s;
+}
+export function store(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} }

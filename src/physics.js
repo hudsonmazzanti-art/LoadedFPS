@@ -1,0 +1,135 @@
+// Axis-aligned collision, ray casts and a flow-field so the crowd can find the player.
+const STEP = .45;
+export class Space {
+  constructor(world) {
+    this.c = world.colliders; this.b = world.bounds;
+    this.hit = { t: 0, x: 0, y: 0, z: 0, nx: 0, ny: 1, nz: 0, solid: false };
+    this.initNav();
+  }
+  groundAt(x, z, r, feet) {
+    let g = 0;
+    for (const b of this.c) {
+      if (b.maxY > feet + STEP || b.maxY <= g) continue;
+      const dx = x - Math.max(b.minX, Math.min(x, b.maxX)), dz = z - Math.max(b.minZ, Math.min(z, b.maxZ));
+      if (dx * dx + dz * dz < r * r) g = b.maxY;
+    }
+    return g;
+  }
+  pushOut(p, r, h) {
+    let touched = false;
+    for (const b of this.c) {
+      if (b.maxY <= p.y + STEP || b.minY >= p.y + h) continue;
+      const cx = Math.max(b.minX, Math.min(p.x, b.maxX)), cz = Math.max(b.minZ, Math.min(p.z, b.maxZ));
+      const dx = p.x - cx, dz = p.z - cz, d2 = dx * dx + dz * dz;
+      if (d2 >= r * r) continue;
+      touched = true;
+      if (d2 > 1e-8) { const d = Math.sqrt(d2), k = (r - d) / d; p.x += dx * k; p.z += dz * k; }
+      else { // centre is inside the box: leave by the nearest face
+        const l = p.x - b.minX, q = b.maxX - p.x, n = p.z - b.minZ, s = b.maxZ - p.z, m = Math.min(l, q, n, s);
+        if (m === l) p.x = b.minX - r; else if (m === q) p.x = b.maxX + r; else if (m === n) p.z = b.minZ - r; else p.z = b.maxZ + r;
+      }
+    }
+    const { minX, maxX, minZ, maxZ } = this.b;
+    if (p.x < minX + r) { p.x = minX + r; touched = true; } if (p.x > maxX - r) { p.x = maxX - r; touched = true; }
+    if (p.z < minZ + r) { p.z = minZ + r; touched = true; } if (p.z > maxZ - r) { p.z = maxZ - r; touched = true; }
+    return touched;
+  }
+  // Moves a body {pos, vel, grounded}. Returns the downward speed at landing (0 if none).
+  move(o, r, h, g, dt) {
+    const p = o.pos, v = o.vel, n = Math.max(1, Math.min(8, Math.ceil(Math.hypot(v.x, v.z) * dt / (r * .7)))), s = dt / n;
+    let landed = 0; o.wall = false;
+    for (let i = 0; i < n; i++) {
+      p.x += v.x * s; p.z += v.z * s;
+      if (this.pushOut(p, r, h)) o.wall = true;
+      v.y -= g * s;
+      const was = o.grounded, gy = this.groundAt(p.x, p.z, r * .7, p.y);
+      let ny = p.y + v.y * s;
+      if (v.y > 0) for (const b of this.c) {
+        if (b.minY < p.y + h - .05 || b.minY > ny + h) continue;
+        if (p.x > b.minX - r * .5 && p.x < b.maxX + r * .5 && p.z > b.minZ - r * .5 && p.z < b.maxZ + r * .5) { ny = b.minY - h; v.y = 0; }
+      }
+      if (v.y <= 0 && (ny <= gy || (was && p.y - gy <= STEP))) {
+        if (!was) landed = Math.max(landed, -v.y);
+        ny = gy; v.y = 0; o.grounded = true;
+      } else o.grounded = false;
+      p.y = ny;
+    }
+    return landed;
+  }
+  ray(ox, oy, oz, dx, dy, dz, max) {
+    const h = this.hit; h.t = max; h.solid = false; h.nx = 0; h.ny = 1; h.nz = 0;
+    if (dy < -1e-6) { const t = -oy / dy; if (t >= 0 && t < h.t) { h.t = t; h.solid = true; } }
+    for (const b of this.c) {
+      let t0 = 0, t1 = h.t, ax = -1, sg = 0;
+      if (Math.abs(dx) < 1e-9) { if (ox < b.minX || ox > b.maxX) continue; }
+      else { let a = (b.minX - ox) / dx, c = (b.maxX - ox) / dx, s = -1; if (a > c) { const q = a; a = c; c = q; s = 1; } if (a > t0) { t0 = a; ax = 0; sg = s; } if (c < t1) t1 = c; if (t0 > t1) continue; }
+      if (Math.abs(dy) < 1e-9) { if (oy < b.minY || oy > b.maxY) continue; }
+      else { let a = (b.minY - oy) / dy, c = (b.maxY - oy) / dy, s = -1; if (a > c) { const q = a; a = c; c = q; s = 1; } if (a > t0) { t0 = a; ax = 1; sg = s; } if (c < t1) t1 = c; if (t0 > t1) continue; }
+      if (Math.abs(dz) < 1e-9) { if (oz < b.minZ || oz > b.maxZ) continue; }
+      else { let a = (b.minZ - oz) / dz, c = (b.maxZ - oz) / dz, s = -1; if (a > c) { const q = a; a = c; c = q; s = 1; } if (a > t0) { t0 = a; ax = 2; sg = s; } if (c < t1) t1 = c; if (t0 > t1) continue; }
+      if (ax < 0 || t0 >= h.t) continue;
+      h.t = t0; h.solid = true; h.nx = ax === 0 ? sg : 0; h.ny = ax === 1 ? sg : 0; h.nz = ax === 2 ? sg : 0;
+    }
+    h.x = ox + dx * h.t; h.y = oy + dy * h.t; h.z = oz + dz * h.t;
+    return h;
+  }
+  los(ax, ay, az, bx, by, bz) {
+    const dx = bx - ax, dy = by - ay, dz = bz - az, d = Math.hypot(dx, dy, dz) || 1;
+    return this.ray(ax, ay, az, dx / d, dy / d, dz / d, d - .05).solid === false;
+  }
+  // -------------------------------------------------------------- navigation
+  initNav() {
+    const C = this.cell = .6, b = this.b;
+    const W = this.W = Math.ceil((b.maxX - b.minX) / C), H = this.H = Math.ceil((b.maxZ - b.minZ) / C);
+    this.hgt = new Float32Array(W * H); this.dist = new Int32Array(W * H).fill(1e9); this.q = new Int32Array(W * H);
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+      const x = b.minX + (i + .5) * C, z = b.minZ + (j + .5) * C, r = .42; let top = 0;
+      for (const k of this.c) {
+        if (k.minY > 1.9 && k.minY > top + 1.9) continue;
+        const dx = x - Math.max(k.minX, Math.min(x, k.maxX)), dz = z - Math.max(k.minZ, Math.min(z, k.maxZ));
+        if (dx * dx + dz * dz < r * r && k.maxY > top) top = k.maxY;
+      }
+      this.hgt[j * W + i] = top;
+    }
+    this.last = -1; this.out = { x: 0, z: 0, d: 0 };
+  }
+  idx(x, z) {
+    const i = Math.max(0, Math.min(this.W - 1, Math.floor((x - this.b.minX) / this.cell))), j = Math.max(0, Math.min(this.H - 1, Math.floor((z - this.b.minZ) / this.cell)));
+    return j * this.W + i;
+  }
+  flood(x, z, y) {
+    const me = this.idx(x, z);
+    if (me === this.last) return; this.last = me;
+    const { W, H, dist, q, hgt } = this; dist.fill(1e9);
+    let a = 0, e = 0; const ci = me % W, cj = (me / W) | 0;
+    // seed around the player so standing on a table does not break pathing
+    for (let rad = 0; rad < 5 && e < 3; rad++) for (let j = cj - rad; j <= cj + rad; j++) for (let i = ci - rad; i <= ci + rad; i++) {
+      if (i < 0 || j < 0 || i >= W || j >= H) continue; const k = j * W + i;
+      if (dist[k] === 1e9 && (hgt[k] <= y + .5) && (hgt[k] < .5 || Math.abs(hgt[k] - y) < .6)) { dist[k] = rad * 10; q[e++] = k; }
+    }
+    while (a < e) {
+      const k = q[a++], i = k % W, j = (k / W) | 0, d = dist[k] + 10;
+      if (i > 0) e = this.relax(k, k - 1, d, e); if (i < W - 1) e = this.relax(k, k + 1, d, e);
+      if (j > 0) e = this.relax(k, k - W, d, e); if (j < H - 1) e = this.relax(k, k + W, d, e);
+    }
+  }
+  relax(k, n, d, e) {
+    if (this.dist[n] !== 1e9) return e;
+    // k is nearer the player; an agent goes n -> k. It may drop any height but climb only one step.
+    if (this.hgt[k] - this.hgt[n] > .5 || this.hgt[n] > 3) return e;
+    this.dist[n] = d; this.q[e] = n; return e + 1;
+  }
+  dir(x, z) {
+    const { W, H, dist } = this, k = this.idx(x, z), i = k % W, j = (k / W) | 0, o = this.out;
+    let best = dist[k], bi = 0, bj = 0;
+    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+      if (!di && !dj) continue; const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= W || b >= H) continue;
+      if (di && dj && (dist[j * W + a] === 1e9 || dist[b * W + i] === 1e9)) continue;
+      const d = dist[b * W + a] + (di && dj ? 1 : 0); if (d < best) { best = d; bi = di; bj = dj; }
+    }
+    o.d = dist[k]; 
+    if (!bi && !bj) { o.x = o.z = 0; return o; }
+    const tx = this.b.minX + (i + bi + .5) * this.cell - x, tz = this.b.minZ + (j + bj + .5) * this.cell - z, l = Math.hypot(tx, tz) || 1;
+    o.x = tx / l; o.z = tz / l; return o;
+  }
+}

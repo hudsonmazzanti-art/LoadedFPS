@@ -1,0 +1,22 @@
+{
+  "name": "loaded",
+  "version": "1.0.0",
+  "description": "Loaded: a slot-machine roguelite FPS for phones and desktop",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node build.mjs --dev",
+    "test": "node test/logic.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@fontsource/bowlby-one": "^6.0.0",
+    "@fontsource/familjen-grotesk": "^6.0.1",
+    "@fontsource/shrikhand": "^6.0.0",
+    "esbuild": "^0.28.2",
+    "three": "^0.188.0"
+  },
+  "private": true,
+  "type": "module"
+}

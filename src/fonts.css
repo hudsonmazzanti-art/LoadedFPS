@@ -1,0 +1,5 @@
+/* Latin subsets only. The build inlines these with esbuild's dataurl loader. */
+@font-face{font-family:'Shrikhand';font-weight:400;font-style:normal;font-display:block;src:url('../node_modules/@fontsource/shrikhand/files/shrikhand-latin-400-normal.woff2') format('woff2')}
+@font-face{font-family:'Bowlby One';font-weight:400;font-style:normal;font-display:block;src:url('../node_modules/@fontsource/bowlby-one/files/bowlby-one-latin-400-normal.woff2') format('woff2')}
+@font-face{font-family:'Familjen Grotesk';font-weight:500;font-style:normal;font-display:block;src:url('../node_modules/@fontsource/familjen-grotesk/files/familjen-grotesk-latin-500-normal.woff2') format('woff2')}
+@font-face{font-family:'Familjen Grotesk';font-weight:700;font-style:normal;font-display:block;src:url('../node_modules/@fontsource/familjen-grotesk/files/familjen-grotesk-latin-700-normal.woff2') format('woff2')}

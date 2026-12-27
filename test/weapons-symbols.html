@@ -1,0 +1,5 @@
+<!doctype html><body style="margin:0"><canvas id=c width=1300 height=420></canvas><script type="module">
+import {drawSymbol} from '../src/symbols.js';
+const x=c.getContext('2d');x.fillStyle='#fff0d2';x.fillRect(0,0,1300,420);
+['cherry','bell','clover','bar','gem','seven'].forEach((s,i)=>{x.strokeStyle='#ccc';x.strokeRect(10+i*215,10,205,205);drawSymbol(x,s,112+i*215,112,205);drawSymbol(x,s,50+i*70,270,48);drawSymbol(x,s,50+i*70,340,28)});
+</script>
