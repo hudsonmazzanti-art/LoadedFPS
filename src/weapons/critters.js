@@ -98,7 +98,7 @@ export function nag(K) {
 }
 export function nagAct(p, s, st, dt) {
   const f = st.fi === 1 ? hold(st.fk) : 0, dance = st.joy + st.win, rear = spr(st, 'rear', 0, 130, 8, dt, st.fired ? 9 : 0), y = spr(st, 'turn', f * 2.6, 110, 14, dt), trot = Math.sin(s.t * 13) * Math.min(1, st.run + dance), H = st.home.neck;
-  p.neck.position.set(H.x, H.y + .008 * Math.abs(trot), H.z); p.neck.rotation.set(.40 * rear + .16 * trot - .12 * st.lowK, .30 + y * .4, -st.lx * 1.1 + .12 * dance * Math.sin(s.t * 6)); p.nag.rotation.set(-.35 * rear + .06 * Math.sin(s.t * 1.6) - .22 * trot + (st.fi === 1 && st.fk > .45 && st.fk < .7 ? .22 * Math.sin(s.t * 34) : 0) - .20 * st.lowK, .72 + y * .4, .10);
+  p.neck.position.set(H.x, H.y + .008 * Math.abs(trot), H.z); p.neck.rotation.set(.40 * rear + .16 * trot - .12 * st.lowK, 1.0 + y * .3, -st.lx * 1.1 + .12 * dance * Math.sin(s.t * 6)); p.nag.rotation.set(-.35 * rear + .06 * Math.sin(s.t * 1.6) - .22 * trot + (st.fi === 1 && st.fk > .45 && st.fk < .7 ? .22 * Math.sin(s.t * 34) : 0) - .20 * st.lowK, .30 + y * .4, .04); p.nag.scale.setScalar(1.12);
   const w = spr(st, 'mane', -rear * .5 - st.ly * 3, 70, 5, dt); p.mane.rotation.set(w, 0, .20 * Math.sin(s.t * 2.6) - st.lx * 4); for (const n of ['earL', 'earR']) p[n].rotation.x = -.55 * Math.min(1, s.recoil * 1.5) + ((s.t * .31 + (n === 'earL' ? .4 : 0)) % 1 < .1 ? .5 * Math.sin(s.t * 40) : 0); st.wide = s.recoil > .5; p.eye.scale.y = st.wide ? 1.2 : 1;
 }
 
