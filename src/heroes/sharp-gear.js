@@ -17,7 +17,7 @@ export const gear = {
     desc: 'Two quick barrels that fire your highest loose card. Every hand you play slips an ace up your sleeve.' },
   rake:  { ...base, name: 'House Rake',    kind: 'Long rake',      arm: 'rake',  dmg: 78, rpm: 82,  mag: 6,  kick: .5,  range: 11, close: 9.6, price: 4200, at: SIDE,
     desc: 'Drags far guests and their chips up to you. Then shoves whoever is close into the rest.' },
-  pin:   { ...base, name: 'Calling Card',  kind: 'Card crossbow',  arm: 'pin',   dmg: 31, rpm: 145, mag: 8,  kick: .9,  range: 60, speed: 78, price: 5200, pin: 50, at: SIDE,
+  pin:   { ...base, name: 'Calling Card',  kind: 'Card crossbow',  arm: 'pin',   dmg: 30, rpm: 145, mag: 8,  kick: .9,  range: 60, speed: 78, price: 5200, pin: 43, at: SIDE,
     desc: 'Pins cards to people. They all go off when you play your hand. Better hands, bigger bangs.' },
   ring:  { ...base, name: 'Full Circle',   kind: 'Card magnet',    arm: 'ring',  dmg: 33, rpm: 260, mag: 9,  kick: .35, range: 45, price: 7800, load: 6, at: SIDE,
     desc: 'Cards circle you, cut whoever comes close and stop shots. When the ring is full they all fly out.' },

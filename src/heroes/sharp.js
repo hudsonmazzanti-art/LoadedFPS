@@ -13,9 +13,9 @@ const clamp = (v, l, h) => Math.max(l, Math.min(h, v)), back = k => { k = clamp(
 const NONE = { i: -1, id: 'none', name: 'Dealing', use: [] };
 
 const own = {
-  flick:  { name: 'Loose Deck',  kind: 'Five-card draw', dmg: 30, rpm: 215, mag: 7, pellets: 1, spread: 0, auto: true, kick: .55, range: 60, falloff: 45, price: 0, silent: true, cards: 5, fan: .235,
+  flick:  { name: 'Loose Deck',  kind: 'Five-card draw', dmg: 32, rpm: 215, mag: 7, pellets: 1, spread: 0, auto: true, kick: .55, range: 60, falloff: 45, price: 0, silent: true, cards: 5, fan: .235,
     desc: 'Throws loose cards and draws new ones. A finished hand plays itself. Tap to play sooner.' },
-  riffle: { name: 'Riffle',      kind: 'Three at a time', dmg: 21, rpm: 105, mag: 4, pellets: 3, spread: 0, auto: true, kick: .9, range: 34, falloff: 16, price: 2500, silent: true, cards: 5, fan: .235,
+  riffle: { name: 'Riffle',      kind: 'Three at a time', dmg: 23, rpm: 105, mag: 4, pellets: 3, spread: 0, auto: true, kick: .9, range: 34, falloff: 16, price: 2500, silent: true, cards: 5, fan: .235,
     desc: 'Throws every loose card at once, up to three. Fewer draws, but they come fast.' },
   stud:   { name: 'Seven Stud',  kind: 'Boomerang deck', dmg: 58, rpm: 92, mag: 6, pellets: 1, spread: 0, auto: true, kick: 1.1, range: 17, falloff: 60, price: 6000, silent: true, cards: 7, fan: .165,
     desc: 'Hold seven cards and play the best five. Thrown cards cut through a crowd and come back.' },
@@ -124,7 +124,7 @@ class Sharp extends Hero {
   // ---- playing the hand
   tap() { if (this.g.gun.cfg.two) this.playBoth(true); else this.play(); return true; }
   /** two hands are laid down one right after the other, and lift each other */
-  playBoth(tapped) { const L = this.all(), up = L.filter(s => s.hand.length && !(s.dealT > 0) && s.read.i > 0).length; if (this.busy > 0) return; this.pairUp = up > 1 ? 1.35 : 1; let n = 0; this.each(s => { if (tapped && up && !s.read.i) return; this.busy = 0; this.lead = n++ * .16; this.play(); }); this.lead = 0; this.pairUp = 1; }
+  playBoth(tapped) { const L = this.all(), up = L.filter(s => s.hand.length && !(s.dealT > 0) && s.read.i > 0).length; if (this.busy > 0) return; this.pairUp = up > 1 ? 1.25 : 1; let n = 0; this.each(s => { if (tapped && up && !s.read.i) return; this.busy = 0; this.lead = n++ * .16; this.play(); }); this.lead = 0; this.pairUp = 1; }
   play() {
     const s = this.st, g = this.g, p = g.player, C = id => this.card(id); if (s.dealT > 0 || !s.hand.length || this.busy > 0 || p.dead || g.state === 'between') return;
     const w = g.gun.cfg, r = s.read, lvl = Math.min(9, (r.i === 0 && this.charm('bluff') ? 1 : r.i) + (C('S14') ? 1 : 0)), more = 1 + (C('S10') && [4, 5, 8].includes(lvl) ? .5 : 0) + (C('S12') ? Math.min(.5, s.thrown * .05) : 0) + (C('C12') && s.used <= 2 ? .5 : 0) + (C('S13') && (lvl === 1 || lvl === 2) ? .6 : 0);
