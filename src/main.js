@@ -36,6 +36,7 @@ const game = new Game({ scene, camera, vmRoot, fx, audio, ui, input, save, persi
 
 const film = createFilm(renderer, { samples: coarse ? 0 : 4 }), filmSet = () => film.set({ mode: S.film, calm: S.reduceFlash });
 function draw(gun) {
+  world.cull(camera);
   if (S.film !== 'off') return film.render(scene, camera, gun ? vmScene : null, vmCam, T);
   renderer.clear(); renderer.render(scene, camera); if (gun) { renderer.clearDepth(); renderer.render(vmScene, vmCam); }
 }

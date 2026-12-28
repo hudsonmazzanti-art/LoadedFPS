@@ -4,11 +4,17 @@ export class Space {
   constructor(world) {
     this.c = world.colliders; this.b = world.bounds;
     this.hit = { t: 0, x: 0, y: 0, z: 0, nx: 0, ny: 1, nz: 0, solid: false };
-    this.initNav();
+    this.index(); this.initNav();
   }
+  // colliders by 3 m cell, each list reaching 2 m past its cell: enough for every body and short ray that starts in it. Order is kept, so results match the full list
+  index() {
+    const b = this.b, S = 3, M = 2, W = this.gw = Math.ceil((b.maxX - b.minX) / S) + 2, H = this.gh = Math.ceil((b.maxZ - b.minZ) / S) + 2, L = this.lists = Array.from({ length: W * H }, () => []); this.of = this.c;
+    for (const c of this.c) { const i0 = Math.max(0, Math.floor((c.minX - M - b.minX) / S) + 1), i1 = Math.min(W - 1, Math.floor((c.maxX + M - b.minX) / S) + 1), j0 = Math.max(0, Math.floor((c.minZ - M - b.minZ) / S) + 1), j1 = Math.min(H - 1, Math.floor((c.maxZ + M - b.minZ) / S) + 1); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) L[j * W + i].push(c); }
+  }
+  near(x, z) { if (this.of !== this.c) return this.c; const i = Math.floor((x - this.b.minX) / 3) + 1, j = Math.floor((z - this.b.minZ) / 3) + 1; return i < 0 || j < 0 || i >= this.gw || j >= this.gh ? this.c : this.lists[j * this.gw + i]; }
   groundAt(x, z, r, feet) {
     let g = 0;
-    for (const b of this.c) {
+    for (const b of this.near(x, z)) {
       if (b.maxY > feet + STEP || b.maxY <= g) continue;
       const dx = x - Math.max(b.minX, Math.min(x, b.maxX)), dz = z - Math.max(b.minZ, Math.min(z, b.maxZ));
       if (dx * dx + dz * dz < r * r) g = b.maxY;
@@ -17,7 +23,7 @@ export class Space {
   }
   pushOut(p, r, h) {
     let touched = false;
-    for (const b of this.c) {
+    for (const b of this.near(p.x, p.z)) {
       if (b.maxY <= p.y + STEP || b.minY >= p.y + h) continue;
       const cx = Math.max(b.minX, Math.min(p.x, b.maxX)), cz = Math.max(b.minZ, Math.min(p.z, b.maxZ));
       const dx = p.x - cx, dz = p.z - cz, d2 = dx * dx + dz * dz;
@@ -44,7 +50,7 @@ export class Space {
       v.y -= g * s;
       const was = o.grounded, gy = this.groundAt(p.x, p.z, r * .7, p.y);
       let ny = p.y + v.y * s;
-      if (v.y > 0) for (const b of this.c) {
+      if (v.y > 0) for (const b of this.near(p.x, p.z)) {
         if (b.minY < p.y + h - .05 || b.minY > ny + h) continue;
         if (p.x > b.minX - r * .5 && p.x < b.maxX + r * .5 && p.z > b.minZ - r * .5 && p.z < b.maxZ + r * .5) { ny = b.minY - h; v.y = 0; }
       }
@@ -58,15 +64,15 @@ export class Space {
   }
   // a jump that just misses a ledge gets a hand up: enough lift to clear it, never a teleport
   mantle(o, r, h, vx, vz, g) {
-    const p = o.pos, l = Math.hypot(vx, vz); if (l < 1.5) return; const x = p.x + vx / l * (r + .14), z = p.z + vz / l * (r + .14); let top = 0;
-    for (const b of this.c) if (b.minY < p.y + h && b.maxY > p.y + STEP && x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ) top = Math.max(top, b.maxY); const up = top - p.y; if (!top || up > .95) return;
-    for (const b of this.c) if (b.maxY > top + .05 && b.minY < top + h && x > b.minX - .1 && x < b.maxX + .1 && z > b.minZ - .1 && z < b.maxZ + .1) return; // no headroom up there
+    const p = o.pos, l = Math.hypot(vx, vz); if (l < 1.5) return; const x = p.x + vx / l * (r + .14), z = p.z + vz / l * (r + .14); let top = 0; const L = this.near(p.x, p.z);
+    for (const b of L) if (b.minY < p.y + h && b.maxY > p.y + STEP && x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ) top = Math.max(top, b.maxY); const up = top - p.y; if (!top || up > .95) return;
+    for (const b of L) if (b.maxY > top + .05 && b.minY < top + h && x > b.minX - .1 && x < b.maxX + .1 && z > b.minZ - .1 && z < b.maxZ + .1) return; // no headroom up there
     const need = Math.sqrt(2 * Math.max(g, 9) * Math.max(.05, up - STEP + .12)); if (o.vel.y < need) { o.vel.y = need; o.climbed = .3; }
   }
   ray(ox, oy, oz, dx, dy, dz, max) {
     const h = this.hit; h.t = max; h.solid = false; h.nx = 0; h.ny = 1; h.nz = 0;
     if (dy < -1e-6) { const t = -oy / dy; if (t >= 0 && t < h.t) { h.t = t; h.solid = true; } }
-    for (const b of this.c) {
+    for (const b of max < 1.9 ? this.near(ox, oz) : this.c) {
       let t0 = 0, t1 = h.t, ax = -1, sg = 0;
       if (Math.abs(dx) < 1e-9) { if (ox < b.minX || ox > b.maxX) continue; }
       else { let a = (b.minX - ox) / dx, c = (b.maxX - ox) / dx, s = -1; if (a > c) { const q = a; a = c; c = q; s = 1; } if (a > t0) { t0 = a; ax = 0; sg = s; } if (c < t1) t1 = c; if (t0 > t1) continue; }
@@ -89,16 +95,21 @@ export class Space {
     const C = this.cell = .6, b = this.b;
     const W = this.W = Math.ceil((b.maxX - b.minX) / C), H = this.H = Math.ceil((b.maxZ - b.minZ) / C);
     this.hgt = new Float32Array(W * H); this.dist = new Int32Array(W * H).fill(1e9); this.q = new Int32Array(W * H);
-    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    this.heights(0, 0, W, H); this.last = -1; this.out = { x: 0, z: 0, d: 0 };
+  }
+  // a door went: colliders changed inside this box
+  opened(g) { this.index(); const C = this.cell, b = this.b; this.heights(Math.max(0, Math.floor((g.minX - 1 - b.minX) / C)), Math.max(0, Math.floor((g.minZ - 1 - b.minZ) / C)), Math.min(this.W, Math.ceil((g.maxX + 1 - b.minX) / C)), Math.min(this.H, Math.ceil((g.maxZ + 1 - b.minZ) / C))); this.last = -1; }
+  heights(i0, j0, i1, j1) {
+    const C = this.cell, b = this.b, W = this.W;
+    for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) {
       const x = b.minX + (i + .5) * C, z = b.minZ + (j + .5) * C, r = .42; let top = 0;
-      for (const k of this.c) {
+      for (const k of this.near(x, z)) {
         if (k.minY > 1.9 && k.minY > top + 1.9) continue;
         const dx = x - Math.max(k.minX, Math.min(x, k.maxX)), dz = z - Math.max(k.minZ, Math.min(z, k.maxZ));
         if (dx * dx + dz * dz < r * r && k.maxY > top) top = k.maxY;
       }
       this.hgt[j * W + i] = top;
     }
-    this.last = -1; this.out = { x: 0, z: 0, d: 0 };
   }
   idx(x, z) {
     const i = Math.max(0, Math.min(this.W - 1, Math.floor((x - this.b.minX) / this.cell))), j = Math.max(0, Math.min(this.H - 1, Math.floor((z - this.b.minZ) / this.cell)));
@@ -126,12 +137,14 @@ export class Space {
     if (this.hgt[k] - this.hgt[n] > .5 || this.hgt[n] > 3) return e;
     this.dist[n] = d; this.q[e] = n; return e + 1;
   }
-  dir(x, z) {
-    const { W, H, dist } = this, k = this.idx(x, z), i = k % W, j = (k / W) | 0, o = this.out;
-    let best = dist[k], bi = 0, bj = 0;
+  // y, used in levels: feet height, so nobody leans for ever on a table that is only a way down
+  dir(x, z, y = 1e9) {
+    const { W, H, dist, hgt } = this, k = this.idx(x, z), i = k % W, j = (k / W) | 0, o = this.out;
+    const top = y + .5, off = hgt[k] > top; let best = off ? 1e8 : dist[k], bi = 0, bj = 0;
     for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
       if (!di && !dj) continue; const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= W || b >= H) continue;
       if (di && dj && (dist[j * W + a] === 1e9 || dist[b * W + i] === 1e9)) continue;
+      if (hgt[b * W + a] > top || (di && dj && !off && (hgt[j * W + a] > top || hgt[b * W + i] > top))) continue;
       const d = dist[b * W + a] + (di && dj ? 1 : 0); if (d < best) { best = d; bi = di; bj = dj; }
     }
     o.d = dist[k]; 

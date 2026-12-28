@@ -46,7 +46,7 @@ const UBER_F = /* glsl */`
 varying vec4 vC; varying vec4 vN; varying vec3 vW;
 uniform vec3 uAmb, uKey; uniform float uGlow;
 #ifdef FLOOR
-uniform sampler2D uLight, uAO; uniform vec2 uLm; 
+uniform sampler2D uLight, uAO; uniform vec2 uLm; uniform vec4 uLa;
 #else
 varying vec4 vL;
 #endif
@@ -64,7 +64,7 @@ void main(){
   #endif
   #endif
   #ifdef FLOOR
-  vec2 lu = vec2(vW.x*uLm.x+.5, .5 - vW.z*uLm.x);
+  vec2 lu = vec2((vW.x-uLa.x)*uLa.z+.5, .5 - (vW.z-uLa.y)*uLa.w);
   vec3 lit = uAmb*texture2D(uAO, lu).g + uKey*texture2D(uLight, lu).rgb*uLm.y;
   #else
   vec3 lit = uAmb*vL.a + uKey*vL.rgb;
@@ -88,7 +88,7 @@ void main(){
 // Marquee bulbs and lamp halos: one instanced quad each, premultiplied so the glass is solid and the halo is additive.
 const BULB_V = /* glsl */`
 attribute vec4 iP; attribute vec4 iC; attribute vec4 iA; // iA: phase, mode(0 steady 1 chase 2 twinkle 3 halo), group, haloScale
-uniform float uChase, uTime, uPulse, uBulb; uniform float uGroup[4];
+uniform float uChase, uTime, uPulse, uBulb; uniform float uGroup[8];
 varying vec2 vQ; varying vec3 vCol; varying float vOn; varying float vCore; varying float vHs; varying float vFogK;
 uniform float uFogN, uFogF;
 void main(){
@@ -99,7 +99,7 @@ void main(){
   else if (iA.y > 2.5) on = .96 + .04*sin(uTime*1.7 + iA.x*30.);
   on = mix(on, 1., clamp(uPulse,0.,1.));
   int gi = int(iA.z + .5);
-  float gm = gi==0 ? uGroup[0] : gi==1 ? uGroup[1] : gi==2 ? uGroup[2] : uGroup[3];
+  float gm = uGroup[gi];
   vOn = on*gm*uBulb*(1.+uPulse*.8);
   vCore = iA.y > 2.5 ? 0. : 1.;
   vHs = iA.w;
@@ -187,18 +187,19 @@ export class Kit {
     this.batches = new Map(); this.cur = 'solid';
     this.stack = [new THREE.Matrix4()];
     this.colliders = []; this.lamps = []; this.bulbs = []; this.shafts = []; this.textures = []; this.materials = []; this.geometries = [];
+    this.area = null; this.zoneAt = null; // levels: {minX,maxX,minZ,maxZ} and (x,z) => zone 0..3, set by world.js before build()
     this.sun = null; this.white = .3; this.group = new THREE.Group();
     this.aoTop = [4, 9, .3]; // ambient falls off with height: from, to, amount
     this.uniforms = {
       uAmb: { value: new THREE.Color(1, 1, 1) }, uKey: { value: new THREE.Color(1, 1, 1) }, uGlow: { value: 1 },
-      uTime: { value: 0 }, uChase: { value: 0 }, uPulse: { value: 0 }, uBulb: { value: 1 }, uGroup: { value: [1, 1, 1, 1] },
+      uTime: { value: 0 }, uChase: { value: 0 }, uPulse: { value: 0 }, uBulb: { value: 1 }, uGroup: { value: [1, 1, 1, 1, 1, 1, 1, 1] },
       uFogN: { value: 30 }, uFogF: { value: 80 }, uShaft: { value: 1 },
     };
     this.batch('solid');
   }
   // --- batches
-  batch(name, { map = null, floor = false, side = THREE.FrontSide, origin = null, ry = 0, cut = false, parent = null, noFog = false, scroll = null, still = false, glowU = null } = {}) {
-    if (!this.batches.has(name)) this.batches.set(name, { name, map, floor, side, cut, parent, noFog, scroll, still, glowU, pos: [], nor: [], col: [], uv: [], idx: [],
+  batch(name, { map = null, floor = false, side = THREE.FrontSide, origin = null, ry = 0, cut = false, parent = null, noFog = false, scroll = null, still = false, glowU = null, zone = null } = {}) {
+    if (!this.batches.has(name)) this.batches.set(name, { name, map, floor, side, cut, parent, noFog, scroll, still, glowU, zone, pos: [], nor: [], col: [], uv: [], idx: [],
       matrix: origin ? new THREE.Matrix4().makeRotationY(ry).setPosition(origin[0], origin[1], origin[2]) : new THREE.Matrix4(), origin, ry });
     return this;
   }
@@ -298,21 +299,21 @@ export class Kit {
   track(...t) { for (const x of t) this.textures.push(x); return t[0]; }
 
   // --- bake + build
-  _light(x, y, z, nx, ny, nz, out) {
+  _light(x, y, z, nx, ny, nz, out, lamps = this.lamps) {
     let r = 0, g = 0, b = 0;
-    for (const L of this.lamps) { const dx = L.x - x, dy = L.y - y, dz = L.z - z, d2 = dx * dx + dy * dy + dz * dz, R2 = L.r * L.r; if (d2 > R2) continue;
+    for (const L of lamps) { const dx = L.x - x, dy = L.y - y, dz = L.z - z, d2 = dx * dx + dy * dy + dz * dz, R2 = L.r * L.r; if (d2 > R2) continue;
       const d = Math.sqrt(d2) || 1e-4; let k = 1 - d2 / R2; k *= k; const nl = (nx * dx + ny * dy + nz * dz) / d; k *= clamp01(nl * .75 + .25); r += L.c[0] * k; g += L.c[1] * k; b += L.c[2] * k; }
     if (this.sun) { const S = this.sun, nl = clamp01(nx * S.d[0] + ny * S.d[1] + nz * S.d[2]); r += S.c[0] * nl; g += S.c[1] * nl; b += S.c[2] * nl; }
     out[0] = r; out[1] = g; out[2] = b; }
   bake(b) {
     const n = b.pos.length / 3, lit = new Uint8Array(n * 4), col = new Uint8Array(n * 4), nor = new Int8Array(n * 4), o = [0, 0, 0], m = b.matrix, T = this.aoTop;
-    N3.getNormalMatrix(m);
+    N3.getNormalMatrix(m); const Z = this.zoneAt, ZL = Z && (this.zoneLamps ||= [0, 1, 2, 3].map(z => this.lamps.filter(l => Z(l.x, l.z) === z)));
     for (let i = 0; i < n; i++) {
       V1.set(b.pos[i * 3], b.pos[i * 3 + 1], b.pos[i * 3 + 2]).applyMatrix4(m); V2.set(b.nor[i * 4], b.nor[i * 4 + 1], b.nor[i * 4 + 2]);
       nor[i * 4] = V2.x * 127; nor[i * 4 + 1] = V2.y * 127; nor[i * 4 + 2] = V2.z * 127; nor[i * 4 + 3] = clamp01(b.nor[i * 4 + 3]) * 127;
       V2.applyMatrix3(N3).normalize();
       if (!b.floor) {
-        this._light(V1.x, V1.y, V1.z, V2.x, V2.y, V2.z, o);
+        this._light(V1.x, V1.y, V1.z, V2.x, V2.y, V2.z, o, Z ? ZL[Math.abs(V2.y) < .7 ? Z.face(V1.x + V2.x * .1, V1.z + V2.z * .1, V2.x, V2.z) : Z(V1.x, V1.z)] : this.lamps);
         const a = (.66 + .26 * V2.y + .10 * V2.x + .08 * V2.z) * (.55 + .45 * sstep(-.1, 1.1, V1.y)) * (1 - T[2] * sstep(T[0], T[1], V1.y));
         for (let k = 0; k < 3; k++) lit[i * 4 + k] = Math.sqrt(clamp01(o[k] / 3)) * 255; lit[i * 4 + 3] = clamp01(a) * 255;
       }
@@ -328,49 +329,62 @@ export class Kit {
     const u = { ...this.uniforms }, defs = {}; if (b.glowU) u.uGlow = b.glowU;
     if (b.map) { defs.MAP = 1; u.uMap = { value: b.map }; u.uScroll = b.scroll || { value: new THREE.Vector2() }; }
     if (b.cut) defs.CUT = 1;
-    if (b.floor) { defs.FLOOR = 1; u.uLight = { value: this.lightTex }; u.uAO = { value: this.aoTex }; u.uLm = { value: new THREE.Vector2(1 / (this.half * 2 + 2), 2.2) }; }
+    if (b.floor) { defs.FLOOR = 1; u.uLight = { value: this.lightTex }; u.uAO = { value: this.aoTex }; u.uLm = { value: new THREE.Vector2(1 / (this.half * 2 + 2), 2.2) }; const a = this.lmArea(); u.uLa = { value: new THREE.Vector4(a.cx, a.cz, 1 / a.w, 1 / a.d) }; }
     const fog = !b.noFog; if (fog) Object.assign(u, THREE.UniformsUtils.clone(THREE.UniformsLib.fog));
     const m = new THREE.ShaderMaterial({ vertexShader: UBER_V, fragmentShader: UBER_F, uniforms: u, defines: defs, fog, side: b.side }); this.materials.push(m); return m;
   }
+  lmArea() { const a = this.area, h = this.half * 2 + 2; return a ? { cx: (a.minX + a.maxX) / 2, cz: (a.minZ + a.maxZ) / 2, w: a.maxX - a.minX + 2, d: a.maxZ - a.minZ + 2 } : { cx: 0, cz: 0, w: h, d: h }; }
   paintLightmap() {
-    const S = this.low ? 512 : 1024, W = this.half * 2 + 2, k = S / W, X = x => (x + W / 2) * k;
-    const mk = () => { const c = document.createElement('canvas'); c.width = c.height = S; return c; };
-    const ao = mk(), A = ao.getContext('2d'); A.fillStyle = '#fff'; A.fillRect(0, 0, S, S);
+    const big = !!this.area, { cx, cz, w: W, d: D0 } = this.lmArea(), S = (this.low ? 512 : 1024) * (big ? 2 : 1), k = S / W, SZ = big ? Math.ceil(D0 * k) : S, X = x => (x - cx + W / 2) * k, Y = z => (z - cz + D0 / 2) * k;
+    const mk = () => { const c = document.createElement('canvas'); c.width = S; c.height = SZ; return c; };
+    const ao = mk(), A = ao.getContext('2d'); A.fillStyle = '#fff'; A.fillRect(0, 0, S, SZ);
     const ground = this.colliders.filter(c => c.minY < 1.4 && !c.noShadow && !c.wall), sorted = ground.slice().sort((p, q) => p.maxY - q.maxY);
     // contact shade. Drawn far off-canvas with only the blurred shadow landing on it
     for (const c of sorted) { const tall = Math.min(1, (c.maxY - c.minY) / 1.2);
       if (c.minY > .8) continue;
-      for (const [bl, al] of [[.18, .55], [.75, .5]]) { A.save(); A.shadowColor = `rgba(0,0,0,${al * (.45 + .55 * tall)})`; A.shadowBlur = bl * k * 2; A.shadowOffsetX = S * 3; A.fillStyle = '#000'; A.fillRect(X(c.minX) - S * 3, X(c.minZ), (c.maxX - c.minX) * k, (c.maxZ - c.minZ) * k); A.restore(); }
-      if (c.walk) { A.fillStyle = '#fff'; A.fillRect(X(c.minX), X(c.minZ), (c.maxX - c.minX) * k, (c.maxZ - c.minZ) * k); } }
+      for (const [bl, al] of [[.18, .55], [.75, .5]]) { A.save(); A.shadowColor = `rgba(0,0,0,${al * (.45 + .55 * tall)})`; A.shadowBlur = bl * k * 2; A.shadowOffsetX = S * 3; A.fillStyle = '#000'; A.fillRect(X(c.minX) - S * 3, Y(c.minZ), (c.maxX - c.minX) * k, (c.maxZ - c.minZ) * k); A.restore(); }
+      if (c.walk) { A.fillStyle = '#fff'; A.fillRect(X(c.minX), Y(c.minZ), (c.maxX - c.minX) * k, (c.maxZ - c.minZ) * k); } }
     // room edge
-    if (!this.sun) { const e = 2.2 * k, x0 = X(-this.half), x1 = X(this.half); for (let i = 0; i < 4; i++) { A.save(); A.translate(S / 2, S / 2); A.rotate(i * Math.PI / 2); A.translate(-S / 2, -S / 2); const g = A.createLinearGradient(0, x0, 0, x0 + e); g.addColorStop(0, 'rgba(0,0,0,.5)'); g.addColorStop(1, 'rgba(0,0,0,0)'); A.fillStyle = g; A.fillRect(0, 0, S, x0 + e); A.restore(); } }
-    const lm = mk(), L = lm.getContext('2d'); L.fillStyle = '#000'; L.fillRect(0, 0, S, S);
+    const walls = big ? this.colliders.filter(c => c.wall && c.minY < 1.4) : [];
+    if (big) for (const c of walls) { A.save(); A.shadowColor = 'rgba(0,0,0,.6)'; A.shadowBlur = 2.4 * k; A.shadowOffsetX = S * 3; A.fillStyle = '#000'; A.fillRect(X(c.minX) - S * 3, Y(c.minZ), (c.maxX - c.minX) * k, (c.maxZ - c.minZ) * k); A.restore(); }
+    if (!this.sun && !big) { const e = 2.2 * k, x0 = X(-this.half), x1 = X(this.half); for (let i = 0; i < 4; i++) { A.save(); A.translate(S / 2, S / 2); A.rotate(i * Math.PI / 2); A.translate(-S / 2, -S / 2); const g = A.createLinearGradient(0, x0, 0, x0 + e); g.addColorStop(0, 'rgba(0,0,0,.5)'); g.addColorStop(1, 'rgba(0,0,0,0)'); A.fillStyle = g; A.fillRect(0, 0, S, x0 + e); A.restore(); } }
+    const lm = mk(), L = lm.getContext('2d'); L.fillStyle = '#000'; L.fillRect(0, 0, S, SZ);
     const sc = mk(), C = sc.getContext('2d');
     const hull = pts => { pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]); const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]); const h = [];
       for (const s of [pts, pts.slice().reverse()]) { const st = h.length; for (const p of s) { while (h.length >= st + 2 && cr(h[h.length - 2], h[h.length - 1], p) <= 0) h.pop(); h.push(p); } h.pop(); } return h; };
-    const poly = (c, proj) => { const p = []; for (const x of [c.minX, c.maxX]) for (const z of [c.minZ, c.maxZ]) { p.push([X(x), X(z)]); const q = proj(x, z, c.maxY); p.push([X(q[0]), X(q[1])]); }
+    const poly = (c, proj) => { const p = []; for (const x of [c.minX, c.maxX]) for (const z of [c.minZ, c.maxZ]) { p.push([X(x), Y(z)]); const q = proj(x, z, c.maxY); p.push([X(q[0]), Y(q[1])]); }
       const h = hull(p); C.beginPath(); h.forEach((q, i) => i ? C.lineTo(q[0], q[1]) : C.moveTo(q[0], q[1])); C.closePath(); C.fill(); };
     const shadowPass = (proj, near) => { C.globalCompositeOperation = 'destination-out'; C.fillStyle = 'rgba(0,0,0,.86)'; C.shadowColor = 'rgba(0,0,0,.5)'; C.shadowBlur = .22 * k;
-      for (const c of sorted) if (!c.walk && near(c)) poly(c, proj); C.shadowBlur = 0; C.globalCompositeOperation = 'source-over'; };
+      for (const c of sorted) if (!c.walk && near(c)) poly(c, proj); for (const c of walls) if (near(c, 1)) poly(c, proj); C.shadowBlur = 0; C.globalCompositeOperation = 'source-over'; };
     const css = (c, i) => { const m = Math.min(1, i); tmpC.setRGB(c[0] * m, c[1] * m, c[2] * m); return tmpC.getStyle(); };
     for (const l of this.lamps) { if (!l.floor) continue; const fr = Math.sqrt(Math.max(0, l.r * l.r - l.y * l.y)); if (fr < .3) continue;
-      C.clearRect(0, 0, S, S); const g = C.createRadialGradient(X(l.x), X(l.z), 0, X(l.x), X(l.z), fr * k), hex = lin(l.hex);
+      const box = [Math.floor(X(l.x - fr)) - 1, Math.floor(Y(l.z - fr)) - 1, Math.ceil(fr * 2 * k) + 3, Math.ceil(fr * 2 * k) + 3];
+      if (big) { C.save(); C.beginPath(); C.rect(...box); C.clip(); } C.clearRect(0, 0, S, SZ); const g = C.createRadialGradient(X(l.x), Y(l.z), 0, X(l.x), Y(l.z), fr * k), hex = lin(l.hex);
       for (let q = 0; q <= 8; q++) { const d = q / 8 * fr, D = Math.hypot(d, l.y); let f = Math.max(0, 1 - D * D / (l.r * l.r)); f = f * f * (l.y / D * .75 + .25) * l.i / 2.2; g.addColorStop(q / 8, css(hex, f)); }
-      C.fillStyle = g; C.fillRect(X(l.x - fr), X(l.z - fr), fr * 2 * k, fr * 2 * k);
-      if (l.shadow) shadowPass((x, z, h) => { const f = h >= l.y - .3 ? 12 : l.y / (l.y - h); return [l.x + (x - l.x) * f, l.z + (z - l.z) * f]; },
-        c => !(l.x > c.minX && l.x < c.maxX && l.z > c.minZ && l.z < c.maxZ) && Math.hypot((c.minX + c.maxX) / 2 - l.x, (c.minZ + c.maxZ) / 2 - l.z) < fr + 2 && c.maxY < 7);
-      L.globalCompositeOperation = 'lighter'; L.drawImage(sc, 0, 0); }
-    if (this.sun) { const s = this.sun; C.clearRect(0, 0, S, S); C.fillStyle = css(s.c, s.d[1] / 2.2 * (s.floorK || 1)); C.fillRect(0, 0, S, S);
+      C.fillStyle = g; C.fillRect(X(l.x - fr), Y(l.z - fr), fr * 2 * k, fr * 2 * k);
+      if (l.shadow || big) shadowPass((x, z, h) => { const f = h >= l.y - .3 ? 12 : l.y / (l.y - h); return [l.x + (x - l.x) * f, l.z + (z - l.z) * f]; },
+        (c, wall) => !(l.x > c.minX && l.x < c.maxX && l.z > c.minZ && l.z < c.maxZ) && (wall ? c.maxY > l.y - 1 && Math.max(c.minX - l.x, l.x - c.maxX) < fr && Math.max(c.minZ - l.z, l.z - c.maxZ) < fr : l.shadow && Math.hypot((c.minX + c.maxX) / 2 - l.x, (c.minZ + c.maxZ) / 2 - l.z) < fr + 2 && c.maxY < 7));
+      L.globalCompositeOperation = 'lighter'; if (big) { C.restore(); L.save(); L.beginPath(); L.rect(...box); L.clip(); } L.drawImage(sc, 0, 0); if (big) L.restore(); }
+    if (this.sun) { const s = this.sun; C.clearRect(0, 0, S, SZ); C.fillStyle = css(s.c, s.d[1] / 2.2 * (s.floorK || 1)); C.fillRect(0, 0, S, SZ);
       shadowPass((x, z, h) => [x - s.d[0] / s.d[1] * h, z - s.d[2] / s.d[1] * h], () => true);
-      for (const p of s.extra || []) { C.globalCompositeOperation = 'destination-out'; C.fillStyle = 'rgba(0,0,0,.7)'; p(C, X, k, s); C.globalCompositeOperation = 'source-over'; }
+      for (const p of s.extra || []) { C.globalCompositeOperation = 'destination-out'; C.fillStyle = 'rgba(0,0,0,.7)'; p(C, X, k, s, Y); C.globalCompositeOperation = 'source-over'; }
       L.globalCompositeOperation = 'lighter'; L.drawImage(sc, 0, 0); }
     const T = (c, srgb) => { const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return this.track(t); };
     this.lightTex = T(lm, true); this.aoTex = T(ao, false);
   }
+  // levels: triangles are grouped by the zone they stand in, so a zone behind a shut door is one shorter draw range. Big ones that cross zones are listed in each
+  zoneSort(b) {
+    const Z = this.zoneAt; if (b.origin || b.zone != null) { const z = b.zone ?? Z(b.origin[0], b.origin[2]), n = b.idx.length; return [0, 1, 2, 3, 4].map(i => i > z ? n : 0); }
+    const out = [[], [], [], []], p = b.pos, q = b.nor, ix = b.idx;
+    for (let i = 0; i < ix.length; i += 3) { const A = ix[i] * 3, B = ix[i + 1] * 3, C = ix[i + 2] * 3, L = Math.max(Math.hypot(p[A] - p[B], p[A + 2] - p[B + 2]), Math.hypot(p[A] - p[C], p[A + 2] - p[C + 2]), Math.hypot(p[B] - p[C], p[B + 2] - p[C + 2])), n = L < 3 ? 0 : Math.ceil(L / 1.5), a4 = ix[i] * 4, b4 = ix[i + 1] * 4, c4 = ix[i + 2] * 4, X = q[a4] + q[b4] + q[c4], Y = q[a4 + 2] + q[b4 + 2] + q[c4 + 2], N = Math.hypot(X, Y), W = N > 2 ? (x, y) => Z.face(x, y, X / N, Y / N) : Z; let hit = 0;
+      if (!n) hit = 1 << W((p[A] + p[B] + p[C]) / 3, (p[A + 2] + p[B + 2] + p[C + 2]) / 3); else for (let u = 0; u <= n; u++) for (let v = 0; v <= n - u; v++) { const e = .04, a = e + (1 - 3 * e) * u / n, c = e + (1 - 3 * e) * v / n, d = 1 - a - c; hit |= 1 << W(p[A] * a + p[B] * c + p[C] * d, p[A + 2] * a + p[B + 2] * c + p[C + 2] * d); }
+      for (let z = 0; z < 4; z++) if (hit >> z & 1) out[z].push(ix[i], ix[i + 1], ix[i + 2]); }
+    b.idx = []; const cut = [0]; for (const o of out) { for (const v of o) b.idx.push(v); cut.push(b.idx.length); } return cut;
+  }
   build() {
     this.paintLightmap(); this.meshes = {};
-    for (const b of this.batches.values()) { if (!b.idx.length) continue;
-      const m = new THREE.Mesh(this.bake(b), this.material(b)); m.name = b.name; m.matrixAutoUpdate = !!b.origin && !b.still;
+    for (const b of this.batches.values()) { if (!b.idx.length) continue; const cut = this.zoneAt && this.zoneSort(b);
+      const m = new THREE.Mesh(this.bake(b), this.material(b)); m.name = b.name; if (cut) m.userData.cut = cut; m.matrixAutoUpdate = !!b.origin && !b.still;
       if (b.origin && !b.still) { m.position.set(...b.origin); m.rotation.y = b.ry; }
       (b.parent || this.group).add(m); this.meshes[b.name] = m; b.pos = b.nor = b.col = b.uv = b.idx = null; }
     if (this.bulbs.length) {
