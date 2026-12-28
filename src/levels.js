@@ -27,7 +27,7 @@ export class Walk {
     // the doorway glows by itself. The arrow is only for when you cannot see it
     const cam = g.camera; v.set(G.x, 1.8, G.z).applyMatrix4(cam.matrixWorldInverse); const back = v.z > -.1, x = v.x, y = v.y, d = Math.hypot(G.x - p.x, G.z - p.z); v.applyMatrix4(cam.projectionMatrix);
     const seen = !back && Math.abs(v.x) < .92 && Math.abs(v.y) < .8 && (d < 3 || g.space.los(cam.position.x, cam.position.y, cam.position.z, G.x, 2.2, G.z)); if (seen) return;
-    h.on = true; if (!back && Math.abs(v.x) < .7 && Math.abs(v.y) < .5) { h.x = v.x; h.y = v.y; h.a = Math.PI / 2; } else { const a = Math.atan2(back ? 0 : -y, x || .001); h.x = Math.cos(a) * .74; h.y = -Math.sin(a) * .3; h.a = a; }
+    h.on = true; if (!back && Math.abs(v.x) < .7 && Math.abs(v.y) < .5) { h.x = v.x; h.y = v.y + .16; h.a = Math.PI / 2; } else { const a = Math.atan2(back ? 0 : -y, x || .001); h.x = Math.cos(a) * .74; h.y = -Math.sin(a) * .3; h.a = a; }
   }
   // ---- for the crowd: is this spot somewhere it makes sense to appear
   fair(x, z) { return !this.on || this.g.world.zoneAt(x, z) === this.zone(this.g.player.pos); }
