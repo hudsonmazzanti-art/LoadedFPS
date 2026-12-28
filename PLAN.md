@@ -8,3 +8,6 @@ Release C: item packs (to 150+), secret rooms, chests, shops, deals with the sha
 Release D: more levels and themes, alternative bosses, room events, final balance, performance, polish.
 Merge steps and tests: see test/. Integration worktree /home/user/lw/merge, branch heroes, push to main.
 Status 28 Dec 14:00 UTC: A, controls, B, C (rooms, 54 items) and the levels and bosses of D are live. Left: music and speed (branch music), polish (branch polish), balance over full runs (branch balance).
+
+## Status, 28 Dec, evening
+Everything above is live, the balance pass too. Known: `items.cjs roller` marks fatlady and bumper as bad because it compares one seeded run of dice with another; the items work. Never tried on a real phone, sounds never heard by a person.
