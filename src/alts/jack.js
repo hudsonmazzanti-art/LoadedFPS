@@ -1,0 +1,106 @@
+// Bumper Jack: his room is a pinball table and you are on it. His game: knock the steel ball into every glowing bumper
+import * as THREE from 'three';
+import { PAL } from '../config.js';
+import { prop, put, cyl, ball as orb, once } from './make.js';
+const V = () => new THREE.Vector3(), a = V(), { sin, cos, abs, min, max, hypot, atan2, PI } = Math, TAU = PI * 2, clamp = (x, l, h) => max(l, min(h, x)), smooth = x => (x = clamp(x, 0, 1), x * x * (3 - 2 * x)), rnd = (l, h) => l + Math.random() * (h - l), ang = (x, y) => atan2(sin(y - x), cos(y - x)), GREEN = '#2fbf7a', INK = '#1d0f0c';
+const steelMat = () => once('steelMat', () => new THREE.MeshLambertMaterial({ color: '#dfe6ea', emissive: '#4a5258' }));
+// a steel ball with a painted star, so you can see it roll
+const steel = R => { const m = new THREE.Mesh(once('steelG', () => new THREE.SphereGeometry(1, 28, 18)), steelMat()), s = new THREE.Mesh(once('steelS', () => new THREE.TorusGeometry(1, .06, 6, 40)), once('steelB', () => new THREE.MeshLambertMaterial({ color: '#c4301f', emissive: '#3a100a' }))); m.add(s); m.scale.setScalar(R); return m; };
+// mushroom bumper, top painted in colour c
+export const bumper = (c, d = '#fff6df') => prop('bumper' + c + d, () => { const L = [[put(cyl(1.0, .82, .9, 24), [0, .45, 0]), '#fff6df'], [put(cyl(1.14, 1.14, .16, 24), [0, .10, 0]), INK], [put(new THREE.TorusGeometry(.98, .13, 8, 28), [0, .58, 0], [PI / 2, 0, 0]), INK], [put(cyl(1.36, 1.30, .22, 28), [0, 1.0, 0]), c]]; for (let i = 0; i < 12; i++) L.push([put(new THREE.SphereGeometry(1.32, 3, 5, i / 12 * TAU, TAU / 12, 0, PI / 2), [0, 1.1, 0], [0, 0, 0], [1, .42, 1]), i % 2 ? c : d]); L.push([put(orb(.30), [0, 1.72, 0]), d]); return L; });
+const flipper = L => prop('flipper' + L, () => { const s = new THREE.Shape(); s.absarc(0, 0, .72, PI * .5, PI * 1.5); s.absarc(L, 0, .36, -PI * .5, PI * .5); const g = new THREE.ExtrudeGeometry(s, { depth: .5, bevelEnabled: true, bevelSize: .06, bevelThickness: .06, bevelSegments: 1, curveSegments: 10 }).rotateX(-PI / 2), h = g.clone().scale(.86, 1, .62); return [[put(g, [0, .16, 0]), '#c4301f'], [put(h, [0, .30, 0]), '#fff6df'], [put(cyl(.42, .42, 1, 18), [0, .5, 0]), '#e2ad45']]; });
+export const jackWarm = () => { bumper('#c4301f'); bumper('#2fbf7a'); bumper('#8a7448', '#cbb88a'); steel(1); flipper(6.4); };
+
+const LIM = 13.4;
+const moves = h => {
+  const { acts, stage, every, ring, still, aimY } = h, busy = (e, g) => g.boss === e && !(e.open > 0) && !(e.daze > 0) && acts(g).busy;
+  return {
+    flippers: { w: 1.25, go: 1, act: (e, g) => flip(e, g, acts(g), stage(g) ? 3 : 2) },
+    multiball: { w: 1.25, go: 1, act: (e, g) => balls(e, g, acts(g), stage(g) + 2, aimY(e, g)) },
+    pops: { w: 1.2, go: 1, act: (e, g) => { pops(e, g, acts(g)); if (stage(g) > 1) g.after(1.2, () => { if (busy(e, g)) pops(e, g, acts(g)); }); } },
+    tilt: { w: 1.2, go: 1, from: 1, act: (e, g) => tilt(e, g, acts(g)) },
+    gong: { w: 1.25, go: 2.7, warn: (e, g) => g.fx.telegraph(e.pos.x, e.pos.z, 4.5, e.stT), tick: (e, g, dt, d) => { still(e, g, dt); if (every(e, .9, stage(g) ? 3 : 2)) { ring(e, g, 1.4); g.sfx('boss_ping', e.pos, 1, .6); if (d < 4 && e.dy < 1 && g.player.grounded) g.hurtPlayer(e.dmg * .7, e.pos, 1); } } },
+  };
+};
+// two flippers in the floor. The red wedges are where they swing; there is room between the tips, and above
+function flip(e, g, A, n) {
+  const p = g.player.pos, y = atan2(p.x - e.pos.x, p.z - e.pos.z), fx = sin(y), fz = cos(y), lx = cos(y), lz = -sin(y), k = Math.random() < .5 ? -1 : 1, L = 6.4, D = 7.7, T = 1.35, cx = clamp(p.x + lx * k * 3.4 - fx * 2.9, -10, 10), cz = clamp(p.z + lz * k * 3.4 - fz * 2.9, -10, 10);
+  // 0 = towards the other flipper, + = away from him
+  const F = [-1, 1].map(s => { const x = cx + lx * s * D, z = cz + lz * s * D, base = atan2(-lx * s, -lz * s), m = flipper(L), w = new THREE.Mesh(once('flipW', () => new THREE.CircleGeometry(L + .5, 22, -.95, 1.9).rotateX(-PI / 2).rotateY(-PI / 2)), once('flipM', () => new THREE.MeshBasicMaterial({ color: PAL.red, transparent: true, opacity: .38, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -5 }))); m.position.set(x, -1, z); w.position.set(x, .06, z); w.rotation.y = base; w.renderOrder = 3; return { s, x, z, base, m, w, a: .9 }; });
+  let k0 = -1, hurt = false; g.sfx('boss_rise', p, .7); const q = A.add({ bad: true, ms: F.flatMap(f => [f.m, f.w]) }), P = 1.15, out = T + (n - 1) * P + .5, sgn = f => f.s; // turning sense that points away from him
+  const inside = (f, P0) => { const x = P0.x - f.x, z = P0.z - f.z; return hypot(x, z) < L + .55 && abs(ang(f.base, atan2(x, z))) < 1.0; };
+  q.tick = () => { const t = q.t, i = min(n - 1, Math.floor((t - T) / P)), u = t < T ? 0 : t - T - i * P, to = t < T ? .9 : (i % 2 ? 1 : -1) * (u < .14 ? -1 + u / .07 : 1) * .9; if (t >= T && i !== k0) { k0 = i; hurt = false; g.sfx('alt_flip', p, 1); g.addShake(.5); }
+    const hot = t >= T && u < .2, up = smooth(t / .4) - smooth((t - out) / .4); once('flipM').opacity = hot ? .7 : .26 + .14 * sin(t * (6 + (t < T ? t * 8 : u * 12))); for (const f of F) { f.m.position.y = -1.05 + up * 1.05; f.w.visible = t < out; f.m.rotation.y = f.base - PI / 2 + sgn(f) * to; if (hot && !hurt && p.y < .75 && inside(f, p)) { hurt = true; A.hit(1, f.x, f.z, .6); const o = i % 2 ? 1 : -1; g.player.vel.x += fx * o * 9; g.player.vel.z += fz * o * 9; g.player.vel.y = 8; g.player.grounded = false; } } return t > out + .4; };
+  q.dodge = P0 => { if (q.t > out) return null; const f = F.find(f => inside(f, P0)); if (!f) return null; const u = q.t < T ? q.t - T : (q.t - T) % P - (q.t - T > (n - 1) * P ? 0 : P); return { x: cx - P0.x, z: cz - P0.z, jump: u > -.16 && u < 0 }; };
+}
+// steel balls off the walls. The whole way is painted first
+function balls(e, g, A, n, y0) {
+  for (let i = 0; i < n; i++) {
+    let x = e.pos.x, z = e.pos.z, y = y0 + (i - (n - 1) / 2) * .62; const P = [[x, z]], R = 1.0, sp = 11.5, T = 1.4 + i * .22; for (let k = 0; k < 3; k++) { let dx = sin(y), dz = cos(y); const B = 15.4, tx = dx > 0 ? (B - x) / dx : (-B - x) / dx, tz = dz > 0 ? (B - z) / dz : (-B - z) / dz, t = max(.5, min(abs(tx), abs(tz))); x += dx * t; z += dz * t; P.push([x, z]); if (abs(tx) < abs(tz)) dx = -dx; else dz = -dz; y = atan2(dx, dz); }
+    let T2 = T; const seg = P.slice(1).map(([X, Z], k) => { const [x0, z0] = P[k], l = hypot(X - x0, Z - z0), s = { x0, z0, yaw: atan2(X - x0, Z - z0), l, t0: T2, lane: null }; T2 += l / sp; s.lane = A.path(x0, z0, s.yaw, l, R * 1.9, T2); return s; }), m = steel(R); m.position.y = -5; let hit = 0;
+    const q = A.add({ bad: true, ms: [m], lanes: seg.map(s => s.lane) }); let cur = seg[0], ci = 0; q.tick = dt => { const t = q.t; if (t < T) { m.position.set(e.pos.x + sin(cur.yaw) * 2.6, R * smooth(t * 2) + (1 - smooth(t * 2)) * 3, e.pos.z + cos(cur.yaw) * 2.6); return; } if (!q.go) { q.go = 1; g.sfx('boss_rumble', m.position, .6, 1.3); } while (ci < seg.length && t > cur.t0 + cur.l / sp) { if (cur.lane) cur.lane.T = 0; cur = seg[++ci]; g.sfx('alt_steel', m.position, 1); g.shakeAt(m.position, .3); if (!cur) return true; }
+      const f = (t - cur.t0) * sp, p = g.player.pos; m.position.set(cur.x0 + sin(cur.yaw) * f, R, cur.z0 + cos(cur.yaw) * f); m.rotation.set(0, cur.yaw, 0); m.rotateX(t * sp / R % TAU); if (hit <= 0 && hypot(p.x - m.position.x, p.z - m.position.z) < R + .32 && p.y < R * 1.7) { hit = 9; A.hit(.9, m.position.x, m.position.z); } };
+    q.dodge = p => { const s = q.t < T ? seg[0] : cur; if (!s || q.t < T - .5) return null; const x = p.x - m.position.x, z = p.z - m.position.z, f = x * sin(s.yaw) + z * cos(s.yaw), d = x * cos(s.yaw) - z * sin(s.yaw); if (f < -.5 || f > 11 || abs(d) > R + .9) { const N = seg[ci + 1]; if (!N || q.t < T || cur.t0 + cur.l / sp - q.t > .5) return null; const X = p.x - N.x0, Z = p.z - N.z0, F = X * sin(N.yaw) + Z * cos(N.yaw), D = X * cos(N.yaw) - Z * sin(N.yaw); if (F < 0 || F > 9 || abs(D) > R + .9) return null; const k = D < 0 ? -1 : 1; return { x: cos(N.yaw) * k, z: -sin(N.yaw) * k }; } const k = d < 0 ? -1 : 1; return { x: cos(s.yaw) * k, z: -sin(s.yaw) * k }; };
+  }
+}
+// bumpers shoot up out of red circles and stay a while. After that they only knock you about
+function pops(e, g, A) {
+  const p = g.player.pos, T = 1.2, y = Math.random() * TAU, L = [[p.x + g.player.vel.x * .25, p.z + g.player.vel.z * .25]]; for (let i = 0; i < 4; i++) { const x = p.x + sin(y + i * TAU / 4) * 5.4, z = p.z + cos(y + i * TAU / 4) * 5.4; if (abs(x) < 13.5 && abs(z) < 13 && hypot(x - e.pos.x, z - e.pos.z) > 3.6) L.push([x, z]); } L[0] = L[0].map(v => clamp(v, -14, 14));
+  const ms = L.map(([x, z], i) => { const m = bumper(i % 2 ? '#37a7c8' : '#c4301f'); m.position.set(x, -2.2, z); g.fx.telegraph(x, z, 1.9, T); return m; }), kn = L.map(() => 0); let boom = false; const q = A.add({ bad: true, keep: true, ms });
+  q.tick = dt => { const t = q.t, P = g.player.pos; if (t > T && !boom) { boom = true; g.sfx('boss_rise', a.set(L[0][0], 0, L[0][1]), 1); g.sfx('boss_ping', a, 1, .8); g.addShake(.6); for (const [x, z] of L) if (hypot(P.x - x, P.z - z) < 1.9 && P.y < 1) { A.hit(.85, x, z, 1); g.player.vel.y = 9; g.player.grounded = false; break; } } if (t > T + .25) q.bad = false; const u = t < T ? 0 : t < T + .14 ? (t - T) / .14 : 1 - smooth((t - T - 4.6) / .4);
+    ms.forEach((m, i) => { const [x, z] = L[i]; kn[i] = max(0, kn[i] - dt * 4); m.position.y = -2.2 + u * 2.2; const s = 1 + sin(kn[i] * PI) * .25; m.scale.set(s, 2 - s, s); if (t > T + .3 && t < T + 4.6) { const X = P.x - x, Z = P.z - z, d = hypot(X, Z) || 1; if (d < 1.75 && P.y < 1.5) { kn[i] = 1; g.player.vel.x = X / d * 11; g.player.vel.z = Z / d * 11; g.player.vel.y = max(g.player.vel.y, 4); g.player.grounded = false; g.sfx('boss_ping', m.position, .8, 1.1); } } }); return t > T + 5; };
+  q.dodge = P => { if (q.t > T + .1) return null; for (const [x, z] of L) { const X = P.x - x, Z = P.z - z; if (hypot(X, Z) < 2.6) return { x: X || .1, z: Z }; } return null; };
+}
+// the table tips over. Run uphill, away from the red gutter
+function tilt(e, g, A) {
+  const p = g.player, ax = Math.random() < .5, s = (ax ? p.pos.x : p.pos.z) > 0 ? 1 : -1, dx = ax ? s : 0, dz = ax ? 0 : s, yaw = atan2(dx, dz), T = 1.5, dur = 3.2, W = 4.6, m = new THREE.Mesh(once('gutter', () => new THREE.PlaneGeometry(35, 1).rotateX(-PI / 2)), new THREE.MeshBasicMaterial({ color: '#ff3a24', transparent: true, opacity: .4, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -4 })); m.scale.z = W; m.rotation.y = ax ? PI / 2 : 0; m.position.set(dx * (17.6 - W / 2), .06, dz * (17.6 - W / 2)); m.renderOrder = 2;
+  const at = [-10.5, -3.5, 3.5, 10.5].map(v => v + rnd(-1, 1)), lanes = at.map(v => A.path(ax ? -dx * 16.5 : v, ax ? v : -dz * 16.5, yaw, 33, .5, T + .6)), bs = at.map(() => { const q = steel(.62); q.position.y = -5; return q; }); let tick = 0, hurt = 0; g.sfx('alt_tilt', null, 1); g.addShake(.6);
+  const q = A.add({ bad: true, ms: [m, ...bs], lanes, off: () => m.material.dispose() }); q.tick = dt => { const t = q.t, k = smooth((t - T + .3) / .5) * (1 - smooth((t - T - dur) / .4)), P = p.pos; if (k > 0) { P.x += dx * 4.4 * k * dt; P.z += dz * 4.4 * k * dt; g.space.pushOut(P, .38, 1.75); if (Math.random() < dt * 14) g.addShake(.09); } m.material.opacity = .3 + .2 * sin(t * 8); m.visible = t < T + dur;
+    bs.forEach((b, i) => { const u = t - T - i * .45, f = -16.5 + max(0, u) * (5 + max(0, u) * 4.5); b.visible = t > .3 && f < 17; b.position.set(ax ? dx * f : at[i], .62 * smooth((t - .3) * 3), ax ? at[i] : dz * f); b.rotation.set(ax ? 0 : f / .62 * dz, 0, ax ? -f / .62 * dx : 0); if (u > 0 && hurt < 1 && b.visible && hypot(P.x - b.position.x, P.z - b.position.z) < 1.0 && P.y < 1) { hurt = 1; A.hit(.6, b.position.x, b.position.z, .6); } });
+    if (t > T && t < T + dur && P.x * dx + P.z * dz > 17.6 - W && P.y < 1) { if ((tick -= dt) < 0) { tick = .9; A.hit(.6, P.x + dx, P.z + dz, .5); } } return t > T + dur + .4; };
+  q.dodge = P => P.x * dx + P.z * dz > -6 ? { x: -dx, z: -dz } : null;
+}
+
+// ------------------------------------------------------------------ pinball: hit the ball and it flies away from you
+const game = (Turns, h) => class Pinball extends Turns {
+  constructor(g, level) { super(g, level); this.goal = 2; this.score = 0; this.miss = 0; this.R = this.put(new THREE.Group()); this.ball = steel(1.1); this.R.add(this.ball); this.halo = new THREE.Mesh(once('ballhalo', () => new THREE.RingGeometry(1.15, 1.5, 40).rotateX(-PI / 2)), once('ballhaloM', () => new THREE.MeshBasicMaterial({ color: '#fff6df', transparent: true, opacity: .8, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -6 }))); this.R.add(this.halo); this.vx = this.vz = 0; this.mine(); }
+  his() { super.his(); this.R.visible = false; for (const b of this.bs) b.pin.visible = false; }
+  mine() {
+    const g = this.g, p = g.player.pos, e = g.boss?.pos || a.set(0, 0, 0), yaw = g.player.yaw, n = this.level > 1 ? 4 : 3; const kept = this.miss > 0 && this.bs?.some(b => b.done) ? this.bs : null; if (!kept) for (const b of this.bs || []) { this.R.remove(b.on, b.off); this.group.remove(b.pin); } this.R.visible = true; this.over = 0; this.t = 0; this.T = [17, 17, 18][min(2, this.level)] + this.miss * 2;
+    // the ball lies in front of you, the bumpers behind it
+    let bx = 0, bz = 0; for (const o of [0, .5, -.5, 1, -1, 1.6, -1.6, 2.4, -2.4, PI]) { bx = p.x - sin(yaw + o) * 4.6; bz = p.z - cos(yaw + o) * 4.6; if (abs(bx) < 11 && abs(bz) < 11 && hypot(bx - e.x, bz - e.z) > 3.6) break; } this.x = clamp(bx, -11, 11); this.z = clamp(bz, -11, 11); this.vx = this.vz = 0;
+    // what is lit stays lit when the ball was lost
+    if (kept) for (const b of kept) { const d = hypot(this.x - b.x, this.z - b.z) || 1; if (d < 3) { this.x = clamp(b.x + (this.x - b.x) / d * 3, -LIM, LIM); this.z = clamp(b.z + (this.z - b.z) / d * 3, -LIM, LIM); } } else {
+    const face = atan2(this.x - p.x, this.z - p.z), C = []; for (const r of [6.5, 8.5, 10.5]) for (let i = 0; i < 16; i++) { const y = i / 16 * TAU, x = this.x + sin(y) * r, z = this.z + cos(y) * r; if (abs(x) > 12.4 || abs(z) > 12.4 || hypot(x - e.x, z - e.z) < 3.7 || hypot(x - p.x, z - p.z) < 3) continue; C.push([x, z, abs(ang(face, y)) + r * .03 + Math.random() * .5]); }
+    C.sort((x, y) => x[2] - y[2]); const L = []; for (const c of C) if (L.length < n && L.every(q => hypot(q[0] - c[0], q[1] - c[1]) > 4.4)) L.push(c);
+    this.bs = L.map(([x, z], i) => { const on = bumper('#2fbf7a'), off = bumper('#8a7448', '#cbb88a'); off.visible = false; for (const m of [on, off]) { m.position.set(x, 0, z); this.R.add(m); } const pin = this.beacon(x, z, 1.7); pin.visible = true; return { x, z, x0: x, z0: z, on, off, pin, done: false, k: 0, i }; }); }
+    if (!this.p) this.p = this.target({ m: { visible: true }, h: 2.2, r: 1.1, easy: 1.35, on: q => this.kick(q) }); this.say(); this.pose(0); g.sfx('boss_ping', null, .6, 1.3);
+  }
+  say() { this.text = `Knock the ball into the green. ${min(this.goal, this.score + 1)} of ${this.goal}`; }
+  // away from you, and a little towards the bumper you most likely meant
+  kick(q) {
+    q.meter = 0; if (this.over) return; const g = this.g, p = g.player.pos; let y = atan2(this.x - p.x, this.z - p.z), B = null, d = .95; for (const b of this.bs) if (!b.done) { const k = abs(ang(y, atan2(b.x - this.x, b.z - this.z))); if (k < d) { d = k; B = b; } } if (B) y += ang(y, atan2(B.x - this.x, B.z - this.z)) * (d < .5 ? .92 : .7);
+    const s = g.gun.cfg.melee ? 13 : 12; this.vx = this.vx * .25 + sin(y) * s; this.vz = this.vz * .25 + cos(y) * s; g.sfx('alt_steel', q.pos, 1); g.fx.sparkle(a.set(this.x, 1.2, this.z), PAL.cream);
+  }
+  bounce(nx, nz, s = .8) { const d = this.vx * nx + this.vz * nz; if (d < 0) { this.vx -= (1 + s) * d * nx; this.vz -= (1 + s) * d * nz; } }
+  pose(dt) { this.ball.position.set(this.x, 1.1, this.z); this.halo.position.set(this.x, .07, this.z); this.halo.scale.setScalar(1 + .08 * sin(this.t * 7)); const l = hypot(this.vx, this.vz); if (l > .1) this.ball.rotateOnWorldAxis(a.set(this.vz / l, 0, -this.vx / l), l * dt / 1.1); this.p.pos.set(this.x, 0, this.z); this.p.vel.set(this.vx, 0, this.vz); }
+  update(dt) {
+    if (this.waiting(dt)) return; this.base(dt); const g = this.g, p = g.player.pos, e = g.boss; if (this.over) { this.over -= dt; this.pose(dt); if (this.over > 0) return; this.over = 0; if (this.score >= this.goal) return 'win'; this.his(); return; }
+    const f = Math.exp(-dt * (hypot(this.vx, this.vz) < 6 ? 1.3 : .7)); this.vx *= f; this.vz *= f; this.x += this.vx * dt; this.z += this.vz * dt; if (abs(this.x) > LIM) { this.x = clamp(this.x, -LIM, LIM); this.bounce(-Math.sign(this.x), 0); g.sfx('alt_steel', this.p.pos, .5); } if (abs(this.z) > LIM) { this.z = clamp(this.z, -LIM, LIM); this.bounce(0, -Math.sign(this.z)); g.sfx('alt_steel', this.p.pos, .5); }
+    if (e) { const x = this.x - e.pos.x, z = this.z - e.pos.z, d = hypot(x, z) || 1, r = e.r + 1.1; if (d < r) { this.x = e.pos.x + x / d * r; this.z = e.pos.z + z / d * r; this.bounce(x / d, z / d, 1); g.sfx('boss_ping', e.pos, .6, .7); } }
+    { const x = this.x - p.x, z = this.z - p.z, d = hypot(x, z) || 1; if (d < 1.6 && p.y < 1.5) { this.x = p.x + x / d * 1.6; this.z = p.z + z / d * 1.6; const v = max(0, (g.player.vel.x * x + g.player.vel.z * z) / d) * 1.15, w = (this.vx * x + this.vz * z) / d; if (v > w) { this.vx += x / d * (v - w); this.vz += z / d * (v - w); } } }
+    let left = 0; for (const b of this.bs) { if (this.level > 0 && !b.done && b.i < 2) { const k = sin(this.t * .7 + b.i * 2) * 2; b.x = clamp(b.x0 + (b.i ? k : 0), -12.4, 12.4); b.z = clamp(b.z0 + (b.i ? 0 : k), -12.4, 12.4); b.on.position.set(b.x, 0, b.z); b.pin.position.set(b.x, .05, b.z); } b.k = max(0, b.k - dt * 4); const s = 1 + sin(b.k * PI) * .3; b.on.scale.set(s, 2 - s, s); b.off.scale.copy(b.on.scale); b.off.position.copy(b.on.position); b.pin.visible = !b.done && this.off(b.pin);
+      const x = this.x - b.x, z = this.z - b.z, d = hypot(x, z) || 1; if (d < 2.35) { this.x = b.x + x / d * 2.36; this.z = b.z + z / d * 2.36; b.k = 1; if (!b.done) { b.done = true; b.on.visible = false; b.off.visible = true; const n = this.bs.filter(q => q.done).length; g.sfx('boss_ping', null, 1, .8 + n * .18); g.fx.text3d(a.set(b.x, 3, b.z), `${n} of ${this.bs.length}`, PAL.mustard); g.fx.ring(a.set(b.x, .2, b.z), 3, GREEN, .35); g.addShake(.3); } this.vx = x / d * 6.5; this.vz = z / d * 6.5; }
+      const X = p.x - b.x, Z = p.z - b.z, D = hypot(X, Z) || 1; if (D < 1.7 && p.y < 1.6) { p.x = b.x + X / D * 1.7; p.z = b.z + Z / D * 1.7; g.space.pushOut(p, .38, 1.75); } if (!b.done) left++; }
+    this.pose(dt); if (!left) { this.over = .9; this.score++; this.miss = 0; this.third(); g.fx.confetti(a.set(this.x, 3, this.z), 40); g.fx.text3d(g.front(a, 4), 'All lit!', GREEN); this.text = `All lit. ${this.score} of ${this.goal}`; return; }
+    const s = Math.ceil(this.T - this.t); if (s < 4 && s !== this.n) { this.n = s; if (s > 0) g.sfx('ui_tap', null, .7, .9 + (3 - s) * .15); } if (this.t > this.T) { this.miss++; this.over = 1; g.sfx('deny'); g.show?.feel('smug', 2.4); g.fx.text3d(g.front(a, 4), 'Ball lost', PAL.red); g.hurtPlayer(6, a.set(0, 1, 0), .3); this.text = 'Ball lost. Get behind it'; }
+  }
+  want() { if (!this.quiet || this.over) return null; const p = this.g.player.pos, y0 = atan2(this.x - p.x, this.z - p.z); let B = null, d = 9; for (const b of this.bs) if (!b.done) { const k = abs(ang(y0, atan2(b.x - this.x, b.z - this.z))); if (k < d) { d = k; B = b; } } if (!B) return null; const y = atan2(this.x - B.x, this.z - B.z), r = this.g.gun.cfg.melee ? 3 : 4.2; return { aim: d < .8 ? this.p : null, calm: true, go: { x: this.x + sin(y) * r, z: this.z + cos(y) * r } }; }
+};
+
+export const jack = {
+  type: 'jack', key: 'ball', name: 'Pinball', how: 'Shoot the ball into the green bumpers', base: 1.12, rest: [1.3, 2.1], back: [['bandit', 'dicer'], ['dicer', 'dicer']], moves, game,
+  cue: { flippers: 'Off the red wedges', multiball: 'Off the red paths', pops: 'Off the red circles', tilt: 'Run uphill', gong: 'Jump the rings' },
+  IN: () => ({ T: 3.6, path: k => [-.7 + k * .7, 1.3 - k * .25, k < .4 ? .3 + k * .5 : .5, .6 - k * .1], marks: (g, e) => [[.05, () => g.sfx('boss_in_jack', e.pos)], ...[[.42, 1.2], [.86, 1], [1.3, .8], [1.66, .5]].map(([t, k]) => [t, () => { g.addShake(k); g.fx.smoke(a.copy(e.pos).setY(.2), 2.4 * k); g.fx.ring(a, 5 * k, PAL.mustard, .4); }]), [2.3, () => { g.sfx('boss_smug_jack', e.pos); g.fx.sparkle(a.copy(e.pos).setY(e.h), PAL.mustard); g.world.pulse(1.4); }]] }),
+  OUT: ({ boom }) => ({ T: 3.8, path: k => [-.5 + k * .8, 1.3, .4 + k * .15, .5 - (k > .72 ? (k - .72) * 1.1 : 0)], marks: (g, e) => [[.05, () => { g.sfx('boss_out_jack', e.pos); g.sfx('alt_tilt', e.pos, .8); }], ...[.3, .6, .9].map(t => [t, () => boom(g, e, .5, 1.5)]), [1.3, () => { g.fx.coinFountain(a.copy(e.pos).setY(1.6), 3); g.sfx('boss_coins', e.pos, .8); }], [2.55, () => { g.addShake(1); g.fx.ring(a.copy(e.pos).setY(.2), 5, PAL.red, .5); g.sfx('boss_gulp', null, 1); }], [3.0, () => { g.addShake(1.6); g.fx.explosion(a.copy(e.pos).setY(1.4), 5.5, PAL.mustard); g.fx.coinFountain(a.setY(.2), 5); g.fx.confetti(a.setY(4), 140); g.sfx('mega'); }]] }),
+};

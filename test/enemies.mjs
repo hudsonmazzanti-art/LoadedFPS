@@ -20,11 +20,11 @@ if (want('modes')) for (const t of types) {
   await shot('modes-' + t, L, 5);
 }
 const EXTRA = { shark: { idle: { flop: 1 } } };
-const REG = types.filter((t) => t !== 'cup' && !['pitboss', 'onearm', 'queen', 'piggy', 'house', 'lou', 'tilt', 'nine', 'slim'].includes(t));
+const REG = types.filter((t) => t !== 'cup' && !['pitboss', 'onearm', 'queen', 'piggy', 'house', 'lou', 'jack', 'nine', 'slim'].includes(t));
 if (what.includes('looks')) { const L = REG.flatMap((type) => [0, 1, 2].map((look) => ({ type, look, yaw: .35, pad: 1.5 }))); for (let i = 0; i < L.length; i += 12) await shot('looks' + (i / 12 | 0), L.slice(i, i + 12), 4, { film: 'color' }); }
 if (what.includes('faces')) for (const t of REG) await shot('faces-' + t, [{}, { frames: 9, mode: 'windup', p: .9 }, { mode: 'attack', p: .35 }, { frames: 3, hurt: 1 }, { hp: .2 }, { data: { joy: 1 } }, { data: { daze: 1 } }, { data: { boo: 1 } }].map((o) => (EXTRA[t] ? { ...o, data: { ...o.data, ...EXTRA[t][o.mode || 'idle'] } } : o)).map((o) => ({ type: t, o, yaw: .25, pad: 1.45 })), 4, { film: 'color' });
 // node test/enemies.mjs boss --type=queen : faces, damage, attacks, entrance and death of a boss
-if (what.includes('boss')) { const MV = { pitboss: ['slam', 'cards', 'spin', 'roll'], onearm: ['bell', 'arm', null], queen: ['fan', 'wall', 'tiles', 'glide'], piggy: ['leap', 'coins', 'pinball', 'flood'], house: ['dice', 'cane', 'curtain', 'laugh'], lou: ['slips', 'stampede', 'gallop', 'shout', 'photo'] };
+if (what.includes('boss')) { const MV = { pitboss: ['slam', 'cards', 'spin', 'roll'], onearm: ['bell', 'arm', null], queen: ['fan', 'wall', 'tiles', 'glide'], piggy: ['leap', 'coins', 'pinball', 'flood'], house: ['dice', 'cane', 'curtain', 'laugh'], lou: ['slips', 'stampede', 'gallop', 'shout', 'photo'], jack: ['flippers', 'multiball', 'pops', 'tilt', 'gong'] };
   for (const t of types.filter(t => MV[t])) { const c = (o, yaw = .45) => ({ type: t, o: { frames: 14, ...o }, yaw, pad: 1.62 }), d = data => ({ data });
     await shot('boss-' + t, [c({}), c({}, 2.6), c(d({ mood: 'smug' }), .2), c(d({ mood: 'panic' }), .2), c({ hp: .5, ...d({ mood: 'mad' }) }), c({ hp: .2, ...d({ mood: 'mad' }) }), c(d({ taunt: 1 })), c(d({ stun: 1 })), ...MV[t].flatMap(a => [c({ mode: 'windup', p: 1, ...d({ attack: a }) }), c({ mode: 'attack', p: .35, ...d({ attack: a }) })]), c({ spawn: .22 }), c({ spawn: .5 }), c({ spawn: .8 }), c({ hp: .1, mode: 'dead', p: .25 }), c({ hp: .1, mode: 'dead', p: .5 }), c({ hp: .1, mode: 'dead', p: .75 }), c({ hp: .1, mode: 'dead', p: .88 }), c({ hp: .1 }, 2.6)], 6); } }
 if (want('spheres')) await shot('spheres', TYPES.map((type) => ({ type, spheres: true, yaw: 0 })), 5);
