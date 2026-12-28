@@ -8,8 +8,8 @@ export const helpers = w => w === 5 ? 3 : w === 10 ? 6 : 9;
 export const crowd = w => Math.min(18, 5 + Math.floor(w * .9) + (w > 3 ? 1 : 0));
 /** seconds between two guests coming in */
 export const gap = w => Math.max(.3, 1.1 - w * .05);
-/** health of a guest, as a share of the number in config.js. Follows a bag of about 5 items at round 10, 9 at 15 and 13 at the end */
-const HP = [[1, 1.3], [3, 2], [5, 3.3], [8, 7.2], [12, 17], [17, 36], [22, 64], [25, 84]];
+/** health of a guest, as a share of the number in config.js. Follows a bag of about 7 items at round 10, 11 at 15 and 16 at the end: a common guest takes about two seconds of steady fire all the way through */
+const HP = [[1, 1.3], [3, 2], [5, 3.3], [8, 7.2], [12, 17], [17, 33], [22, 58], [25, 75]];
 export const tough = w => { let i = 1; while (i < HP.length - 1 && w > HP[i][0]) i++; const [a, x] = HP[i - 1], [b, y] = HP[i]; return x * (y / x) ** ((w - a) / (b - a)); };
 /** the same for a boss, as a share of config.js: with few items he would take too long */
 export const boss = .82;
