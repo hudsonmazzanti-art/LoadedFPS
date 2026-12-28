@@ -28,11 +28,14 @@ export class Live {
     if (!(dt > 0)) return; this.t += dt; const t = this.t, S = this.S, P = g.player; this.def.live?.(g, dt, t, S, this);
     for (const m of this.movers) { P0.x = m.o.x; P0.y = m.o.y; P0.z = m.o.z; O.x = O.y = O.z = O.ry = 0; m.path(t, O, S); const dx = O.x - P0.x, dy = O.y - P0.y, dz = O.z - P0.z; if (!dx && !dy && !dz && O.ry === m.o.ry) continue;
       this.carry(m, P, dx, dy, dz); for (const e of g.enemies) if (!e.hover && !e.dead) this.carry(m, e, dx, dy, dz); m.o.x = O.x; m.o.y = O.y; m.o.z = O.z; m.o.ry = O.ry || 0; }
-    if (this.movers.length) this.pose();
+    if (this.movers.length) { this.pose(); for (const e of g.enemies) if (!e.hover && !e.dead) this.round(e, dt); }
     for (const s of this.spins) { this.turn(s, P, dt); for (const e of g.enemies) if (!e.hover && !e.dead) this.turn(s, e, dt); }
     for (let i = this.wait.length - 1; i >= 0; i--) { const r = this.wait[i]; if ((r.off -= dt) > 0) continue; this.restore(r); this.wait.splice(i, 1); }
   }
   carry(m, b, dx, dy, dz) { if (!b.grounded || !b.vel) return; const A = b.pos; for (const c of m.box) if (Math.abs(A.y - c.maxY) < .16 && A.x > c.minX - .25 && A.x < c.maxX + .25 && A.z > c.minZ - .25 && A.z < c.maxZ + .25) { A.x += dx; A.y += dy; A.z += dz; return; } }
+  // the paths guests walk do not know about moving things: whoever is stuck against one slips along it to the nearer corner
+  round(e, dt) { const A = e.pos, R = e.r + .14; if (e.slipT > 0) e.slipT -= dt; for (const m of this.movers) for (const c of m.box) { if (A.y > c.maxY - .1 || A.y + 1 < c.minY) continue; const x = A.x - (c.minX + c.maxX) / 2, z = A.z - (c.minZ + c.maxZ) / 2, w = (c.maxX - c.minX) / 2 + R, d = (c.maxZ - c.minZ) / 2 + R; if (Math.abs(x) > w || Math.abs(z) > d) continue;
+    const s = w - Math.abs(x) < d - Math.abs(z); if (!(e.slipT > 0) || s !== e.slipS) { e.slipX = s ? 0 : x < 0 ? -1 : 1; e.slipZ = s ? z < 0 ? -1 : 1 : 0; e.slipS = s; } else if (e.wall && e.slipT < .25) { e.slipX *= -1; e.slipZ *= -1; } e.slipT = .35; return; } }
   turn(s, b, dt) { const A = b.pos, x = A.x - s.x, z = A.z - s.z, d = x * x + z * z; if (!b.grounded || d > s.r * s.r || A.y < s.y0 || A.y > s.y1) return; const a = (typeof s.w === 'function' ? s.w(this.S) : s.w) * dt, c = Math.cos(a), n = Math.sin(a); A.x = s.x + x * c + z * n; A.z = s.z - x * n + z * c; }
   // ---------------------------------------------------------------- shooting things
   /** a bullet went from o along d for len metres: the first few things it touched */

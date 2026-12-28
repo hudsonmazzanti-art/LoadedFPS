@@ -415,20 +415,20 @@ export class Kit {
   }
   // everything that moves and is only painted (no texture) goes in one mesh: each part has its own matrix, so forty turning things cost one draw call.
   // K.meshes[name] is then a plain Object3D: move it, turn it, or hide it
-  *buildRig() {
-    const L = [...this.batches.values()].filter(b => b.rig && b.idx.length); if (!L.length) return; const zOf = b => b.zone ?? (this.zoneAt ? this.zoneAt(b.origin[0], b.origin[2]) : 0); L.sort((a, b) => zOf(a) - zOf(b));
-    const gs = [], cut = [0, 0, 0, 0, 0]; let nv = 0, ni = 0; for (const b of L) { yield; const ob = new THREE.Object3D(); ob.position.set(...b.origin); ob.rotation.y = b.ry; this.meshes[b.name] = ob; this.bones.push(ob); const ix = b.idx; b.idx = [0]; const g = yield* this.bake(b); this.geometries.pop(); gs.push([g, ix]); nv += b.pos.length / 3; ni += ix.length; for (let z = zOf(b) + 1; z < 5; z++) cut[z] = ni; b.pos = b.nor = b.col = b.uv = b.idx = null; }
+  *buildRig(name, all) {
+    const L = [...this.batches.values()].filter(b => b.rig && b.idx?.length && (b.zone === 'all') === all); if (!L.length) return; const zOf = b => all ? 0 : b.zone ?? (this.zoneAt ? this.zoneAt(b.origin[0], b.origin[2]) : 0); L.sort((a, b) => zOf(a) - zOf(b));
+    const gs = [], cut = [0, 0, 0, 0, 0], bones = []; let nv = 0, ni = 0; for (const b of L) { yield; const ob = new THREE.Object3D(); ob.position.set(...b.origin); ob.rotation.y = b.ry; this.meshes[b.name] = ob; bones.push(ob); const ix = b.idx; b.idx = [0]; const g = yield* this.bake(b); this.geometries.pop(); gs.push([g, ix]); nv += b.pos.length / 3; ni += ix.length; for (let z = zOf(b) + 1; z < 5; z++) cut[z] = ni; b.pos = b.nor = b.col = b.uv = b.idx = null; }
     yield; const g = new THREE.BufferGeometry(), P = new Float32Array(nv * 3), A = { aN: new Int8Array(nv * 4), aC: new Uint8Array(nv * 4), aL: new Uint8Array(nv * 4) }, B = new Float32Array(nv), I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let v = 0, i = 0;
     gs.forEach(([q, ix], k) => { const n = q.attributes.position.count; P.set(q.attributes.position.array, v * 3); for (const a in A) A[a].set(q.attributes[a].array, v * 4); B.fill(k, v, v + n); for (const j of ix) I[i++] = j + v; v += n; q.dispose(); });
     g.setAttribute('position', new THREE.BufferAttribute(P, 3)); for (const a in A) g.setAttribute(a, new THREE.BufferAttribute(A[a], 4, true)); g.setAttribute('aB', new THREE.BufferAttribute(B, 1)); g.setIndex(new THREE.BufferAttribute(I, 1));
-    this.boneU = this.bones.map(() => new THREE.Matrix4()); const m = new THREE.Mesh(g, this.material({ rig: L.length, side: THREE.FrontSide })); m.material.uniforms.uBone = { value: this.boneU }; m.name = 'rig'; m.frustumCulled = false; m.matrixAutoUpdate = false; if (this.zoneAt) m.userData.cut = cut;
-    this.geometries.push(g); this.group.add(m); this.meshes.rig = m; this.poseRig();
+    const U = bones.map(() => new THREE.Matrix4()), m = new THREE.Mesh(g, this.material({ rig: L.length, noFog: all, side: THREE.FrontSide })); m.material.uniforms.uBone = { value: U }; m.name = name; m.frustumCulled = false; m.matrixAutoUpdate = false; if (this.zoneAt && !all) m.userData.cut = cut;
+    this.rigs.push([bones, U]); this.geometries.push(g); this.group.add(m); this.meshes[name] = m; this.poseRig();
   }
-  poseRig() { const L = this.bones; if (L) for (let i = 0; i < L.length; i++) { const o = L[i]; o.updateMatrix(); this.boneU[i].copy(o.matrix); if (!o.visible) this.boneU[i].scale(V0); } }
+  poseRig() { for (const [L, U] of this.rigs) for (let i = 0; i < L.length; i++) { const o = L[i]; o.updateMatrix(); U[i].copy(o.matrix); if (!o.visible) U[i].scale(V0); } }
   // in small steps, so the next room can be made while you play in this one
   *steps() {
     yield* this.paintLightmap(); this.meshes = {};
-    this.bones = []; yield* this.buildRig();
+    this.rigs = []; yield* this.buildRig('rig', false); yield* this.buildRig('rigAll', true);
     for (const b of this.batches.values()) { if (b.rig || !b.idx.length) continue; yield; const cut = this.zoneAt && (yield* this.zoneSort(b));
       const m = new THREE.Mesh(yield* this.bake(b), this.material(b)); m.name = b.name; if (cut) m.userData.cut = cut; m.matrixAutoUpdate = !!b.origin && !b.still;
       if (b.origin && !b.still) { m.position.set(...b.origin); m.rotation.y = b.ry; }

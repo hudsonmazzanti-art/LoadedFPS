@@ -23,6 +23,7 @@ function chase(e, g, speed, dt) {
   const p = g.player.pos, d = Math.hypot(p.x - e.pos.x, p.z - e.pos.z);
   if (e.seen && d < 7 && Math.abs(p.y - e.pos.y) < .5) { a.set(p.x - e.pos.x, 0, p.z - e.pos.z).normalize(); }
   else { const o = g.space.dir(e.pos.x, e.pos.z, e.hover ? .6 : e.pos.y); if (o.d >= 1e9 || (!o.x && !o.z)) a.set(p.x - e.pos.x, 0, p.z - e.pos.z).normalize(); else a.set(o.x, 0, o.z); }
+  if (e.slipT > 0) { a.x = a.x * .3 + e.slipX; a.z = a.z * .3 + e.slipZ; a.normalize(); } // round a rolling cart (world/live.js)
   walk(e, g, speed, dt, a.x, a.z);
   face(e, e.pos.x + e.vel.x + a.x * .5, e.pos.z + e.vel.z + a.z * .5, dt, 8);
 }
