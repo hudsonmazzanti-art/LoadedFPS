@@ -75,7 +75,7 @@ const game = (Turns, h) => class Green extends Turns {
     const u = min(1, this.t / 2.5), e = 1 - Math.pow(1 - u, 3); this.rot = this.r0 + this.dr * e; const n = floor(this.rot / (TAU / N6)); if (n !== this.tk) { this.tk = n; g.sfx('wheel_tick', this.R.position, .8); } this.pose(dt);
     if (this.t > 2.8) { this.rot %= TAU; const w = this.ws[this.k]; w.pop = 1; if (w.on) { this.score++; this.miss = 0; this.over = 1.1; this.third(); a.set(this.R.position.x, 6, this.R.position.z); g.fx.confetti(a, 50); g.fx.text3d(g.front(a, 4), 'Green!', GREEN); this.text = `Green. ${this.score} of ${this.goal}`; } else { this.miss++; this.over = 1.1; g.sfx('alt_buzz', null, 1); g.show?.feel('smug', 2.4); g.fx.text3d(g.front(a, 4), 'Red', PAL.red); g.hurtPlayer(6, a.set(0, 1, 0), .3); this.text = 'Red. Paint more next time'; } }
   }
-  want() { if (!this.quiet) return null; const P = this.R.position, d = this.g.gun.cfg.melee ? 3.3 : 7.4, go = { x: P.x + sin(this.yaw) * d, z: P.z + cos(this.yaw) * d }, w = this.phase || this.over ? null : this.ws.find(q => !q.on); return { aim: w ? w.p : null, calm: true, go }; }
+  want() { if (!this.quiet) return null; const P = this.R.position, d = (this.g.gun.cfg.melee || this.g.gun.cfg.close) ? 3.3 : 7.4, go = { x: P.x + sin(this.yaw) * d, z: P.z + cos(this.yaw) * d }, w = this.phase || this.over ? null : this.ws.find(q => !q.on); return { aim: w ? w.p : null, calm: true, go }; }
 };
 
 export const slim = {

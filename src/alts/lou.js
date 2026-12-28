@@ -69,7 +69,7 @@ const game = (Turns, h) => class Race extends Turns {
     this.me = this.hs[k]; this.lane.position.x = this.pin.position.x = this.me.x; const me = this.me; me.p = this.target({ m: { visible: true }, h: 2.4, r: 1.2, easy: .75, on: p => this.kick(p) }); this.text = this.say('Shoot the green horse'); this.g.sfx('alt_bugle', null, .8); this.pose();
   }
   say(t) { return `${t}. ${min(this.goal, this.score + 1)} of ${this.goal}`; }
-  kick(p) { p.meter = 0; if (!this.go || this.over) return; const g = this.g, h = this.me; h.v = min(10, h.v + (g.gun.cfg.melee ? 5 : 3.8)); g.sfx('alt_hoof', p.pos, .9, 1 + h.f * .03); g.fx.smoke(a.copy(p.pos).setY(.2), .8); }
+  kick(p) { p.meter = 0; if (!this.go || this.over) return; const g = this.g, h = this.me; h.v = min(10, h.v + ((g.gun.cfg.melee || g.gun.cfg.close) ? 5 : 3.8)); g.sfx('alt_hoof', p.pos, .9, 1 + h.f * .03); g.fx.smoke(a.copy(p.pos).setY(.2), .8); }
   his() { super.his(); this.R.visible = false; }
   pose() { const cs = cos(this.yaw), sn = sin(this.yaw), O = this.R.position; for (const h of this.hs) { const z = -9.6 + h.f; h.m.position.x = h.x; h.m.position.z = z; run(h.m, this.go && !this.over ? this.t + h.ph : h.ph, this.go ? .55 + min(.6, h.v * .1) : .2); if (h.me) { this.pin.position.set(h.x, 3.7 + sin(this.t * 6) * .16, z + .6); this.pin.rotation.y = this.t * 2; if (h.p) { h.p.pos.set(O.x + h.x * cs + z * sn, .2, O.z - h.x * sn + z * cs); h.p.vel.set(sn * h.v, 0, cs * h.v); } } } }
   update(dt) {
@@ -80,7 +80,7 @@ const game = (Turns, h) => class Race extends Turns {
     this.pose(); if ((this.hf = (this.hf || 0) - dt) < 0) { this.hf = .34; g.sfx('alt_hoof', me.p.pos, .35, .9); }
     if (!win) return; this.over = 1.2; me.v = 0; const ok = win === me; g.sfx('alt_shutter', null, .8); if (ok) { this.score++; this.miss = 0; this.third(); g.fx.confetti(a.copy(me.p.pos).setY(3), 50); g.fx.text3d(g.front(a, 4), 'By a nose!', GREEN); this.text = `You win it. ${this.score} of ${this.goal}`; } else { this.miss++; g.sfx('deny'); g.show?.feel('smug', 2.4); g.fx.text3d(g.front(a, 4), 'Beaten', PAL.red); g.hurtPlayer(6, a.set(0, 1, 0), .3); this.text = 'Beaten. Shoot faster'; }
   }
-  want() { if (!this.quiet || !this.me?.p) return null; const q = this.me.p, p = this.g.player.pos, sx = sin(this.yaw), sz = cos(this.yaw), O = this.R.position; if (!this.g.gun.cfg.melee) return { aim: q, calm: true, go: { x: O.x * .7 + sx * 13, z: O.z * .7 + sz * 13 } }; const y = atan2(p.x - q.pos.x, p.z - q.pos.z); return { aim: q, calm: true, go: { x: q.pos.x + sin(y) * 2.4 + sx * 1.5, z: q.pos.z + cos(y) * 2.4 + sz * 1.5 } }; }
+  want() { if (!this.quiet || !this.me?.p) return null; const q = this.me.p, p = this.g.player.pos, sx = sin(this.yaw), sz = cos(this.yaw), O = this.R.position; if (!this.g.gun.cfg.melee && !this.g.gun.cfg.close) return { aim: q, calm: true, go: { x: O.x * .7 + sx * 13, z: O.z * .7 + sz * 13 } }; const y = atan2(p.x - q.pos.x, p.z - q.pos.z); return { aim: q, calm: true, go: { x: q.pos.x + sin(y) * 2.4 + sx * 1.5, z: q.pos.z + cos(y) * 2.4 + sz * 1.5 } }; }
   clear() { this.lane.material.dispose(); this.pin.material.dispose(); super.clear(); }
 };
 

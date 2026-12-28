@@ -80,7 +80,7 @@ const game = (Turns, h) => class Pinball extends Turns {
   // away from you, and a little towards the bumper you most likely meant
   kick(q) {
     q.meter = 0; if (this.over) return; const g = this.g, p = g.player.pos; let y = atan2(this.x - p.x, this.z - p.z), B = null, d = .95; for (const b of this.bs) if (!b.done) { const k = abs(ang(y, atan2(b.x - this.x, b.z - this.z))); if (k < d) { d = k; B = b; } } if (B) y += ang(y, atan2(B.x - this.x, B.z - this.z)) * (d < .5 ? .92 : .7);
-    const s = g.gun.cfg.melee ? 13 : 12; this.vx = this.vx * .25 + sin(y) * s; this.vz = this.vz * .25 + cos(y) * s; g.sfx('alt_steel', q.pos, 1); g.fx.sparkle(a.set(this.x, 1.2, this.z), PAL.cream);
+    const s = (g.gun.cfg.melee || g.gun.cfg.close) ? 13 : 12; this.vx = this.vx * .25 + sin(y) * s; this.vz = this.vz * .25 + cos(y) * s; g.sfx('alt_steel', q.pos, 1); g.fx.sparkle(a.set(this.x, 1.2, this.z), PAL.cream);
   }
   bounce(nx, nz, s = .8) { const d = this.vx * nx + this.vz * nz; if (d < 0) { this.vx -= (1 + s) * d * nx; this.vz -= (1 + s) * d * nz; } }
   pose(dt) { this.ball.position.set(this.x, 1.1, this.z); this.halo.position.set(this.x, .07, this.z); this.halo.scale.setScalar(1 + .08 * sin(this.t * 7)); const l = hypot(this.vx, this.vz); if (l > .1) this.ball.rotateOnWorldAxis(a.set(this.vz / l, 0, -this.vx / l), l * dt / 1.1); this.p.pos.set(this.x, 0, this.z); this.p.vel.set(this.vx, 0, this.vz); }
@@ -95,7 +95,7 @@ const game = (Turns, h) => class Pinball extends Turns {
     this.pose(dt); if (!left) { this.over = .9; this.score++; this.miss = 0; this.third(); g.fx.confetti(a.set(this.x, 3, this.z), 40); g.fx.text3d(g.front(a, 4), 'All lit!', GREEN); this.text = `All lit. ${this.score} of ${this.goal}`; return; }
     const s = Math.ceil(this.T - this.t); if (s < 4 && s !== this.n) { this.n = s; if (s > 0) g.sfx('ui_tap', null, .7, .9 + (3 - s) * .15); } if (this.t > this.T) { this.miss++; this.over = 1; g.sfx('deny'); g.show?.feel('smug', 2.4); g.fx.text3d(g.front(a, 4), 'Ball lost', PAL.red); g.hurtPlayer(6, a.set(0, 1, 0), .3); this.text = 'Ball lost. Get behind it'; }
   }
-  want() { if (!this.quiet || this.over) return null; const p = this.g.player.pos, y0 = atan2(this.x - p.x, this.z - p.z); let B = null, d = 9; for (const b of this.bs) if (!b.done) { const k = abs(ang(y0, atan2(b.x - this.x, b.z - this.z))); if (k < d) { d = k; B = b; } } if (!B) return null; const y = atan2(this.x - B.x, this.z - B.z), r = this.g.gun.cfg.melee ? 3 : 4.2; return { aim: d < .8 ? this.p : null, calm: true, go: { x: this.x + sin(y) * r, z: this.z + cos(y) * r } }; }
+  want() { if (!this.quiet || this.over) return null; const p = this.g.player.pos, y0 = atan2(this.x - p.x, this.z - p.z); let B = null, d = 9; for (const b of this.bs) if (!b.done) { const k = abs(ang(y0, atan2(b.x - this.x, b.z - this.z))); if (k < d) { d = k; B = b; } } if (!B) return null; const y = atan2(this.x - B.x, this.z - B.z), r = (this.g.gun.cfg.melee || this.g.gun.cfg.close) ? 3 : 4.2; return { aim: d < .8 ? this.p : null, calm: true, go: { x: this.x + sin(y) * r, z: this.z + cos(y) * r } }; }
 };
 
 export const jack = {
