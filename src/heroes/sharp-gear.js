@@ -83,13 +83,13 @@ const models = {
   rake: {
     muzzle: [.055, .06, -.55],
     build(K, hands) {
-      K.part('tool', .132, -.012, .060); const A = [.146, -.030, .200], B = [.040, .040, -.660], W = (g, f, o) => K.add('tool', g, f, o);
+      K.part('tool', .132, -.012, .060); K.part('rod', .136, -.016, .080, 'tool'); const A = [.146, -.030, .200], B = [.040, .040, -.660], W = (g, f, o) => K.add('rod', g, f, o);
       W(limb(A, B, .0105, 9), 'walnut'); W(xf(ball(.0165, 10, 7), ...A), 'engrave'); for (const t of [.42, .47, .93]) W(limb(A.map((v, i) => v + (B[i] - v) * t), A.map((v, i) => v + (B[i] - v) * (t + .022)), .0145, 9), 'engrave');
       { const S = new THREE.Shape(); S.moveTo(-.170, -.036); S.quadraticCurveTo(-.182, .010, -.160, .026); S.quadraticCurveTo(-.080, .018, -.040, .040); S.quadraticCurveTo(0, .062, .040, .040); S.quadraticCurveTo(.080, .018, .160, .026); S.quadraticCurveTo(.182, .010, .170, -.036); S.quadraticCurveTo(0, -.060, -.170, -.036); S.closePath(); const f = g => xf(g, B[0], B[1], B[2], -.16, .10, .02); W(f(xf(plate(S, .014, .004, 6), 0, 0, -.007)), 'engrave'); W(f(xf(plate(suitShape(.020), .003, .0008, 4), 0, .004, .011)), 'red', { em: .3 }); for (const s of [-1, 1]) for (let i = 1; i < 3; i++) W(f(xf(new THREE.CircleGeometry(.0080, 10), s * (.022 + i * .050), -.012, .0125)), 'red'); }
       if (hands) { handLeft(mirrored(K), 'tool', -.134, -.020, .082, { name: 'rh', r: .012, ry: -.12, elbow: [-.215, -.27, .24] }); fanHand(K, 'rake'); } spots(K);
     },
     anim(p, s, st, dt) { // out of sight while the real thing is out on the floor
-      const H = s.g?.hero, q = H?.rakeU ?? 1, e = q < 1 ? ease(q / .16) * (1 - ease((q - .72) / .28)) : 0, A = clamp((s.camera?.aspect ?? s.g?.camera.aspect ?? .5) - .5, 0, .9) / .9, wob = spr(st, 'wob', 0, 150, 9, dt, st.fired ? 2 : 0); p.tool.position.set(st.home.tool.x + .055 * A + .010 * e, st.home.tool.y - .070 * e + .006 * Math.sin(s.t * 1.8) * (1 - e), st.home.tool.z - .07 * e + .06 * (H?.rakeShove ? hump(q) : -hump(q) * .4)); p.tool.rotation.set(-.42 * e - .10 * wob + .25 * st.win * Math.abs(Math.sin(s.t * 6)), .05 * wob - .20 * A, .03 * Math.sin(s.t * 1.3) + (st.fi === 1 ? .35 * hump(st.fk) * Math.sin(st.fk * 18) : 0));
+      const H = s.g?.hero, q = H?.rakeU ?? 1, e = q < 1 ? ease(q / .16) * (1 - ease((q - .72) / .28)) : 0, A = clamp((s.camera?.aspect ?? s.g?.camera.aspect ?? .5) - .5, 0, .9) / .9, wob = spr(st, 'wob', 0, 150, 9, dt, st.fired ? 2 : 0); p.rod.scale.setScalar(q > .06 && q < .86 ? .0001 : 1); p.tool.position.set(st.home.tool.x + .055 * A + .010 * e, st.home.tool.y - .015 * e + .006 * Math.sin(s.t * 1.8) * (1 - e), st.home.tool.z - .07 * e + .06 * (H?.rakeShove ? hump(q) : -hump(q) * .4)); p.tool.rotation.set(.10 * e - .10 * wob + .25 * st.win * Math.abs(Math.sin(s.t * 6)), .05 * wob - .20 * A, .03 * Math.sin(s.t * 1.3) + (st.fi === 1 ? .35 * hump(st.fk) * Math.sin(st.fk * 18) : 0));
     },
   },
   // ------------------------------------------------ CALLING CARD: a brass bow on a walnut stock. The next card lies on the string
@@ -153,7 +153,7 @@ let swishM = null;
 /** the arc a paper blade leaves behind, in camera space */
 export function swish() {
   if (swishM) return swishM; const N = 22, P = [], I = [], C = []; for (let i = 0; i <= N; i++) { const a = -1.15 + 2.3 * i / N, w = .34 * Math.sin(i / N * PI) ** .8; for (const [r, c] of [[1.0, [1, .97, .88]], [1 - w * .30, [1, .97, .88]], [1 - w * .30, [.85, .20, .12]], [1 - w * .52, [.85, .20, .12]], [1 - w * .52, [1, .94, .80]], [1 - w, [1, .94, .80]]]) { P.push(Math.sin(a) * r, 0, -Math.cos(a) * r); C.push(...c); } if (i < N) for (const q of [0, 2, 4]) { const k = i * 6 + q; I.push(k, k + 1, k + 6, k + 1, k + 7, k + 6); } }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: true, depthWrite: false, fog: false, forceSinglePass: true })); m.frustumCulled = false; m.renderOrder = 4; m.visible = false; m.N = N; return swishM = m;
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false })); m.frustumCulled = false; m.renderOrder = 4; m.visible = false; m.N = N; return swishM = m;
 }
 
 // ------------------------------------------------------------------ shop drawings, 200 x 100
