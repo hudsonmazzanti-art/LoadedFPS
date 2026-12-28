@@ -79,7 +79,7 @@ export function buildHousing(K, part, style) {
   for (const s of [-1, 1]) { const r = s > 0 ? Math.PI : 0; K.add(part, put(xf(plate(dk, .005, .001), -s * .0955, 0, .043, 0, 0, r)), 'ink'); K.add(part, put(xf(plate(tri, .008, .002), -s * .0935, 0, .045, 0, 0, r)), style.pointer || 'red', { em: .55 }); }
   // marquee bulbs along the top and bottom lip
   if (style.bulbs !== false) for (let i = 0; i < 9; i++) for (const y of [-1, 1]) {
-    const g = ball(.0050, 6, 4); const x = (i - 4) * .0195; K.add(part, put(xf(g, x, y * .0485, .0475)), 'bulb', { em: 1.02 + ((i + (y > 0 ? 0 : 4)) % 8) / 8.2 });
+    const g = new THREE.SphereGeometry(.0050, 6, 2, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2); const x = (i - 4) * .0195; K.add(part, put(xf(g, x, y * .0485, .0475)), 'bulb', { em: 1.02 + ((i + (y > 0 ? 0 : 4)) % 8) / 8.2 });
   }
   if (style.tube) for (const y of [-1, 1]) K.add(part, put(hose([[-.092, y * .040, .044], [-.082, y * .0595, .044], [.082, y * .0595, .044], [.092, y * .040, .044]], .0036, 6, 4)), style.tube);
   style.deco && style.deco(put);
