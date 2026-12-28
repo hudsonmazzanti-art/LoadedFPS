@@ -99,6 +99,6 @@ const D2 = (x, y, r, w, n, c, k = '#fff0d2') => { const q = w * .27, P = { 1: [[
 export const pips = D2;
 export const art = {
   bones: (s, b) => D2(66, 56, -14, 58, 5, b) + D2(134, 44, 12, 58, 2, b) + `<path d="M30 92q36 8 72 0M98 80q36 8 72 0" fill="none" stroke-width="4"/>`,
-  fistful: (s, b) => `<path d="M58 40h84l-10 52q-32 10-64 0z" fill="${s.grip}"/><path d="M62 58q38 10 76 0" stroke="#e0a03a" stroke-width="5" fill="none"/>` + D2(74, 30, -18, 27, 3, b) + D2(126, 28, 16, 27, 4, b) + D2(100, 21, 6, 27, 6, '#fff0d2', '#d8321f') + `<path d="M56 38q44 14 88 0" fill="none" stroke-width="6"/><path d="M100 64l11 13-11 13-11-13z" fill="${b}"/>`,
+  fistful: (s, b) => `<path d="M58 40h84l-10 52q-32 10-64 0z" fill="${s.grip}"/><path d="M62 58q38 10 76 0" stroke="#e0a03a" stroke-width="5" fill="none"/>` + D2(74, 30, -18, 27, 3, b) + D2(126, 28, 16, 27, 4, b) + D2(100, 21, 6, 27, 6, '#fff0d2', '#d8321f') + `<path d="M56 38q44 14 88 0" fill="none" stroke-width="6"/><ellipse cx="91" cy="68" rx="6" ry="8.100000000000001" fill="#fff" stroke-width="2"/><circle cx="92.2" cy="69.2" r="3.5999999999999996" fill="#211510" stroke="none"/><ellipse cx="109" cy="68" rx="6" ry="8.100000000000001" fill="#fff" stroke-width="2"/><circle cx="110.2" cy="69.2" r="3.5999999999999996" fill="#211510" stroke="none"/><path d="M100 76l6 6-6 6-6-6z" fill="${b}"/>`,
   boulder: (s, b) => D2(100, 48, -10, 82, 5, b) + `<path d="M20 84q14-10 28 4M152 90q14-12 28 0" fill="none" stroke-width="5"/>`,
 };
