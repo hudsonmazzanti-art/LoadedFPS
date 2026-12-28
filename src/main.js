@@ -20,6 +20,7 @@ import { prewarmProps } from './charm-kit.js';
 import { createPickup, createProjectile } from './weapons-art.js';
 import { weaponsOf } from './heroes/index.js';
 import * as CARDS from './cards.js';
+import * as CFGX from './config.js';
 import * as CHARMSX from './charms.js';
 import { createFilm } from './film.js';
 
@@ -174,4 +175,4 @@ function first() { warm.add((function* () {
 let gunsFor = ''; game.onRun = () => { warm.add((function* () { ui.wheelReady(PROG.modsFor(save, save.hero)); yield; })()); const k = save.hero + save.skin; if (k === gunsFor) return; gunsFor = k; const ids = weaponsOf(save.hero); warm.add((function* () { for (const id of ids) { const key = id + '|' + save.skin; if (!game.models[key]) { const m = createWeaponModel(id, save.skin); yield; game.models[key] ||= m; } yield* warm.touch([game.models[key].root]); } })()); };
 const boot = () => { prewarmEnemies(); title(); first(); prewarmProps(scene, () => renderer.compile(scene, camera)); const b = document.getElementById('boot'); b.dataset.done = 1; b.style.opacity = 0; setTimeout(() => b.remove(), 400); requestAnimationFrame(t => { clock = t; frame(t); }); };
 (document.fonts?.load ? Promise.race([Promise.all(['italic 40px Spicy Rice', '40px Spicy Rice', '40px "Bowlby One"', '600 20px "Grandstander"'].map(f => document.fonts.load(f, 'Loaded 0123'))).catch(() => {}), new Promise(r => setTimeout(r, 2500))]) : Promise.resolve()).then(() => setTimeout(boot, 30));
-if (__DEV__) Object.assign(window, { WARM: warm, NEXT: () => next, PR: () => pr, ITEMSX, PLAY: play, PROG, CARDS, CHARMSX, FILM: filmSet, G: game, UI: ui, R: renderer, SV: save, step, IN: input, AU: audio, CAM: camera, SCN: scene });
+if (__DEV__) Object.assign(window, { WARM: warm, NEXT: () => next, PR: () => pr, ITEMSX, PLAY: play, PROG, CARDS, CHARMSX, CFGX, FILM: filmSet, G: game, UI: ui, R: renderer, SV: save, step, IN: input, AU: audio, CAM: camera, SCN: scene });

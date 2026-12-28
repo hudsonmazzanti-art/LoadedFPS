@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { PAL, ENEMIES } from './config.js';
 import { guests, reactions } from './foes.js';
 import { bossBrains } from './boss-brains.js';
+import { altCue } from './alts/index.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const a = V(), b = V(), c = V();
 const rnd = (l, h) => l + Math.random() * (h - l);
@@ -53,6 +54,7 @@ function slam(e, g, R, dmg, col = PAL.orange) {
 // ---- fair warning. Every boss attack says what to do, paints where it lands, then locks its aim for a beat before it goes
 const SWEEP = .75, LOCK = .45, GREEN = '#2fbf7a';
 const CUE = { slam: 'Jump or run', cards: 'Sidestep', spin: 'Weave through', bell: 'Jump the rings', bar: 'Keep moving', cherry: 'Keep moving', gem: 'Jump the beam', seven: 'Jump and keep moving', fan: 'Sidestep', wall: 'Find the green gap', rain: 'Keep moving', glide: 'Dash aside', roll: 'Hit it back', bars: 'Jump the bars', arm: 'Sidestep, twice', towers: 'Off the red squares', spikes: 'Get between the rows', tiles: 'Stand on green', castle: 'Hit the gold cards', flood: 'Get up high', pinball: 'Off the red path', tumble: 'Hit a die back', curtain: 'Go through the green door', leap: 'Get clear, then jump', coins: 'Sidestep', charge: 'Dash aside', burst: 'Keep moving', dice: 'Keep moving', spiral: 'Weave through', cane: 'Jump the rings', cross: 'Weave through', snake: 'Stay on green' };
+Object.assign(CUE, altCue);
 const cue = (e, g, k, T) => { e.cue = CUE[k] || ''; e.cueT = g.time + T + .35; e.lockY = null; };
 const fanLanes = (e, g, n, arc, T, keep = false, len = 17) => { for (let i = 0; i < n; i++) g.lane({ e, off: (i / (n - 1) - .5) * arc, len, w0: .5, w1: .5, T, keep }); };
 const spokes = (e, g, n, off, T) => { for (let i = 0; i < n; i++) g.lane({ e, yaw: off + i / n * Math.PI * 2, len: 6, w0: .4, w1: .4, T }); };
