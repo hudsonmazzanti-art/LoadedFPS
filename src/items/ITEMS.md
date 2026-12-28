@@ -9,7 +9,7 @@ Effects sit on the shot, whoever fires it. Guns, cards, dice, balls, dauber and 
 | `packs/*.js` | the items and combos. **One file per pack, one agent per file.** Every file in the folder is collected by itself (esbuild plugin `collect.mjs`), nothing to register |
 | `index.js` | merges packs into `CHARMS` (old charms and new items are one table), `COMBOS`, `rollItems`, `finishes`, `combosOf` |
 | `engine.js` | `Items` (`g.items`): the numbers, the hooks, flying things, puddles, holes, friends, status effects |
-| `stage.js` | draws all that with instancing. `prizes.js`: pedestals and name cards. `bits.js`: trinkets in the hand |
+| `stage.js` | draws all that with instancing. `prizes.js`: name cards. Items are chosen on `src/ui/pick.js`, never in the room; when and how good is in `src/rooms/plan.js`. `rollItems` leans towards what goes with your things, `joins(set, id)` says what that is. `bits.js`: trinkets in the hand |
 | `paper.js` | the cut paper look of all models: material and shape helpers |
 | `art.js` | drawing helpers for badges. `../ui/book.js`: the house book and the pause grid |
 
@@ -90,19 +90,21 @@ combos: { friday: { name: 'Friday the thirteenth', desc: 'It happens every seven
 forms: { f_shark: { name, desc, of: ['shark', 'drain', ...], n: 3, col, mods, stats, on, wear: { tint: '#7fa9b3', bits: [{ at: ['top', 'handR'], prop: 'w_fin', s: .08, p: [0, 0, 0], r: [0, 0, 0] }] } } }
 ```
 
-A form is a combo that takes any `n` (3 when left out) of `of`, so it shows in the book, the pause list and on pedestals by itself. `wear.tint` colours the gloves, `wear.bits` puts small props on the weapon or the hands: the first spot in `at` that this weapon has is used (`barrel top side butt eject handL handR ringL ringR`). See `wear.js` and `packs/f-turns.js`.
+A form is a combo that takes any `n` (3 when left out) of `of`, so it shows in the book, the pause list and on the pick screen by itself. `wear.tint` colours the gloves, `wear.bits` puts small props on the weapon or the hands: the first spot in `at` that this weapon has is used (`barrel top side butt eject handL handR ringL ringR`). See `wear.js` and `packs/f-turns.js`.
 
 ## More hooks and tools
 
 `flop {near}` luck let you down (no pair, seven out, no poker hand, a rack without a call), `near` when it was close. `dodge {from}` you dashed through an attack. `guard {dm}` returns a factor for damage you are about to take, 0 lets it pass. `won {w}` the round is over. `I.stun(e, seconds)` makes people stagger, never bosses, with a pause in between.
 
-A pack may also bring `shapes: { pie: P => [parts] }` (about one unit across, for `shape:` in `I.shoot` and `I.toss`). A prop with the same name as an item stands on its pedestal instead of the badge.
+A pack may also bring `shapes: { pie: P => [parts] }` (about one unit across, for `shape:` in `I.shoot` and `I.toss`).
 
 `src/items/bag.js` has small helpers: `beat(s, q, n)` is true every n hits' or shots' worth, so fast and slow weapons get the same share; `heft(I, cfg)` is the worth of one shot; `floor`, `me`, `fwd`, `out`, `steal`, `theirs`. Pictures: `node test/items-props2.cjs`, and `forms` or `act` in `items-look.cjs`.
 
 ## Limits (phones)
 
 `LIM` in `engine.js`: 12 things circling you, 40 flying things, 9 new ones a step, 9 follow-up effects a step, 20 puddles, 4 explosions drawn at once, 48 waiting calls. Things made by items count as `depth` 1 and more and stop by themselves at 3. Do not add meshes, lights or materials per hit. No loops over all enemies in every hit. A set of 20 items must stay under about 3 ms a step on the test machine.
+
+`I.dmg(n)` already holds `thing` from `src/balance.js`: items are few (about 13 in a run), so each one hits hard.
 
 Old charms (`src/charms.js`, `src/charm-kit.js`) are items too. Leave their ids alone.
 
@@ -114,8 +116,8 @@ node test/items.cjs lucky hotsauce,gum     one hero, some items. Add a line to T
 node test/items.cjs lucky hotsauce sword    the same with one weapon
 node test/items.cjs all                    everything, combos, book
 node test/items-fuzz.cjs 24 14 '' 5        random hands of 12 to 20 (sets, seconds, hero, seed). Watch ms and dps
-node test/items-look.cjs 1100 1400 badges  all badges. Also: prizes take combo stack pals pause book title, at 390 844 and 1280 720, then hero
-HERO=sharp KIT=1 ITEMS=10 FAST=1 node test/bot.cjs 1 390 844 1 x 13 1    a whole round 13 with ten random items. Picks up pedestals
+node test/items-look.cjs 1100 1400 badges  all badges. Also: combo stack pals pause book title, at 390 844 and 1280 720, then hero
+HERO=sharp KIT=1 ITEMS=10 FAST=1 node test/bot.cjs 1 390 844 1 x 13 1    a whole round 13 with ten random items.
 ```
 
 Look at the pictures: badge readable at 48 pixels, sign not cut, screen not full of smoke.

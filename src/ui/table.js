@@ -1,17 +1,16 @@
-// The card tables. Choose a game, play one hand, collect charms. Resolves with the ids taken.
+// The card tables. Choose a game, play one hand. Resolves with { r: 0 lost, 1 even, 2 won, 3 won big } and how it went. The game pays: chips at the side table, an item pick at the high table.
 import { evalHand } from '../cards.js';
 import { newDeck, bjValue, bjResult, isNatural, dealerDraws, pokerResult, hiloOk, handRank, RULES, EDGE_MAX, trades, houseTrades, houseKeeps } from '../tables.js';
-import { charmInfo, TIERS, prizeFor } from '../charms.js';
-import { el, $, $$, fmt, anim, wait, esc, calm, SPRING, OUT, IN } from './dom.js';
+import { TIERS, prizeFor } from '../charms.js';
+import { el, $, $$, fmt, anim, roll, wait, esc, calm, SPRING, OUT, IN } from './dom.js';
 import { I } from './icons.js';
 import { miniSVG, cardLabel, back } from './cardart.js';
 import { chipGuy, bossArt, star } from './mascot.js';
-import { charmSVG } from './charmart.js';
 
 const GAMES = {
-  bj: { name: 'Blackjack', line: 'Get closer to 21 than the house without going over', best: 'Hit 21 for gold' },
-  draw: { name: 'Five-card draw', line: 'Play the cards you already hold. Swap any of them once', best: L => L > 3 ? 'A straight or better for gold' : 'Three of a kind or better for gold' },
-  hilo: { name: 'Higher or lower', line: 'Call the next card. Stop when you like, or push on', best: 'Three right calls for gold' },
+  bj: { name: 'Blackjack', line: 'Get closer to 21 than the house without going over', best: 'Hit 21 for' },
+  draw: { name: 'Five-card draw', line: 'Play the cards you already hold. Swap any of them once', best: L => L > 3 ? 'A straight or better for' : 'Three of a kind or better for' },
+  hilo: { name: 'Higher or lower', line: 'Call the next card. Stop when you like, or push on', best: 'Three right calls for' },
 };
 const pick = a => a[Math.random() * a.length | 0];
 export function cardTable(ctx, d) {
@@ -30,11 +29,11 @@ export function cardTable(ctx, d) {
     const flip = m => { m.classList.remove('down'); m.setAttribute('aria-label', cardLabel(m.card).split(',')[0]); play('card_flip'); };
 
     // ---- choose a game
+    const top = d.boss ? 'gold' : 'the top prize', pay = r => { const z = prizeFor(r); return d.boss ? { c: TIERS[z.tier].color, t: TIERS[z.tier].name, s: `pick from ${z.n}` } : { c: ['#8a6a58', '#c98a5a', '#3d948c', '#e2ad45'][r], t: I.chip + fmt(d.pays[r]), s: '' }; };
     function lobby() {
       say(!L ? 'Psst. Quick hand before the next wave?' : L === 1 ? 'Beat me again. My table, my rules' : pick(['House rules changed a little. You understand', 'You keep winning, so I keep adjusting', 'The odds? Do not worry about the odds']));
-      const pz = [3, 2, 0].map(r => prizeFor(r, d.boss));
-      show(`<h2 class="b-q">${d.boss ? 'The high table' : 'The side table'}</h2><div class="ct-edge" role="img" aria-label="House edge ${L + 1} of ${EDGE_MAX + 1}"><b>House edge</b>${Array.from({ length: EDGE_MAX + 1 }, (_, i) => `<i class="${i <= L ? 'on' : ''}"></i>`).join('')}</div><div class="ct-games">${Object.keys(GAMES).map((k, i) => `<button type="button" class="ct-game g-${k}" data-k="${k}"><span class="ct-ic">${pic(k)}</span><span class="ct-t"><b>${GAMES[k].name}</b><span>${rules(k)}</span><em>${typeof GAMES[k].best === 'function' ? GAMES[k].best(L) : GAMES[k].best}</em></span></button>`).join('')}</div>
-        <div class="ct-pays" aria-label="What each result pays">${[['Win big', pz[0]], ['Win', pz[1]], ['Lose', pz[2]]].map(([t, z]) => `<div style="--c:${TIERS[z.tier].color}"><b>${t}</b><span>${z.picks > 1 ? z.picks + ' items' : '1 item'}<i></i>${TIERS[z.tier].name}</span></div>`).join('')}</div>`, { 1: () => go('bj'), 2: () => go('draw'), 3: () => go('hilo'), Enter: () => go('bj') });
+      show(`<h2 class="b-q">${d.boss ? 'The high table' : 'The side table'}</h2><div class="ct-edge" role="img" aria-label="House edge ${L + 1} of ${EDGE_MAX + 1}"><b>House edge</b>${Array.from({ length: EDGE_MAX + 1 }, (_, i) => `<i class="${i <= L ? 'on' : ''}"></i>`).join('')}</div><div class="ct-games">${Object.keys(GAMES).map((k, i) => `<button type="button" class="ct-game g-${k}" data-k="${k}"><span class="ct-ic">${pic(k)}</span><span class="ct-t"><b>${GAMES[k].name}</b><span>${rules(k)}</span><em>${typeof GAMES[k].best === 'function' ? GAMES[k].best(L) : GAMES[k].best} ${top}</em></span></button>`).join('')}</div>
+        <div class="ct-pays" aria-label="What each result pays">${[['Win big', 3], ['Win', 2], ['Lose', 0]].map(([t, r]) => { const z = pay(r); return `<div style="--c:${z.c}"><b>${t}</b><span><i></i>${z.t}${z.s ? `<small>${z.s}</small>` : ''}</span></div>`; }).join('')}</div>`, { 1: () => go('bj'), 2: () => go('draw'), 3: () => go('hilo'), Enter: () => go('bj') });
       $$(body, '.ct-game').forEach((b, i) => { b.onclick = () => go(b.dataset.k); anim(b, [{ transform: `translateX(${i % 2 ? 110 : -110}vw)` }, { transform: 'none' }], 420, { delay: i * 70 * T, fill: 'backwards' }); }); play('card_deal');
       setTimeout(() => { busy = false; }, 420 * T);
     }
@@ -81,28 +80,21 @@ export function cardTable(ctx, d) {
     // ---- higher or lower
     async function hilo() {
       const deck = newDeck(); let cur = deck.pop(), right = 0; while (L > 3 && (cur.rank < 6 || cur.rank > 10)) { deck.unshift(cur); cur = deck.pop(); } say('Three right calls and you clean me out');
-      show(`<div class="ct-ladder">${[1, 2, 3].map(r => { const z = prizeFor(r === 1 && L > 5 ? 0 : r, d.boss); return `<div style="--c:${TIERS[z.tier].color}"><b>${z.picks > 1 ? z.picks + ' × ' : ''}${TIERS[z.tier].name}</b></div>`; }).join('')}</div><div class="ct-row big hr"></div><p class="ct-note">Matching cards count as ${L < 2 ? 'right' : 'wrong'}. One wrong call and you drop to the losing prize</p><div class="ct-acts">${btn('Lower', 'wine lo', 'disabled')}${btn('Higher', 'go hi', 'disabled')}</div><div class="ct-acts">${btn('Take the prize', 'sm wine stop', 'disabled')}</div>`, { 1: () => call(false), 2: () => call(true), ArrowDown: () => call(false), ArrowUp: () => call(true), Enter: () => right ? stop() : call(cur.rank < 8) });
+      show(`<div class="ct-ladder">${[1, 2, 3].map(r => { const z = pay(r === 1 && L > 5 ? 0 : r); return `<div style="--c:${z.c}"><b>${z.t}</b></div>`; }).join('')}</div><div class="ct-row big hr"></div><p class="ct-note">Matching cards count as ${L < 2 ? 'right' : 'wrong'}. One wrong call and you drop to the losing prize</p><div class="ct-acts">${btn('Lower', 'wine lo', 'disabled')}${btn('Higher', 'go hi', 'disabled')}</div><div class="ct-acts">${btn('Take the prize', 'sm wine stop', 'disabled')}</div>`, { 1: () => call(false), 2: () => call(true), ArrowDown: () => call(false), ArrowUp: () => call(true), Enter: () => right ? stop() : call(cur.rank < 8) });
       const row = q('.hr'), able = v => { busy = !v; q('.lo').disabled = q('.hi').disabled = !v; q('.stop').disabled = !v || !right; }; const f = mk(cur); row.append(f); flyIn(f); await S(340); if (!alive()) return; q('.lo').onclick = () => call(false); q('.hi').onclick = () => call(true); q('.stop').onclick = () => stop(); able(true);
       const stop = () => { if (busy || !right) return; able(false); verdict({ r: right === 1 && L > 5 ? 0 : right, why: right > 1 ? 'Two right calls' : 'One right call' }); };
       async function call(up) {
-        if (busy) return; able(false); play('ui_tap'); const nx = deck.pop(), m = mk(nx, false); row.append(m); flyIn(m, right); await S(430); if (!alive()) return; flip(m); await S(480); if (!alive()) return; const ok = hiloOk(cur, nx, up, L); m.classList.add(ok ? 'hot' : 'swap');
+        if (busy) return; able(false); play('ui_tap'); const nx = deck.pop(), m = mk(nx, false); if (row.children.length > 2) row.firstElementChild.remove(); row.append(m); flyIn(m, right); await S(430); if (!alive()) return; flip(m); await S(480); if (!alive()) return; const ok = hiloOk(cur, nx, up, L); m.classList.add(ok ? 'hot' : 'swap');
         if (!ok) { play('deny'); say('Oh, tough luck'); await S(650); return verdict({ r: 0, why: nx.rank === cur.rank ? 'A match. The house takes those now' : up ? 'It was lower' : 'It was higher' }); }
-        right++; cur = nx; play('kill_combo', { pitch: 1 + right * .16 }); const st = $$(body, '.ct-ladder div')[right - 1]; st.classList.add('on'); anim(st, [{ transform: 'scale(1.3)' }, { transform: 'none' }], 320, { easing: SPRING }); if (right === 3) { say('You cleaned me out'); await S(650); return verdict({ r: 3, why: 'Three right calls' }); } say(right === 2 ? 'One more for gold. Or walk away' : 'Right. Again?'); able(true); if (row.children.length > 3) row.firstElementChild.remove();
+        right++; cur = nx; play('kill_combo', { pitch: 1 + right * .16 }); const st = $$(body, '.ct-ladder div')[right - 1]; st.classList.add('on'); anim(st, [{ transform: 'scale(1.3)' }, { transform: 'none' }], 320, { easing: SPRING }); if (right === 3) { say('You cleaned me out'); await S(650); return verdict({ r: 3, why: 'Three right calls' }); } say(right === 2 ? `One more for ${top}. Or walk away` : 'Right. Again?'); able(true);
       }
     }
 
-    // ---- result, then the prizes
+    // ---- the result
     async function verdict({ r, why }, info = {}) {
       busy = true; const t = ['You lose', 'Even', 'You win', 'You win big'][r]; play(['lose', 'reel_stop', 'pair', 'jackpot'][r]); const v = el(`<div class="ct-verdict r${r}"><b>${t}</b><span>${esc(why)}</span></div>`); n.append(v); anim(v, [{ transform: 'translate(-50%,-50%) scale(2.2) rotate(8deg)', opacity: 0 }, { transform: 'translate(-50%,-50%) rotate(-3deg)', opacity: 1 }], 300, { easing: SPRING });
-      say(['The house always has a consolation prize', 'Call it even. Have a small one', 'Fair and square. Pick your prize', 'Highway robbery. Help yourself'][r]); await wait(calm() ? 700 : 1500); if (!alive()) return; v.remove(); prizes(d.offer(r, info));
-    }
-    function prizes({ ids, picks, tier }) {
-      const got = new Set(), many = picks > 1; let last = -1;
-      show(`<h2 class="b-q">${many ? `Take ${picks} items` : 'Take an item'}</h2><div class="ct-prizes ${ids.length > 3 ? 'four' : ''}">${ids.map((id, i) => { const c = charmInfo(id); return `<button type="button" class="cp ${d.combo?.(id) ? 'co' : ''}" aria-pressed="false" style="--c:${TIERS[c.tier].color}"><span class="cp-e">${charmSVG(id)}</span><span class="cp-t"><em>${TIERS[c.tier].name}</em><b>${esc(c.name)}</b><span>${esc(c.desc)}</span>${d.combo?.(id) ? `<strong>Combo: ${esc(d.combo(id))}</strong>` : ''}</span></button>`; }).join('')}</div><p class="ct-note">Items last until the end of your run</p><div class="ct-acts">${btn(many ? `Pick ${picks}` : 'Pick one', 'go takeit', 'disabled')}</div>`, { 1: () => pickOne(0), 2: () => pickOne(1), 3: () => pickOne(2), 4: () => pickOne(3), Enter: () => got.size < picks ? pickOne([...ids.keys()].find(i => !got.has(i))) : done() });
-      const b = q('.takeit'), els = $$(body, '.cp'); play(tier === 3 ? 'dip_legend' : 'dip_reveal'); els.forEach((e, i) => { e.onclick = () => pickOne(i); anim(e, [{ transform: 'translateY(60vh) rotate(9deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], 440, { delay: i * 90 * T, fill: 'backwards', easing: SPRING }); });
-      b.onclick = () => done(); setTimeout(() => { busy = false; }, 420 * T);
-      function pickOne(i) { if (busy || i == null || !els[i]) return; if (got.has(i)) got.delete(i); else { if (got.size >= picks) got.delete(many ? last : [...got][0]); got.add(i); last = i; } play('card_pick', { pitch: 1 + i * .08 }); els.forEach((e, k) => { e.classList.toggle('sel', got.has(k)); e.setAttribute('aria-pressed', got.has(k)); }); b.disabled = got.size < picks; b.firstElementChild.textContent = got.size < picks ? (many ? `Pick ${picks - got.size} more` : 'Pick one') : many ? 'Take both' : 'Take it'; }
-      function done() { if (busy || got.size < picks) return; busy = true; play('buy'); els.forEach((e, k) => anim(e, got.has(k) ? [{ transform: 'none' }, { transform: 'scale(1.12)' }, { transform: 'scale(.2) translateY(-60vh)', opacity: 0 }] : [{ opacity: 1 }, { opacity: 0 }], 460, { fill: 'forwards' })); setTimeout(() => { if (!alive()) return; finished = true; ctx.close(n); res([...got].map(i => ids[i])); }, 440 * T); }
+      say(['The house always has a consolation prize', 'Call it even. Have a small one', d.boss ? 'Fair and square. Pick your prize' : 'Fair and square', 'Highway robbery. Help yourself'][r]); if (!d.boss) { const c = el(`<em class="ct-won">${I.chip}<b class="num">0</b></em>`); v.append(c); setTimeout(() => { if (!alive()) return; roll(c.lastElementChild, 0, d.pays[r], 520); play('chip_burst'); }, 260 * T); }
+      await wait(calm() ? 700 : 1500); if (!alive()) return; finished = true; ctx.close(n); res({ r, info });
     }
     mount(n, e => { if (e.repeat) return ['Enter', ' '].includes(e.key); const a = document.activeElement, on = n.contains(a) && (a.tagName === 'BUTTON' || a.getAttribute('role') === 'button'); if ((e.key === 'Enter' || e.key === ' ') && on && ctx.kbd()) { if (a.tagName !== 'BUTTON') { a.click(); return true; } return false; } const f = keys[e.key === ' ' ? 'Enter' : e.key]; if (f) { f(); return true; } return false; });
     lobby();

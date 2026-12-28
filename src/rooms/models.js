@@ -22,33 +22,8 @@ const lid = k => { const [a, b, c] = CHEST[k], bad = k === 'cursed', r = D / 2 +
   return o; };
 for (const k in CHEST) { GEO['chest_' + k] = () => body(k); GEO['lid_' + k] = () => lid(k); }
 
-// ---- Slow Sal, a snail who carries his shop. The body is one form; the shell is a striped sweet
-const SAL = '#e9b86a';
-GEO.sal = () => { const g = part(sculpt([stroke([[0, .1, 1.25], [0, .17, .7], [0, .24, 0], [0, .26, -.5], [0, .55, -.86], [0, 1.02, -.86], [0, 1.36, -.88]], [.05, .2, .34, .36, .3, .23, .27]), lump([0, 1.44, -.93], [.34, .31, .33]), stroke([[.13, 1.6, -.95], [.2, 1.86, -1], [.24, 2.04, -1.04]], [.08, .055, .07]), stroke([[-.13, 1.6, -.95], [-.2, 1.86, -1], [-.24, 2.04, -1.04]], [.08, .055, .07]), stroke([[-.3, .16, .4], [-.42, .06, -.1], [-.3, .06, -.6]], [.1, .12, .1]), stroke([[.3, .16, .4], [.42, .06, -.1], [.3, .06, -.6]], [.1, .12, .1])], { cell: .038, melt: .14 }), SAL);
-  dip(g, WHITE, (x, y, z) => z < -.98 + y * .06 && y < 1.12 && y > .12 && Math.abs(x) < .19); const o = [g];
-  for (const s of [-1, 1]) o.push(part(ball(.17, 16), WHITE, s * .25, 2.14, -1.05), part(ball(.085, 12).scale(1, 1.35, .5), INK, s * .235, 2.13, -1.2));
-  o.push(part(dot(0, 1.45, .06, .045, .02, -2.2), '#b4562f')); // nose
-  o.push(part(new THREE.TorusGeometry(.17, .025, 6, 16, 2.3).rotateZ(Math.PI + .42).rotateX(.12), INK, 0, 1.42, -1.235)); // smile
-  o.push(part(plate([[0, 0], [.2, .12], [.23, -.12]], .09), PAL.red, .03, 1.1, -1.12), part(plate([[0, 0], [-.23, -.12], [-.2, .12]], .09), PAL.red, -.03, 1.1, -1.12), part(ball(.065, 10), INK, 0, 1.1, -1.15)); // bow tie
-  o.push(lathe([[.34, 0], [.34, .035], [.21, .04], [.2, .1], [.2, .17], [.19, .22], [0, .23]], [WHITE, WHITE, PAL.red, PAL.red, WHITE, WHITE], 24).rotateZ(-.16).translate(.02, 1.72, -.86)); // boater
-  return o; };
-GEO.shell = () => { const n = 60, R = [.0, .12, .24, .36, .48, .6, .7, .79, .86, .9], hw = r => .36 * Math.sqrt(Math.max(0, 1 - (r / .92) ** 2.6)), prof = [...R.map(r => [r, -hw(r)]), ...[...R].reverse().slice(1).map(r => [r, hw(r)])], g = lathe(prof, (i, j) => { const k = i < 9 ? i : 17 - i; return (Math.floor(j / n * 6 + k * .16) % 2 + 2) % 2 ? PAL.red : WHITE; }, n).rotateZ(-H); // a swirl
-  const roof = lathe([[.98, .02], [1, .14], [.62, .46], [.07, .8], [0, .84]], (i, j) => i < 1 ? (j % 4 < 2 ? PAL.mustard : WHITE) : j % 4 < 2 ? PAL.teal : WHITE, 32), o = [g.translate(0, .98, .28), part(new THREE.TorusGeometry(.905, .035, 6, 40), INK, 0, .98, .28, 0, H), roof.scale(.72, .8, .95).translate(0, 1.84, .28), part(cyl(.022, .022, .5, 6), INK, 0, 2.66, .28), part(plate([[0, 0], [0, .24], [.42, .12]], .03), PAL.red, .01, 2.66, .28), part(ball(.05, 8), PAL.mustard, 0, 2.93, .28)];
-  for (const s of [-1, 1]) o.push(part(cyl(.1, .1, .06, 18), PAL.mustard, s * .37, .98, .28, 0, 0, H)); return o; };
-
-// ---- Uncle Finley. Upright shark in a good suit, fin straight through his hat
-const SKIN = '#6f9aa3', SUIT = '#5a1f33';
-GEO.finley = () => { const g = part(sculpt([stroke([[0, .5, .02], [0, 1, 0], [0, 1.55, 0], [0, 2, .02], [0, 2.3, .04]], [.4, .54, .46, .4, .34]), stroke([[0, 2.06, 0], [0, 2.08, -.4], [0, 2.18, -.78]], [.38, .32, .1]), stroke([[0, 1.72, -.06], [0, 1.78, -.38], [0, 1.86, -.52]], [.3, .22, .15]), stroke([[0, .8, .3], [0, .62, .72], [0, .95, 1.1]], [.26, .17, .05]), stroke([[.42, 1.5, 0], [.72, 1.2, -.14], [.62, 1.12, -.5]], [.15, .15, .13]), stroke([[-.42, 1.5, 0], [-.74, 1.12, 0], [-.62, .82, -.12]], [.15, .15, .13]), stroke([[.2, .5, 0], [.23, .12, 0]], [.2, .16]), stroke([[-.2, .5, 0], [-.23, .12, 0]], [.2, .16])], { cell: .04, melt: .13 }), SKIN);
-  dip(g, WHITE, (x, y, z) => y > 1.55 && y < 1.99 + z * -.12 && z < -.12); dip(g, SUIT, (x, y, z) => y < 1.56 && !(z < -.2 && Math.abs(x) < (y - .82) * .36)); dip(g, WHITE, (x, y, z) => y < 1.56 && z < -.2 && Math.abs(x) < (y - .82) * .36);
-  dip(g, SKIN, (x, y, z) => (x > .5 && z < -.36 && y < 1.4) || (x < -.52 && y < .97 && y > .6) || (z > .62 && y > .4)); const o = [g];
-  o.push(part(plate([[0, -.62], [.1, -.36], [.055, 0], [-.055, 0], [-.1, -.36]], .05), PAL.mustard, 0, 1.52, -.5, .06), part(plate([[-.09, 0], [.09, 0], [.06, -.12], [-.06, -.12]], .07), PAL.mustard, 0, 1.58, -.5)); // tie
-  // grin: a dark band round the snout with teeth
-  for (let i = -4; i <= 4; i++) { const x = i * .078, z = -.80 + x * x * 3.1, r = Math.atan(-6.2 * x), y = 1.9 + x * x * 1.1; o.push(part(plate([[-.05, -.085 + Math.abs(i) * .012], [.05, -.085 + Math.abs(i) * .012], [.05, .055], [-.05, .055]], .05), '#3a1016', x, y, z, r)); if (Math.abs(i) < 4) o.push(part(plate([[-.038, .03], [.038, .03], [0, -.065]], .035), i === 2 ? PAL.mustard : WHITE, x, y + .02, z - .03, r)); }
-  for (const s of [-1, 1]) o.push(part(ball(.17, 16).scale(.85, 1.15, .7), WHITE, s * .21, 2.33, -.33), part(ball(.08, 10).scale(.85, 1.35, .6), INK, s * .19, 2.3, -.445), part(slab(.3, .1, .3, .1, .07), '#4f7680', s * .22, 2.45, -.4, 0, 0, s * .28), ...[0, 1].map(i => part(plate([[-.02, -.11], [.02, -.11], [.02, .11], [-.02, .11]], .02), INK, s * .395, 2 - i * .0, .02 + i * .1, 0, H)), part(sculpt([lump([s * .25, .08, -.12], [.18, .12, .3])], { cell: .05 }), INK));
-  o.push(lathe([[.52, 0], [.54, .04], [.5, .06], [.36, .05], [.35, .12], [.35, .2], [.35, .34], [.28, .47], [.12, .53], [0, .54]], [INK, INK, '#33221f', PAL.red, PAL.red, '#33221f', '#33221f', '#33221f', '#33221f'], 26).rotateX(-.1).translate(0, 2.5, .06)); // bowler
-  o.push(part(plate([[-.3, 0], [.28, 0], [.34, .32], [.2, .52], [-.02, .34]], .1), SKIN, 0, 2.93, .14, 0, -H)); // the fin
-  o.push(part(plate([[-.22, -.3], [.22, -.3], [.22, .3], [-.22, .3]], .03), WHITE, .62, 1.3, -.72, -.25), ...[.16, .06, -.04].map(y => part(plate([[-.15, 0], [.15, 0], [.15, .03], [-.15, .03]], .035), '#a08a74', .62, 1.3 + y, -.722 - y * .25, -.25)), part(cyl(.05, .05, .04, 12), PAL.red, .7, 1.12, -.685, H - .25)); // the contract
-  return o; };
+// ---- Uncle Finley's hat, for the man he sends
+const SKIN = '#6f9aa3';
 GEO.finhat = () => [lathe([[.42, 0], [.44, .04], [.3, .05], [.29, .16], [.29, .28], [.2, .38], [0, .4]], [INK, INK, PAL.red, '#33221f', '#33221f', '#33221f'], 22), part(plate([[-.24, 0], [.22, 0], [.28, .26], [.16, .42], [-.02, .28]], .09), SKIN, 0, .34, .06, 0, -H)];
 
 // ---- hiding places

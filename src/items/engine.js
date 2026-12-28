@@ -1,6 +1,7 @@
 // The shot-effect layer. Every shot of every hero passes through here: fire, fly, hit, kill, end. Items only change numbers in `M` or add hooks,
 // so any two of them stack by themselves. See ITEMS.md.
 import * as THREE from 'three';
+import * as BAL from '../balance.js';
 import { PAL } from '../config.js';
 import { CHARMS } from '../charms.js';
 import { COMBOS, combosOf } from './index.js';
@@ -134,7 +135,7 @@ export class Items {
   taken(e) { return e.markT > this.t ? 1.6 : 1; }
 
   // ------------------------------------------------------------ tools for items
-  dmg(n) { return n * this.g.dmgMul(); }
+  dmg(n) { return n * BAL.thing * this.g.dmgMul(); }
   mid(e, o = V()) { return o.set(e.pos.x, e.pos.y + e.h * .6, e.pos.z); }
   snd(name, at, vol = 1, pitch = 1) { if (this.t < (this.snds[name] || 0)) return; this.snds[name] = this.t + .055; this.g.sfx(name, at, vol, pitch); }
   say(txt, at, col = COL.gold) { if (this.t < (this.sayT || 0)) return; this.sayT = this.t + .35; this.g.fx.text3d(at, txt, col); }
@@ -202,7 +203,7 @@ export class Items {
   time() { return this.hooks.time ? this.mul('time') : 1; }
 
   // ------------------------------------------------------------ every frame
-  clear() { this.fliers.length = this.patches.length = this.wells.length = this.wait.length = this.auras.length = 0; this.depth = 0; this.stage.hide(); this.prizes.clear(); for (const o of this.things) this.g.kit.free(o.prop, o.m); this.things.length = 0; this.spot = null; for (const p of this.pals) p.m.visible = false; this.lastWave = this.g.wave; }
+  clear() { this.fliers.length = this.patches.length = this.wells.length = this.wait.length = this.auras.length = 0; this.depth = 0; this.stage.hide(); for (const o of this.things) this.g.kit.free(o.prop, o.m); this.things.length = 0; this.spot = null; for (const p of this.pals) p.m.visible = false; this.lastWave = this.g.wave; }
   update(dt, raw) {
     const g = this.g; this.t += dt; this.sub = LIM.sub; this.spawnB = LIM.spawn; this.boomB = Math.min(LIM.booms, (this.boomB || 0) + dt * 16); this.cur = this.M; this.k = 1; this.depth = 0; const fight = g.state === 'fight' || g.state === 'clear';
     for (let i = this.wait.length - 1; i >= 0; i--) if ((this.wait[i].t -= dt) <= 0) { const w = this.wait.splice(i, 1)[0]; this.depth = 0; this.cur = this.M; w.f(); }

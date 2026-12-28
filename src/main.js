@@ -133,7 +133,7 @@ function shop() {
     preview, back: () => { if (prev) { vmRoot.remove(prev.root); prev = null; } title(); } } });
 }
 const previews = {};
-function preview(w, s) { if (prev) vmRoot.remove(prev.root); const k = w + '|' + s; prev = previews[k] ||= createWeaponModel(w, s, { hands: false }); vmRoot.add(prev.root); prev.root.position.set(0, 0, 0); prev.root.rotation.set(0, 0, w === 'sword' ? 1.2 : 0); [10, 10, 10].forEach((p, i) => { prev.setReel(i, p); prev.setReelGlow(i, null); }); }
+function preview(w, s) { if (prev) vmRoot.remove(prev.root); const k = w + '|' + s; prev = previews[k] ||= createWeaponModel(w, s, { hands: false }); vmRoot.add(prev.root); prev.root.position.set(0, 0, 0); prev.root.rotation.set(0, w === 'handbag' ? -1.6 : 0, w === 'sword' ? 1.2 : 0); [10, 10, 10].forEach((p, i) => { prev.setReel(i, p); prev.setReelGlow(i, null); }); }
 const box = new THREE.Box3(), ctr = new THREE.Vector3(), sz = new THREE.Vector3(), pvCam = new THREE.PerspectiveCamera(30, 1, .01, 20);
 function drawPreview(t) {
   const el = document.getElementById('gun-preview'); if (!el || !prev) return; const cv = el instanceof HTMLCanvasElement ? el : el.querySelector('canvas') || el.appendChild(Object.assign(document.createElement('canvas'), { style: 'width:100%;height:100%;display:block' })), r = cv.getBoundingClientRect(); if (r.width < 4) return;

@@ -8,7 +8,7 @@ import { eyes, hump } from '../weapons/critters.js';
 const PI = Math.PI, clamp = (x, a, b) => x < a ? a : x > b ? b : x, ease = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, back = x => { x = clamp(x, 0, 1) - 1; return 1 + 2.7 * x * x * x + 1.7 * x * x; };
 // which number sits on each side of every die in this game. Opposite sides add to seven, like real ones
 export const FACES = [[0, 0, 1, 5], [0, 0, -1, 2], [1, 0, 0, 3], [-1, 0, 0, 4], [0, 1, 0, 6], [0, -1, 0, 1]].map(([x, y, z, n]) => ({ v: new THREE.Vector3(x, y, z), n }));
-const F = { pz: 5, nz: 2, px: 3, nx: 4, py: 6, ny: 1 };
+export const F = { pz: 5, nz: 2, px: 3, nx: 4, py: 6, ny: 1 };
 const LOOK = { red: ['red', 'ivory'], ivory: ['ivory', 'red'], gold: ['mustard', 'ink'], teal: ['teal', 'ivory'] };
 const geos = {};
 /** a die 1 m across, centred, faces as in FACES */
@@ -18,30 +18,29 @@ export function dieMesh(look) {
 }
 
 // What the hero is doing with those hands right now. roller.js writes it, the models read it
-export const HANDS = { thr: 9, side: 0, busy: false, back: 1, cash: 9, win: 9, out: 9, hot: 0, held: 0 };
+export const HANDS = { thr: 9, side: 0, busy: false, back: 1, cash: 9, win: 9, out: 9, hot: 0, held: 0, cad: .5, f: [5, 2], fT: 9, jab: 0, pull: 0, yo: [0, 0], yoT: [9, 9], fl: 0, flA: 0 }; // from f on: the other weapons, see roller-arms.js
 
 /** an open, gloved, upturned palm. s: +1 right, -1 left. Centre of the palm at x,y,z */
-function palm(K, part, s, x, y, z, r = 1) {
+export function palm(K, part, s, x, y, z, r = 1) {
   const M = a => [a[0] * s, a[1], a[2]], fs = [-1, 0, 1].map(i => [[i * .026, -.016, -.022], [i * .032, -.008, -.062], [i * .034, .012, -.090], [i * .031, .038, -.098]].map(M));
   K.add(part, xf(xf(glove([[0, -.018, .004], [.050, .025, .046]], [[0, -.018, .014], [.010, -.024, .038], [.030, -.054, .080]].map(M), fs, [[-.036, -.016, .018], [-.066, -.004, .000], [-.080, .018, -.014], [-.072, .042, -.024]].map(M), 1.08), 0, 0, 0, 0, -.18 * s, .10 * s, r), x, y, z), 'glove');
   const to = [x + .097 * s, y - .20, z + .30], arm = 'a' + (s > 0 ? 'R' : 'L'); K.part(arm, ...to); sleeve(K, part, arm, [x + .012 * s, y - .022 * r, z + .036 * r], to, 1.12 * r); K.spot(s > 0 ? 'handR' : 'handL', part, x + .046 * s, y - .02, z + .02); K.spot(s > 0 ? 'ringR' : 'ringL', part, x + .036 * s, y + .004, z - .062);
 }
 // the tap target: never drawn, only its bounds are used
-const tapBox = (K, w, h) => { K.part('reels', 0, .045, 0); for (const s of [-1, 1]) K.add('reels', xf(new THREE.PlaneGeometry(.0004, .0004), s * w / 2, .045 + s * h / 2, 0), 'glove'); };
-const pose = (aspect, out, p) => { out.position.set(.020 + .185 * p, -.205 + .020 * p, -.560 + .110 * p); out.rotation.set(.10, .02 + .08 * p, 0); };
+export const tapBox = (K, w, h) => { K.part('reels', 0, .045, 0); for (const s of [-1, 1]) K.add('reels', xf(new THREE.PlaneGeometry(.0004, .0004), s * w / 2, .045 + s * h / 2, 0), 'glove'); };
+export const pose = (aspect, out, p) => { out.position.set(.020 + .185 * p, -.205 + .020 * p, -.560 + .110 * p); out.rotation.set(.10, .02 + .08 * p, 0); };
 
 /** shared hand motion. t: seconds since the throw. returns how far the dice are back in the palms, 0 gone, 1 there */
-function hands(p, s, st, spread) {
+export function hands(p, s, st, spread) {
   const H = HANDS, t = H.thr, wind = t < .34 ? Math.sin(clamp(t / .34, 0, 1) * PI) : 0, reach = t < .12 ? ease(t / .06) : 1 - ease((t - .12) / .24), win = H.win < .9 ? Math.sin(clamp(H.win / .9, 0, 1) * PI) : 0, cash = H.cash < .42 ? Math.sin(clamp(H.cash / .42, 0, 1) * PI) : 0, sad = H.busy ? ease(Math.min(H.out / .25, 1)) : 0;
   for (const [k, q] of [['rh', 1], ['lh', -1]]) { const h = p[k]; if (!h) continue; const lead = spread ? 1 : H.side === q ? 1 : .55, fl = Math.sin(s.t * 2.1 + (q > 0 ? 0 : 1.6)) * .004;
     const o = st.home[k]; h.position.set(o.x - q * .035 * cash + q * .018 * win, o.y + fl + .055 * reach * lead + .075 * win + .020 * cash - .060 * sad + (win ? Math.sin(H.win * 46) * .010 * win : 0), o.z - .125 * reach * lead - .030 * cash); h.rotation.set(.50 * reach * lead - .30 * wind * lead * (1 - reach) - .30 * sad + .15 * win, 0, q * (.80 * cash + .15 * win - .35 * sad)); h.scale.setScalar(1 + .10 * wind * lead); }
   return H.busy ? 0 : H.back;
 }
-function juggled(m, home, k, ph, s, amp, sz = 1) { // a die that keeps hopping in the palm, and pops back up out of the sleeve after a throw
-  m.visible = k > .02; if (!m.visible) return; const T = s.t * 3.1 + ph, u = (T / PI) % 1, hop = Math.sin(u * PI), live = HANDS.riding ? 1 : .55, e = back(k), q = Math.floor(T / PI);
+export function juggled(m, home, k, ph, s, amp, sz = 1) { // a die that keeps hopping in the palm, and pops back up out of the sleeve after a throw
+  m.visible = k > .02; if (!m.visible) return 0; const T = s.t * 3.1 + ph, u = (T / PI) % 1, hop = Math.sin(u * PI), live = HANDS.riding ? 1 : .55, e = back(k), q = Math.floor(T / PI);
   m.position.set(home.x, home.y + amp * hop * live * k - .16 * (1 - e) + (HANDS.win < .9 ? .075 * Math.sin(HANDS.win / .9 * PI) : 0), home.z); m.scale.setScalar(sz * Math.max(.05, Math.min(1.12, e)) * (1 + (hop < .12 && k >= 1 ? .05 : 0))); const spin = ease(u); m.rotation.set((q + spin) * PI / 2 * (live > .9 ? 1 : 0) + .18, .42 + ph * .2, .10 * Math.sin(T)); if (k < 1) m.rotation.x += (1 - k) * 7; return k >= 1 && live > .9 ? Math.max(0, 1 - hop * 3.2) : 0;
 }
-const glowUp = p => { if (p.halo) { p.halo.visible = HANDS.hot > 0; p.halo.scale.setScalar(1 + .06 * Math.sin(performance.now() * .012)); } };
 
 export const models = {
   // a die in each hand

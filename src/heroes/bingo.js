@@ -4,22 +4,24 @@ import { Hero } from './base.js';
 import { PAL } from '../config.js';
 import { HAND, COLS, OFF, GOLD, models, art, ballMesh, dress, stamper, duck, splat, bubble } from './bingo-art.js';
 import { deck } from './bingo-deck.js';
+import { Arms, EXTRA } from './bingo-arms.js';
+import { models as armModels, art as armArt } from './bingo-arms-art.js';
 
 const V = () => new THREE.Vector3(), a = V(), b = V(), c3 = V(), e3 = new THREE.Euler(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), rnd = (l, h) => l + Math.random() * (h - l), ease = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
 const LINES = [['row', 0, 1, 2], ['row', 3, 4, 5], ['row', 6, 7, 8], ['col', 0, 3, 6], ['col', 1, 4, 7], ['col', 2, 5, 8], ['dia', 0, 4, 8], ['dia', 2, 4, 6]];
 const NAME = { row: 'Rollers', col: 'Daubers', dia: 'Tea break', all: 'Everything' }, POW = [0, 1, 1.7, 2.3, 2.8, 3.2, 3.5, 3.8, 4, 4.2];
 
 class Bingo extends Hero {
-  start() { this.teaT = 0; this.balls = []; this.pool = []; this.fxs = []; this.rackT = 0; this.shot = 0; this.shield = 0; this.calls = 0; this.best = 0; this.gold = 0; this.wv = 0; this.roll = 0; this.ko = 0; this.owT = 0; this.deal(); Object.assign(HAND, { rack: 0, line: 0, call: 0 }); const w = this.g._sw; if (w) { w.removeFromParent(); this.g._sw = null; } }
+  start() { this.arms?.clear(); this.arms ||= new Arms(this); this.teaT = 0; this.balls = []; this.pool = []; this.fxs = []; this.rackT = 0; this.shot = 0; this.shield = 0; this.calls = 0; this.best = 0; this.gold = 0; this.wv = 0; this.roll = 0; this.ko = 0; this.owT = 0; this.deal(); Object.assign(HAND, { rack: 0, line: 0, call: 0 }); const w = this.g._sw; if (w) { w.removeFromParent(); this.g._sw = null; } }
   recalc(st) { st.maxHp += 8 * this.perk('cardigan'); }
   mount(gun) {
-    this.rackT = 0; const vm = this.g.vm, dau = gun.id === 'dauber'; this.g.gun.max = this.cap(); HAND.rack = 0;
+    this.rackT = 0; const vm = this.g.vm, dau = gun.id === 'dauber', own = armModels[gun.id]; this.g.gun.max = this.cap(); HAND.rack = 0; this.arms.ready(gun.id);
     if (!vm.tapBox) { // what the thumb hits: a box over the cage. It is never drawn
-      const m = vm.tapBox = new THREE.Mesh(new THREE.BoxGeometry(.205, .145, .10)); m.name = 'reels'; m.visible = false;
-      if (dau) { const P = new THREE.Object3D(); models.dauber.pose(.5, P, 0); P.updateMatrix(); const D = new THREE.Matrix4().makeTranslation(.026, -.243 + .07, -.545 - .06).premultiply(P.matrix.clone().invert()); D.decompose(m.position, m.quaternion, m.scale); vm.root.add(m); } else { m.position.set(0, .075, -.06); vm.rig.add(m); }
-      if (!dau) { const n = vm.nextBall = ballMesh(); n.scale.setScalar(.031); n.position.set(0, .006, -.003); vm.rig.add(n); }
+      const m = vm.tapBox = new THREE.Mesh(new THREE.BoxGeometry(...own ? own.tap.slice(0, 3) : [.205, .145, .10])); m.name = 'reels'; m.visible = false;
+      if (dau) { const P = new THREE.Object3D(); models.dauber.pose(.5, P, 0); P.updateMatrix(); const D = new THREE.Matrix4().makeTranslation(.026, -.243 + .07, -.545 - .06).premultiply(P.matrix.clone().invert()); D.decompose(m.position, m.quaternion, m.scale); vm.root.add(m); } else { own ? m.position.fromArray(own.tap, 3) : m.position.set(0, .075, -.06); vm.rig.add(m); }
+      if (!dau) { const n = vm.nextBall = ballMesh(); vm.numK = own?.num || .031; vm.numY = own ? 0 : .006; n.scale.setScalar(vm.numK); n.position.set(0, vm.numY, own ? 0 : -.003); (own ? vm.bits.num : vm.rig).add(n); }
     }
-    this.pick(); if (gun.ammo <= 0 && dau) gun.ammo = gun.max;
+    this.pick(); if (gun.ammo <= 0 && gun.cfg.melee) gun.ammo = gun.max;
   }
   // ------------------------------------------------------------ the card
   deal(keep) { // keep: squares that stay stamped on the next card
@@ -77,11 +79,11 @@ class Bingo extends Hero {
   modDamage(e, dm) { return dm * (e.inkT > this.g.time ? 1.25 : 1) * (this.roll > 0 && this.card('S14') ? 1 + .12 * this.roll : 1); }
   // ------------------------------------------------------------ racking and the tap
   cap() { const g = this.g; return g.gun.cfg.mag + (g.gun.cfg.melee ? 0 : this.perk('cage') * (g.gun.cfg.mag > 20 ? 3 : 1)); }
-  beginReload(first) { const g = this.g; if (this.rackT > 0) return true; this.rackMax = this.rackT = (first ? .55 : g.gun.cfg.rack || .9) / (1 + .1 * this.perk('wrist') + (g.stat.rack || 0)); g.gun.ammo = 0; g.sfx('b_rack', null, .8, 1 / Math.sqrt(this.rackMax)); return true; }
+  beginReload(first) { const g = this.g; if (this.rackT > 0) return true; this.rackMax = this.rackT = (first ? .55 : g.gun.cfg.rack || .9) / (1 + .1 * this.perk('wrist') + (g.stat.rack || 0)); g.gun.ammo = 0; g.sfx(this.arms.has(g.gun.id) ? 'rack_' + g.gun.id : 'b_rack', null, .8, 1 / Math.sqrt(this.rackMax)); return true; }
   tap() { const g = this.g; if (g.player.dead || g.state === 'between') return true; if (this.lines.length) this.call(false); else if (!g.gun.cfg.melee && g.gun.ammo < g.gun.max && g.buffs.loaded <= 0) this.beginReload(); return true; }
   // ------------------------------------------------------------ firing
   volley(cfg, gun, o, d, mz) {
-    const g = this.g; if (cfg.melee) { this.slam(cfg, gun); return true; }
+    const g = this.g; if (this.arms.has(gun.id)) { this.arms.fire(cfg, gun, o, d, mz); return true; } if (cfg.melee) { this.slam(cfg, gun); return true; }
     const n = this.next; b.copy(o).addScaledVector(d, 16); this.throw(mz, b, cfg, n, 1, gun.first); for (const s of g.items.fan()) { c3.copy(b).addScaledVector(a.set(-d.z, 0, d.x), s * 2.2); this.throw(mz, c3, cfg, { num: 1 + (Math.random() * 30 | 0), i: -1, col: OFF }, .6); }
     this.pick(); return true;
   }
@@ -109,7 +111,7 @@ class Bingo extends Hero {
   slam(cfg, gun) {
     const g = this.g, fx = g.items.born({}); g.after(.36 / (1.7 * g.stat.rate), () => { if (!g.running || g.player.dead || g.gun !== gun) return; const p = g.player, sn = -Math.sin(p.yaw), cs = -Math.cos(p.yaw), R = 3.1 * (this.charm('bblow') ? 1.3 : 1) * (this.charm('triple') ? 1.25 : 1) * g.items.reach(), x = p.pos.x + sn * 2.7, z = p.pos.z + cs * 2.7, y = p.pos.y; let n = 0; g.procs = 3; g.volleyId = (g.volleyId || 0) + 1; g.items.carry(fx); const cut = [];
       g.fx.ring(a.set(x, y + .1, z), R, '#f0527f', .35); g.fx.explosion(a.set(x, y + .3, z), R * .5, '#f0527f'); g.sfx('dauber_hit', null, 1, rnd(.94, 1.05)); g.addShake(1); g.kickP -= .035; const S = splat(); S.scale.setScalar(.2); this.put(S, { k: 'ink', x, y: g.space.groundAt(x, z, .3, y + .4) + .04, z, R, T: 4.2 });
-      const best = gun.last ? 2 : 1; for (const e of [...g.enemies]) { if (e.dead || e.spawnT < .25) continue; const l = Math.hypot(e.pos.x - x, e.pos.z - z) - e.r; if (l > R || Math.abs(e.pos.y - y) > 3.2) continue; n++; cut.push(e); b.set(e.pos.x, e.pos.y + e.h * .7, e.pos.z); c3.set(e.pos.x - p.pos.x, 0, e.pos.z - p.pos.z).normalize(); const f = gun.last; gun.last = false; g.bulletHit(e, best > 1 ? cfg.heavy ||= { ...cfg, dmg: cfg.dmg * 1.6 } : cfg, gun, false, 1, b, c3, this.hits(true)); gun.last = f; e.inkT = g.time + 4; if (!e.cfg.boss && !e.dead) { e.vel.y = 4; e.grounded = false; } } g.items.swing(cfg, cut);
+      const best = gun.last ? 2 : 1; if (gun.last) g.items.load(); for (const e of [...g.enemies]) { if (e.dead || e.spawnT < .25) continue; const l = Math.hypot(e.pos.x - x, e.pos.z - z) - e.r; if (l > R || Math.abs(e.pos.y - y) > 3.2) continue; n++; cut.push(e); b.set(e.pos.x, e.pos.y + e.h * .7, e.pos.z); c3.set(e.pos.x - p.pos.x, 0, e.pos.z - p.pos.z).normalize(); const f = gun.last; gun.last = false; g.bulletHit(e, best > 1 ? cfg.heavy ||= { ...cfg, dmg: cfg.dmg * 1.6 } : cfg, gun, false, 1, b, c3, this.hits(true)); gun.last = f; e.inkT = g.time + 4; if (!e.cfg.boss && !e.dead) { e.vel.y = 4; e.grounded = false; } } g.items.swing(cfg, cut);
       let q = null, bk = .3; const o = g.camera.position; for (const w of g.props) { a.copy(w.pos).setY(w.pos.y + 1.3).sub(o); const l = a.length(), k = (a.x * sn + a.z * cs) / l - (g.bust(w) ? .4 : 0); if (l < cfg.melee + 2.5 && k > bk) { bk = k; q = w; } } if (q) { g.hitProp(q, cfg); n++; }
       if (n) { g.hitstop = Math.max(g.hitstop, .06); for (let i = 0; i < (n > 2 ? 2 : 1); i++) { const w = this.wish(); if (w >= 0) this.daub(w, i ? null : a.set(x, y + 1, z), !!i); } } });
   }
@@ -121,10 +123,10 @@ class Bingo extends Hero {
   update(dt, raw) {
     const g = this.g, p = g.player, live = g.state === 'fight' && !p.dead, kt = g.kit; if (this.wv !== g.wave) { this.wv = g.wave; this.roll = 0; }
     if (this.rackT > 0) { this.rackT -= dt; if (this.rackT <= 0) { this.rackT = 0; g.gun.max = this.cap(); g.gun.ammo = g.gun.max; g.gun.first = true; if (this.flC === this.calls) g.items.flop(LINES.some(l => l.slice(1).filter(x => this.d[x]).length === 2)); this.flC = this.calls; g.items.load(); g.sfx('mag_ready', null, .5, 1.15); } } HAND.rack = this.rackT > 0 ? 1 : 0; HAND.line += ((this.lines.length ? 1 : 0) - HAND.line) * Math.min(1, raw * 10); HAND.call = Math.max(0, HAND.call - raw * 1.6);
-    const nb = g.vm?.nextBall; if (nb) { this.pop = Math.max(0, (this.pop || 0) - raw * 6); nb.visible = this.rackT <= 0 && g.gun.ammo > 0; nb.scale.setScalar(.031 * (1 + .5 * this.pop)); nb.position.y = .006 + .02 * this.pop; } if (g.gun.cfg.melee) this.slamPose();
+    const nb = g.vm?.nextBall; if (nb) { this.pop = Math.max(0, (this.pop || 0) - raw * 6); nb.visible = this.rackT <= 0 && g.gun.ammo > 0; nb.scale.setScalar(g.vm.numK * (1 + .5 * this.pop)); nb.position.y = g.vm.numY + .02 * this.pop; } if (g.gun.id === 'dauber') this.slamPose();
     if (live && this.lines.length) { const o = this.clock; this.clock -= dt; if (this.clock < 3 && Math.ceil(o * 2) !== Math.ceil(this.clock * 2)) g.sfx('b_tock', null, .7, 1.5); if (this.card('C11')) g.buffs.speed = Math.max(g.buffs.speed, .12); if (this.clock <= 0) this.call(true); else if (this.card('C14') && this.clockMax - this.clock > .2) this.call(false); }
     if (this.stT > 0 && live) { this.stT -= dt; this.stN -= dt; if (this.stN <= 0) { this.stN = this.card('S12') ? .31 : .62; let e = null, bd = 17; for (const x of g.enemies) if (!x.dead && x.spawnT > .3 && !(x.guard && g.enemies.length > 1)) { const d = Math.hypot(x.pos.x - p.pos.x, x.pos.z - p.pos.z) + Math.random() * 3; if (d < bd) { bd = d; e = x; } } if (e) this.drop(e, 52 * this.stK); } }
-    this.updBalls(dt);
+    this.updBalls(dt); this.arms.update(dt, raw);
     if (this.shield > 0) { const s = this.sh ||= bubble(); if (!s.parent) g.scene.add(s); s.visible = true; s.children.forEach((m, i) => { m.visible = i < this.shield * 2; const q = g.time * 2.2 + i / (this.shield * 2) * 6.283; m.position.set(p.pos.x + Math.cos(q) * 1.35, p.pos.y + .75, p.pos.z + Math.sin(q) * 1.35); m.quaternion.copy(g.camera.quaternion); }); } else if (this.sh) this.sh.visible = false;
     for (let i = this.fxs.length - 1; i >= 0; i--) { const f = this.fxs[i], m = f.m; f.t += dt; let done = false;
       if (f.k === 'roll') { if (f.wait > 0) { f.wait -= dt; continue; } f.x += f.vx * dt; f.z += f.vz * dt; const C = g.camera.position, R = Math.min(.85, f.t * 5) * Math.max(.2, Math.min(1, Math.hypot(C.x - f.x, C.z - f.z) / 6)); /* small in your face, full size out in the room */ const w = g.world.bounds; m.scale.setScalar(R); m.position.set(f.x, f.y0 + R + Math.abs(Math.sin(f.t * 7)) * .22, f.z); m.quaternion.copy(g.camera.quaternion); m.rotateZ(-f.t * 7); for (const e of [...g.enemies]) if (!e.dead && e.spawnT > .25 && !f.hit.has(e) && Math.hypot(e.pos.x - f.x, e.pos.z - f.z) < 1.05 + e.r && Math.abs(e.pos.y - f.y0) < 3) { f.hit.add(e); g.sfx('b_tock', e.pos, 1, .6); kt.push(e, f.x - f.vx * .1, f.z - f.vz * .1, 9, 5); g.damage(e, kt.dmg(f.d), 'normal'); g.shakeAt(e.pos, .3); } done = f.t > 2.1 || f.x < w.minX || f.x > w.maxX || f.z < w.minZ || f.z > w.maxZ || !g.walk.fair(f.x, f.z); if (done) g.fx.explosion(m.position, 1.4, PAL.mustard); }
@@ -133,7 +135,7 @@ class Bingo extends Hero {
       else if (f.k === 'ink') { m.position.set(f.x, f.y, f.z); m.scale.setScalar(f.R * Math.min(1, .3 + f.t * 6)); m.material.opacity = .72 * Math.min(1, (f.T - f.t) * 1.5); for (const e of g.enemies) if (!e.dead && !e.cfg.boss && e.grounded && Math.hypot(e.pos.x - f.x, e.pos.z - f.z) < f.R) { const q = Math.exp(-dt * 9); e.vel.x *= q; e.vel.z *= q; e.inkT = Math.max(e.inkT || 0, g.time + .3); } done = f.t > f.T; }
       if (done) { g.scene.remove(m); if (f.k === 'ink') m.material.dispose(); this.fxs.splice(i, 1); } }
   }
-  clear() { if (!this.balls) return; const s = this.g.scene; for (const x of this.balls) { s.remove(x.m); this.pool.push(x.m); } this.balls.length = 0; for (const f of this.fxs) { s.remove(f.m); if (f.k === 'ink') f.m.material.dispose(); } this.fxs.length = 0; this.stT = 0; if (this.sh) { s.remove(this.sh); } }
+  clear() { if (!this.balls) return; this.arms.clear(); const s = this.g.scene; for (const x of this.balls) { s.remove(x.m); this.pool.push(x.m); } this.balls.length = 0; for (const f of this.fxs) { s.remove(f.m); if (f.k === 'ink') f.m.material.dispose(); } this.fxs.length = 0; this.stT = 0; if (this.sh) { s.remove(this.sh); } }
   hud(h) { const d = h.hero ||= { hot: [] }; d.n = this.n; d.d = this.d; d.serial = this.serial; d.lines = this.lines; d.clock = this.lines.length ? Math.max(0, this.clock / this.clockMax) : 0; d.next = this.next; d.touch = this.g.input.st.device === 'touch'; d.rack = this.rackT > 0; }
 }
 
@@ -173,10 +175,13 @@ export default {
   desc: 'Balls stamp numbers on your card. Fill a line, then call it, or wait for a bigger one.',
   weapons: {
     cage: { name: 'Bingo Cage', kind: 'Ball cannon', dmg: 30, rpm: 215, mag: 9, pellets: 1, spread: .004, auto: false, kick: 1, range: 60, falloff: 50, price: 0, luck: .5, hops: 1, speed: 42, size: .18, rack: .95, desc: 'Big numbered balls that bounce from one guest to the next. Half of them are on your card.' },
+    needles: EXTRA.needles, handbag: EXTRA.handbag,
     raffle: { name: 'Raffle Drum', kind: 'Rapid drum', dmg: 9, rpm: 640, mag: 34, pellets: 1, spread: .03, auto: true, kick: .3, range: 40, falloff: 24, price: 2500, luck: .16, hops: 3, speed: 34, size: .13, rack: 1.25, desc: 'Crank it and flood the room. Every little ball can hit four guests. Few match your card.' },
+    pipe: EXTRA.pipe, stamp: EXTRA.stamp,
     dauber: { name: 'The Big Dauber', kind: 'Hammer', dmg: 82, rpm: 66, mag: 4, pellets: 1, spread: 0, auto: true, kick: 1.2, range: 6, falloff: 60, price: 6000, melee: 4.9, desc: 'Slam it down. Picks the best square on your card, and leaves sticky ink that slows people and makes them easier to hurt.' },
+    megaphone: EXTRA.megaphone, trolley: EXTRA.trolley, cat: EXTRA.cat,
   },
-  models, art, hud, deck, skip: [],
+  models: { ...models, ...armModels }, art: { ...art, ...armArt }, hud, deck, skip: [],
   charmText: {
     bounce: ['Rubber check', 'A ball that misses hurts the nearest guest when it hits a wall'], refill: ['Bottomless cage', 'Every kill puts two balls back in your cage'],
     triple: ['Triple vision', 'Every throw sends two more balls, left and right. Slams get wider'], overtime: ['Overtime', 'Heat 10 gives you endless balls that burn, shock and blast for 11 seconds'],
@@ -197,8 +202,8 @@ export default {
     watch: { name: 'Kind caller', desc: '0.8 more seconds to call a line', max: 4, base: 300 }, cardigan: { name: 'Thick cardigan', desc: '+8 max health', max: 5, base: 350 },
   },
   unlocks: [
-    { rank: 2, kind: 'charm', id: 'btea', text: 'New charm: Tea and biscuits' }, { rank: 3, kind: 'weapon', id: 'raffle', text: 'New weapon: Raffle Drum' }, { rank: 4, kind: 'perk', id: 'watch', text: 'New upgrade: Kind caller' }, { rank: 5, kind: 'charm', id: 'bmag', text: 'New charm: Magnetic balls' },
-    { rank: 6, kind: 'weapon', id: 'dauber', text: 'New weapon: The Big Dauber' }, { rank: 7, kind: 'charm', id: 'bducks', text: 'New charm: Two little ducks' }, { rank: 8, kind: 'perk', id: 'voice', text: 'New upgrade: Loud voice' }, { rank: 10, kind: 'charm', id: 'bfour', text: 'New charm: Four corners' }, { rank: 12, kind: 'charm', id: 'bgold', text: 'New charm: Golden ball' },
+    { rank: 2, kind: 'weapon', id: 'handbag', text: 'New weapon: Brick Handbag' }, { rank: 2, kind: 'charm', id: 'btea', text: 'New charm: Tea and biscuits' }, { rank: 3, kind: 'weapon', id: 'raffle', text: 'New weapon: Raffle Drum' }, { rank: 4, kind: 'weapon', id: 'pipe', text: 'New weapon: Bubble Pipe' }, { rank: 4, kind: 'perk', id: 'watch', text: 'New upgrade: Kind caller' }, { rank: 5, kind: 'weapon', id: 'stamp', text: 'New weapon: Rubber Stamp' }, { rank: 5, kind: 'charm', id: 'bmag', text: 'New charm: Magnetic balls' },
+    { rank: 6, kind: 'weapon', id: 'dauber', text: 'New weapon: The Big Dauber' }, { rank: 7, kind: 'weapon', id: 'megaphone', text: 'New weapon: The Megaphone' }, { rank: 7, kind: 'charm', id: 'bducks', text: 'New charm: Two little ducks' }, { rank: 8, kind: 'perk', id: 'voice', text: 'New upgrade: Loud voice' }, { rank: 9, kind: 'weapon', id: 'trolley', text: 'New weapon: Tea Trolley' }, { rank: 10, kind: 'charm', id: 'bfour', text: 'New charm: Four corners' }, { rank: 11, kind: 'weapon', id: 'cat', text: 'New weapon: Biscuit the cat' }, { rank: 12, kind: 'charm', id: 'bgold', text: 'New charm: Golden ball' },
   ],
   make: (g, def) => new Bingo(g, def),
 };

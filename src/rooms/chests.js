@@ -1,7 +1,6 @@
 // Chests. Wood, silver and gold open when you walk up to them or hit them. A cursed one only opens when you mean it: hit it, tap it or press use.
 import * as THREE from 'three';
 import { PAL } from '../config.js';
-import { rollItems } from '../items/index.js';
 import { ease, clamp, rnd, pick, worth } from './index.js';
 import { CHEST } from './models.js';
 const V = () => new THREE.Vector3(), a = V(), b = V(), PAY = .3;
@@ -11,6 +10,15 @@ export class Chests {
   constructor(R) { this.R = R; this.g = R.g; this.list = []; this.pool = []; }
   get busy() { return this.list.some(c => (c.hold && c.st !== 'gone' && c.age < 8) || c.st === 'open'); }
   clear() { for (const c of [...this.list]) this.drop(c); this.list.length = 0; }
+  /** free floor near the player, in view if possible, apart from each other. Works on the nav grid, so any level will do */
+  spots(n) {
+    const g = this.g, S = g.space, P = g.player, gy = S.groundAt(P.pos.x, P.pos.z, .3, P.pos.y + .1), out = [], cand = []; S.last = -1; S.flood(P.pos.x, P.pos.z, P.grounded ? P.pos.y : gy);
+    const tall = g.camera.aspect < 1, f0 = n > 2 ? (tall ? .29 : .5) : tall ? .19 : .34, R0 = n > 2 ? (tall ? 7 : 5) : tall ? 5.6 : 4.3;
+    const zone = g.walk?.on ? g.walk.zone(P.pos) : null;
+    for (const R of [4.3, 5.6, 3.5, 6.4, 7, 2.6, 8.5]) for (let i = 0; i < 48; i++) { const f = (i + 1 >> 1) * (i & 1 ? 1 : -1) * Math.PI / 24, y = P.yaw + f, x = P.pos.x - Math.sin(y) * R, z = P.pos.z - Math.cos(y) * R; if (!this.free(x, z)) continue; if (zone != null && g.world.zoneAt(x, z) !== zone) continue; const k = S.idx(x, z), d = S.dist[k]; if (d > R * 34) continue; const h = S.groundAt(x, z, .3, S.hgt[k] + .2); cand.push({ x, z, y: h, s: Math.min(Math.abs(Math.abs(f) - f0), n > 2 ? Math.abs(f) : 9) * 3 + Math.abs(R - R0) * .5 + Math.abs(h - gy) * 1.5 + (S.los(P.pos.x, P.pos.y + 1.6, P.pos.z, x, h + 1.4, z) ? 0 : 6) }); }
+    cand.sort((p, q) => p.s - q.s); for (const gap of tall ? [1.9, 1.6] : [2.4, 2, 1.7]) { out.length = 0; for (const c of cand) { if (out.every(o => Math.hypot(o.x - c.x, o.z - c.z) > gap)) out.push(c); if (out.length >= n) break; } if (out.length >= n) break; } return out;
+  }
+  free(x, z) { const S = this.g.space, B = S.b, c = S.idx(x, z), h = S.hgt[c]; if (x < B.minX + 1 || x > B.maxX - 1 || z < B.minZ + 1 || z > B.maxZ - 1 || S.dist[c] > 1e8 || h > 1.2) return false; for (const [i, j] of [[.7, 0], [-.7, 0], [0, .7], [0, -.7]]) { const k = S.idx(x + i, z + j); if (Math.abs(S.hgt[k] - h) > .3 || S.dist[k] > 1e8) return false; } for (const p of this.g.world.pads) if (Math.hypot(p.x - x, p.z - z) < p.r + .7) return false; for (const m of this.g.world.machines) if (Math.hypot(m.front.x - x, m.front.z - z) < 1.3) return false; return true; }
   drop(c) { this.R.remove(c.th); this.R.free(c.b); this.R.free(c.l); c.o.removeFromParent(); this.pool.push(c.o); const i = this.list.indexOf(c); if (i >= 0) this.list.splice(i, 1); }
   tidy() { for (const c of [...this.list]) this.drop(c); }
   /** the round is over and the cards come up: a reward is never lost */
@@ -22,19 +30,20 @@ export class Chests {
   /** somewhere in this round's part of the room, a little out of the way */
   hide(w, kind) {
     const g = this.g, S = g.space, W = g.world, from = g.walk.on ? W.zones[g.walk.goal].start : g.player.pos; S.last = -1; S.flood(from.x, from.z, 0); let best = null, bs = -1e9;
-    const B = S.b, P = g.items.prizes; for (let i = 0; i < 90; i++) { const x = rnd(B.minX + 1.5, B.maxX - 1.5), z = rnd(B.minZ + 1.5, B.maxZ - 1.5); if (g.walk.on && W.zoneAt(x, z) !== g.walk.goal) continue; if (!P.free(x, z)) continue; const k = S.idx(x, z), l = Math.hypot(x - from.x, z - from.z); if (l < 6 || S.dist[k] > 460) continue; if (g.enemies.length && W.spawnPoints.some(s => Math.hypot(s.x - x, s.z - z) < 1.4)) continue;
+    const B = S.b ; for (let i = 0; i < 90; i++) { const x = rnd(B.minX + 1.5, B.maxX - 1.5), z = rnd(B.minZ + 1.5, B.maxZ - 1.5); if (g.walk.on && W.zoneAt(x, z) !== g.walk.goal) continue; if (!this.free(x, z)) continue; const k = S.idx(x, z), l = Math.hypot(x - from.x, z - from.z); if (l < 6 || S.dist[k] > 460) continue; if (g.enemies.length && W.spawnPoints.some(s => Math.hypot(s.x - x, s.z - z) < 1.4)) continue;
       let wall = 0; for (let j = 0; j < 8; j++) { const n = S.idx(x + Math.cos(j * .785) * 1.6, z + Math.sin(j * .785) * 1.6); if (S.hgt[n] > S.hgt[k] + .9) wall++; } const s = Math.min(wall, 4) + S.hgt[k] * 3 + Math.random() * 2.4 - (S.los(from.x, 1.6, from.z, x, S.hgt[k] + .5, z) ? .8 : 0); if (s > bs) { bs = s; best = { x, z, h: S.hgt[k] }; } }
     S.last = -1; if (!best) return null; kind ||= (r => r < .5 ? 'wood' : r < .78 ? 'silver' : r < .85 ? 'gold' : w > 3 ? 'cursed' : 'wood')(Math.random()); let yaw = 0, far = 0; for (let j = 0; j < 8; j++) { const r = j * .785, t = S.ray(best.x, best.h + .8, best.z, Math.sin(r), 0, Math.cos(r), 8).t; if (t > far) { far = t; yaw = r + Math.PI; } } return this.add(kind, best.x, best.z, { y: best.h, yaw });
   }
   /** an event was won */
-  reward() { const g = this.g, w = g.wave; g.after(.5, () => { if (g.state !== 'clear' || g.wave !== w) return; const L = g.items.prizes.spots(4), at = L.find(p => g.items.prizes.list.every(s => Math.hypot(s.x - p.x, s.z - p.z) > 1.7)) || L[0]; if (!at) return this.give({ kind: 'silver', x: g.player.pos.x, y: g.player.pos.y, z: g.player.pos.z }); this.add(Math.random() < .2 ? 'gold' : 'silver', at.x, at.z, { y: at.y, hold: true, fall: true }); }); }
+  reward() { const g = this.g, w = g.wave; g.after(.5, () => { if (g.state !== 'clear' || g.wave !== w) return; const at = this.spots(1)[0]; if (!at) return this.give({ kind: 'silver', x: g.player.pos.x, y: g.player.pos.y, z: g.player.pos.z }); this.add(Math.random() < .2 ? 'gold' : 'silver', at.x, at.z, { y: at.y, hold: true, fall: true }); }); }
   open(c, how) {
     if (c.st === 'open' || c.st === 'gone' || c.age < .5) return; const g = this.g, bad = c.kind === 'cursed'; c.st = 'open'; c.t = 0; c.how = how; c.done = false; c.th.off = true; this.R.tally.chests++; g.sfx('foe_creak', c, .8, bad ? .7 : 1.2); if (bad) { g.sfx('foe_growl', c, .9); const l = Math.hypot(g.player.pos.x - c.x, g.player.pos.z - c.z); c.bite = g.state !== 'fight' && g.state !== 'intro' ? true : l < 3.2 && Math.random() < .5; }
   }
   chips(c, v) { const n = clamp(6 + v / 25 | 0, 8, this.g.lowEnd ? 18 : 26); this.R.tally.paid += v; this.g.dumpChips(a.set(c.x, c.y + .9, c.z), n, 0, v / PAY); }
-  item(c, tiers) { const g = this.g, id = rollItems(g.save, g.hero.def.id, g.kit.set, 1, tiers)[0]; if (!id || g.noPrizes) return false; g.items.prizes.send(id, c.x, c.y + 1, c.z); return true; }
+  /** a present is inside: it opens on its own screen between two rounds. Rare, so at most one waits and two come in a run */
+  item(c, n, tiers) { const g = this.g, R = this.R; if (g.noPrizes || R.box || R.tally.boxes > 1) return false; R.tally.boxes++; R.box = { n, tiers }; g.after(.5, () => g.ui.toast(n > 1 ? 'Two items inside. Pick one after the round' : 'An item was inside. It is yours after the round', 'gold')); return true; }
   give(c, quick) {
-    const g = this.g, v = worth(g.wave), k = c.kind; c.yaw ??= 0; if (k === 'wood') this.chips(c, v * .4); if (k === 'silver') { this.chips(c, v * .55); if (Math.random() < .25) this.item(c, [6, 4, 0]); } if (k === 'gold') { this.chips(c, v * .5); if (!this.item(c, [0, 6, 4])) this.chips(c, v); } if (k === 'cursed') { this.chips(c, v * .7); if (Math.random() < .65) this.item(c, [0, 5, 5]); else this.chips(c, v * .6); }
+    const g = this.g, v = worth(g.wave), k = c.kind; c.yaw ??= 0; if (k === 'wood') this.chips(c, v * .4); if (k === 'silver') this.chips(c, v * .65); if (k === 'gold') { this.chips(c, v * .5); if (Math.random() > .5 || !this.item(c, 2, [0, 6, 4])) this.chips(c, v); } if (k === 'cursed') { this.chips(c, v * .7); if (Math.random() > .35 || !this.item(c, 1, [0, 5, 5])) this.chips(c, v * .6); }
     if (!quick && !this.R.dry && k !== 'cursed' && (k !== 'wood' || Math.random() < .4) && g.player.hp < g.stat.maxHp * .95) g.drop('heart', c.x - Math.sin(c.yaw) * .5 + Math.cos(c.yaw) * 1.3, c.z - Math.cos(c.yaw) * .5 - Math.sin(c.yaw) * 1.3); // beside it, not in your face
   }
   burst(c) {

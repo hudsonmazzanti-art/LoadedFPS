@@ -1,6 +1,7 @@
 // Harness: fake game data around the real ui.
 import '../src/fonts.css';
 import '../src/ui.css';
+import '../src/ui/pick.css';
 import { createUI } from '../src/ui.js';
 import { makeCard } from '../src/cards.js';
 import * as C from '../src/config.js';
