@@ -66,8 +66,8 @@ export const models = {
     build(K, on) {
       K.part('cup', 0, .01, .02); const O = g => xf(g, 0, .02, 0, PI / 2 - .32); // mouth tips forward and up
       K.add('cup', O(lathe([[0, .070], [.055, .070], [.062, .060], [.066, 0], [.082, -.075], [.088, -.080], [.088, -.092], [.080, -.096], [.070, -.085], [.056, 0], [0, .02]], 24)), 'grip'); for (const [z, r] of [[.050, .0645], [-.066, .0815]]) K.add('cup', O(xf(torus(r, .0050, 6, 26), 0, 0, z)), 'engrave');
-      { const S = new THREE.Shape(); S.moveTo(0, .026); S.lineTo(.019, 0); S.lineTo(0, -.026); S.lineTo(-.019, 0); S.closePath(); K.add('cup', xf(plate(S, .004, .0015), 0, -.030, .070, -.30, 0, 0, .8, .62, 1), 'skin'); }
-      K.part('eye', 0, .034, .078, 'cup'); eyes(K, 'eye', g => xf(g, 0, .034, .078, -.32), .0135, .0195, 0, 0); for (const q of [-1, 1]) K.add('cup', hose([[q * .036, .056, .076], [q * .020, .064, .080], [q * .006, .058, .080]], [.0030, .0055, .0030], 6, 3), 'dark'); // it has opinions
+      { const S = new THREE.Shape(); S.moveTo(0, .026); S.lineTo(.019, 0); S.lineTo(0, -.026); S.lineTo(-.019, 0); S.closePath(); K.add('cup', xf(plate(S, .004, .0015), 0, .010, .0745, -.30, 0, 0, .7, .50, 1), 'skin'); }
+      K.part('eye', 0, .048, .083, 'cup'); eyes(K, 'eye', g => xf(g, 0, .048, .083, -.32), .0135, .0195, 0, 0); for (const q of [-1, 1]) K.add('cup', hose([[q * .036, .070, .082], [q * .020, .078, .086], [q * .006, .072, .086]], [.0030, .0055, .0030], 6, 3), 'dark'); // it has opinions
       if (on) { palm(K, 'cup', 1, .098, -.040, .030, .95); palm(K, 'cup', -1, -.098, -.040, .030, .95); }
       K.part('d1', 0, .10, -.03); const D = [[.030, .108, -.040, 'red', .4], [-.032, .112, -.030, 'red', -.5], [.004, .134, -.058, 'ivory', .2], [.036, .118, .004, 'ivory', 1.1], [-.022, .120, .012, 'ivory', -.9]]; for (const [x, y, z, f, r] of D) addDie(K, 'd1', [x, y, z], .0255, F, f, f === 'red' ? 'ivory' : 'red', [r, r * 1.3, .3], { pr: .21, pem: .4 });
       tapBox(K, .265, .185);
