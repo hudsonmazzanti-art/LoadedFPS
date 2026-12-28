@@ -49,7 +49,7 @@ function slam(e, g, R, dmg, col = PAL.orange) {
 }
 
 // ---- fair warning. Every boss attack says what to do, paints where it lands, then locks its aim for a beat before it goes
-const LOCK = .45, GREEN = '#2fbf7a';
+const SWEEP = .75, LOCK = .45, GREEN = '#2fbf7a';
 const CUE = { slam: 'Jump or run', cards: 'Sidestep', spin: 'Weave through', bell: 'Jump the rings', bar: 'Keep moving', cherry: 'Keep moving', gem: 'Jump the beam', seven: 'Jump and keep moving', fan: 'Sidestep', wall: 'Find the green gap', rain: 'Keep moving', glide: 'Dash aside', leap: 'Get clear, then jump', coins: 'Sidestep', charge: 'Dash aside', burst: 'Keep moving', dice: 'Keep moving', spiral: 'Weave through', cane: 'Jump the rings', cross: 'Weave through', snake: 'Stay on green' };
 const cue = (e, g, k, T) => { e.cue = CUE[k] || ''; e.cueT = g.time + T + .35; e.lockY = null; };
 const fanLanes = (e, g, n, arc, T, keep = false, len = 17) => { for (let i = 0; i < n; i++) g.lane({ e, off: (i / (n - 1) - .5) * arc, len, w0: .5, w1: .5, T, keep }); };
@@ -127,10 +127,10 @@ const B = {
   },
   pitboss(e, g, dt, d) {
     const rage = e.hp < e.maxHp * .5;
-    if (e.summon === 0 && e.hp < e.maxHp * .66 || e.summon === 1 && e.hp < e.maxHp * .33) { e.summon++; g.summon(['stacker', 'stacker', 'dealer'].concat(rage ? ['dicer', 'dicer'] : [])); g.sfx('boss_roar', e.pos); }
+    if (e.summon === 0 && e.hp < e.maxHp * .66 || e.summon === 1 && e.hp < e.maxHp * .33) { e.summon++; g.summon(['stacker', 'dealer']); g.sfx('boss_roar', e.pos); }
     if (e.mode === 'move') { chase(e, g, e.speed * (rage ? 1.35 : 1), dt); e.s.data.attack = null;
       if (e.cd < 0) { const o = d < 6 ? ['slam', 'slam', 'spin'] : ['cards', 'cards', 'spin', 'slam']; e.next = o[Math.random() * o.length | 0]; e.s.data.attack = e.next; setMode(e, 'windup', (e.next === 'slam' ? 1.35 : 1.2) * (rage ? .88 : 1)); cue(e, g, e.next, e.stT); if (e.next === 'slam') g.fx.telegraph(e.pos.x, e.pos.z, 6, e.stT); else if (e.next === 'cards') fanLanes(e, g, 5, 1.15, e.stT); else spokes(e, g, rage ? 12 : 10, 0, e.stT); g.sfx('warning', e.pos); } }
-    else if (e.mode === 'windup') { windup(e, g, dt, 7); if (e.st >= e.stT) { setMode(e, 'attack', e.next === 'slam' ? .7 : e.next === 'cards' ? 1.9 : 2.3); e.n = 0; if (e.next === 'slam') { slam(e, g, 6, e.dmg); if (rage) radial(e, g, 'chip', 10, Math.random(), 10, e.dmg * .5, .8); } } }
+    else if (e.mode === 'windup') { windup(e, g, dt, 7); if (e.st >= e.stT) { setMode(e, 'attack', e.next === 'slam' ? .7 : e.next === 'cards' ? 1.9 : 2.3); e.n = 0; if (e.next === 'slam') { slam(e, g, 6, e.dmg); } } }
     else {
       walk(e, g, 0, dt, 0, 0);
       if (e.next === 'cards') volleys(e, g, 'card', 5, 1.15, 13, e.dmg * .5, .62, 3);
@@ -140,20 +140,23 @@ const B = {
   },
   onearm(e, g, dt, d) {
     const rage = e.hp < e.maxHp * .5;
-    if (e.summon === 0 && e.hp < e.maxHp * .6 || e.summon === 1 && e.hp < e.maxHp * .3) { e.summon++; g.summon(['bandit', 'dicer', 'dicer', 'eye']); g.sfx('boss_roar', e.pos); }
+    if (e.summon === 0 && e.hp < e.maxHp * .6 || e.summon === 1 && e.hp < e.maxHp * .3) { e.summon++; g.summon(['bandit', 'dicer', 'dicer']); g.sfx('boss_roar', e.pos); }
     if (e.mode === 'move') { chase(e, g, e.speed * (rage ? 1.4 : 1), dt); e.s.data.spin = false; if (e.cd < 0) { setMode(e, 'windup', rage ? 1.5 : 1.75); e.lockY = null; e.next = ['bell', 'bar', 'gem', 'cherry'][Math.random() * 4 | 0]; if (rage && Math.random() < .2) e.next = 'seven'; e.s.data.spin = true; e.model.setReels?.(null); g.sfx('dice_roll', e.pos); } }
     else if (e.mode === 'windup') {
       windup(e, g, dt, 6);
-      if (e.s.data.spin && e.st > e.stT - 1.1) { e.s.data.spin = false; e.model.setReels?.([e.next, e.next, e.next]); g.sfx('reel_stop', e.pos); { const T = e.stT - e.st; cue(e, g, e.next, T); g.sfx('warning', e.pos); if (e.next === 'gem') g.lane({ e, len: 18, w0: 1, w1: 17, T, color: '#37c5e8' }); if (e.next === 'cherry') g.lane({ e, len: 16, w0: 1, w1: 5, T }); if (e.next === 'bell' || e.next === 'seven') g.fx.telegraph(e.pos.x, e.pos.z, 4.5, T); } }
-      if (e.st >= e.stT) { setMode(e, 'attack', { bell: 2.4, bar: 1.9, gem: 2.2, cherry: 1.8, seven: 2.6 }[e.next]); e.n = 0; }
+      if (e.s.data.spin && e.st > e.stT - 1.1) { e.s.data.spin = false; e.model.setReels?.([e.next, e.next, e.next]); g.sfx('reel_stop', e.pos); { const T = e.stT - e.st; cue(e, g, e.next, T); g.sfx('warning', e.pos); if (e.next === 'gem') g.lane({ e, len: 18, w0: 1, w1: 17, T, color: '#37c5e8' }); if (e.next === 'gem') e.edge = g.lane({ e, off: -SWEEP * e.strafe, len: 18, w0: .8, w1: .8, T }); if (e.next === 'cherry') g.lane({ e, len: 16, w0: 1, w1: 5, T }); if (e.next === 'bell' || e.next === 'seven') g.fx.telegraph(e.pos.x, e.pos.z, 4.5, T); } }
+      if (e.st >= e.stT) { setMode(e, 'attack', { bell: 2.4, bar: 1.9, gem: 1.7, cherry: 1.8, seven: 2.6 }[e.next]); e.n = 0; }
     } else {
       walk(e, g, 0, dt, 0, 0); const k = e.next, all = k === 'seven';
-      if (k === 'bell' || all) if (e.n < 3 && e.st > e.n * .85) { e.n++; e.rings.push({ r: 1.6, hit: false, x: e.pos.x, z: e.pos.z }); g.sfx('enemy_slam', e.pos); g.shakeAt(e.pos, .8); }
-      if (k === 'bar' || all) { if (!e.nx || e.nx < e.st) { e.nx = e.st + (all ? .42 : .3); const p = g.player.pos, q = Math.random() * 6.28, r = Math.random() * 3.2; g.mortar(p.x + g.player.vel.x * .5 + Math.cos(q) * r, p.z + g.player.vel.z * .5 + Math.sin(q) * r, 2.5, 1.3, e.dmg * .85, e); } }
-      if (k === 'cherry') { face(e, g.player.pos.x, g.player.pos.z, dt, 1.6); if (e.st > e.n * .11) { e.n++; e.model.muzzle.getWorldPosition(b); chest(g, c).sub(b).normalize(); const y = Math.atan2(c.x, c.z) + Math.sin(e.n * .8) * .17, h = Math.hypot(c.x, c.z); a.set(Math.sin(y) * h, c.y, Math.cos(y) * h).multiplyScalar(13); g.enemyShot('coin', b, a, e.dmg * .35); if (e.n % 2) g.sfx('enemy_card', e.pos, .5, 1.4); } }
-      if (k === 'gem') { // sweeping beam: cover or a jump beats it
-        const w = (e.st / e.stT - .5) * 1.5 * e.strafe; if (!e.n) { e.n = 1; e.aim.set(e.yaw, 0, 0); g.sfx('enemy_laser', e.pos, 1, .7); } const y = e.aim.x + w; e.model.muzzle.getWorldPosition(b); const l = Math.max(4, d); c.set(b.x + Math.sin(y) * l, .75, b.z + Math.cos(y) * l); a.copy(c).sub(b).normalize(); const hit = g.space.ray(b.x, b.y, b.z, a.x, a.y, a.z, 45), wall = hit.t; e.beamT = (e.beamT || 0) - dt; if (e.beamT <= 0) { e.beamT = .04; g.fx.beam(b, c.set(hit.x, hit.y, hit.z), '#37c5e8', .1, 2.4); }
-        chest(g, c).sub(b); const t = c.dot(a); if (t > 0 && t < wall + .6) { c.addScaledVector(a, -t); if (Math.hypot(c.x, c.z) < .6 && Math.abs(c.y) < 1.1) g.hurtPlayer(e.dmg, e.pos, .8); } }
+      if (k === 'bell' || all) if (e.n < (rage ? 3 : 2) && e.st > e.n * .95) { e.n++; e.rings.push({ r: .2, hit: false, x: e.pos.x, z: e.pos.z }); g.sfx('enemy_slam', e.pos); g.shakeAt(e.pos, .8); }
+      if (k === 'bar' || all) { if (!e.nx || e.nx < e.st) { e.nx = e.st + (all ? .6 : .4); const p = g.player.pos, q = Math.random() * 6.28, r = Math.random() * 3.2; g.mortar(p.x + g.player.vel.x * .5 + Math.cos(q) * r, p.z + g.player.vel.z * .5 + Math.sin(q) * r, 2.2, 1.3, e.dmg * .85, e); } }
+      if (k === 'cherry') { // starts down the painted lane, then swings after you slower than you can run
+        if (!e.n) e.aim.x = e.lockY ?? e.yaw; const m = Math.min(.6, 4.4 / d) * dt; e.aim.x += Math.max(-m, Math.min(m, angDiff(e.aim.x, Math.atan2(g.player.pos.x - e.pos.x, g.player.pos.z - e.pos.z)))); e.yaw = e.aim.x;
+        if (e.st > e.n * .11) { e.n++; e.model.muzzle.getWorldPosition(b); chest(g, c).sub(b).normalize(); const y = e.aim.x + Math.sin(e.n * .8) * .14, h = Math.hypot(c.x, c.z); a.set(Math.sin(y) * h, c.y, Math.cos(y) * h).multiplyScalar(13); g.enemyShot('coin', b, a, e.dmg * .35); if (e.n % 2) g.sfx('enemy_card', e.pos, .5, 1.4); } }
+      if (k === 'gem') { // the beam starts on the red edge and sweeps the blue: one jump as it reaches you, or cover
+        if (!e.n) { e.n = 1; e.aim.x = e.lockY ?? e.yaw; e.edge = g.lane({ e, yaw: 0, len: 18, w0: .8, w1: .8, T: e.stT, keep: true }); g.sfx('enemy_laser', e.pos, 1, .7); }
+        const y = e.aim.x + (e.st / e.stT * 2 - 1) * SWEEP * e.strafe, l = Math.max(4, d); if (e.edge) e.edge.yaw = y; e.yaw = y; e.model.muzzle.getWorldPosition(b); b.x = e.pos.x + Math.sin(y) * e.r; b.z = e.pos.z + Math.cos(y) * e.r; c.set(e.pos.x + Math.sin(y) * l, .6, e.pos.z + Math.cos(y) * l); a.copy(c).sub(b).normalize(); const hit = g.space.ray(b.x, b.y, b.z, a.x, a.y, a.z, 45); e.beamT = (e.beamT || 0) - dt; if (e.beamT <= 0) { e.beamT = .04; g.fx.beam(b, c.set(hit.x, hit.y, hit.z), '#37c5e8', .1, 2.4); }
+        const p = g.player.pos, x = p.x - e.pos.x, z = p.z - e.pos.z, f = x * Math.sin(y) + z * Math.cos(y); if (f > 0 && f < e.r + hit.t + .6 && Math.abs(x * Math.cos(y) - z * Math.sin(y)) < .45 && p.y < .5) g.hurtPlayer(e.dmg, e.pos, .8); }
       if (e.st >= e.stT) { e.nx = 0; e.strafe *= -1; setMode(e, 'move', 1); e.cd = rnd(1.4, 2.2) * (rage ? .75 : 1); }
     }
     if (d < 2.6 && e.dy < 3 && (e.tp -= dt) < 0) { e.tp = 1; g.hurtPlayer(e.dmg * .7, e.pos, 1); }
@@ -211,7 +214,9 @@ export function think(e, g, dt) {
   const p = g.player.pos; e.st += dt; e.cd -= dt;
   e.seenT -= dt; if (e.seenT < 0) { e.seenT = .18 + Math.random() * .08; e.seen = g.space.los(e.pos.x, e.pos.y + e.h * .75, e.pos.z, p.x, p.y + 1.4, p.z); }
   const d = Math.hypot(p.x - e.pos.x, p.z - e.pos.z) || .01; e.dy = Math.abs(p.y - e.pos.y); e.d = d;
+  const T0 = g.show?.game, hush = T0?.quiet;
   if (e.open > 0) { walk(e, g, 0, dt, 0, 0); e.cd = 1; if (e.mode !== 'move') setMode(e, 'move', 1); } // knocked silly
-  else { if (e.cfg.boss && g.show?.state === 'game') e.cd += dt * .5; B[e.type](e, g, dt, d); } // one hand on the cards: attacks come slower during a game
-  for (let i = e.rings.length - 1; i >= 0; i--) { const q = e.rings[i]; q.r += dt * 8.5; g.drawRing(q); const l = Math.hypot(p.x - q.x, p.z - q.z); if (!q.hit && Math.abs(l - q.r) < .55 && p.y < .55) { q.hit = true; g.hurtPlayer(e.dmg * .8, e.pos, .8); } if (q.r > 17) { g.dropRing(q); e.rings.splice(i, 1); } }
+  else if (hush && e.mode === 'move') { e.cd = Math.max(e.cd, .5); if (e.cfg.boss) { walk(e, g, 0, dt, 0, 0); face(e, p.x, p.z, dt, 3); } else B[e.type](e, g, dt, d); } // your turn: nobody starts anything
+  else { if (e.cfg.boss && g.show?.state === 'game' && T0?.quiet === undefined) e.cd += dt * .5; B[e.type](e, g, dt, d); } // one hand on the cards: attacks come slower during a game
+  for (let i = e.rings.length - 1; i >= 0; i--) { const q = e.rings[i]; q.r += dt * 8.5; g.drawRing(q); const l = Math.hypot(p.x - q.x, p.z - q.z); if (!q.hit && Math.abs(l - q.r) < .4 && p.y < .3) { q.hit = true; g.hurtPlayer(e.dmg * .7, e.pos, .8); } if (q.r > 17) { g.dropRing(q); e.rings.splice(i, 1); } }
 }

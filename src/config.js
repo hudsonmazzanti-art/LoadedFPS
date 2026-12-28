@@ -102,8 +102,8 @@ export const ENEMIES = {
   bouncer: { name: 'Bouncer',  hp: 320, speed: 2.2, dmg: 26, chips: 45, radius: .85, height: 2.7, head: { y: 2.40, r: .34 }, cost: 5, from: 6 },
   joker:   { name: 'Joker',    hp: 110, speed: 4.2, dmg: 15, chips: 32, radius: .45, height: 2.0, head: { y: 1.78, r: .30 }, cost: 4, from: 7 },
   bandit:  { name: 'Bandit',   hp: 130, speed: 6.4, dmg: 0,  chips: 90,  radius: .50, height: 1.5, head: { y: 1.20, r: .34 }, cost: 0, from: 99 },
-  pitboss: { name: 'The Pit Boss',         hp: 2600,  speed: 2.4, dmg: 22, chips: 350,  radius: 1.3, height: 4.2, head: { y: 3.70, r: .55 }, boss: true },
-  onearm:  { name: 'The One-Armed Bandit', hp: 5200,  speed: 1.7, dmg: 24, chips: 600,  radius: 1.6, height: 5.0, head: { y: 4.40, r: .60 }, boss: true },
+  pitboss: { name: 'The Pit Boss',         hp: 2600,  speed: 2.4, dmg: 12, chips: 350,  radius: 1.3, height: 4.2, head: { y: 3.70, r: .55 }, boss: true },
+  onearm:  { name: 'The One-Armed Bandit', hp: 5200,  speed: 1.7, dmg: 16, chips: 600,  radius: 1.6, height: 5.0, head: { y: 4.40, r: .60 }, boss: true },
   queen:   { name: 'Lady Twenty-One',      hp: 9000,  speed: 2.8, dmg: 24, chips: 900,  radius: 1.3, height: 5.0, head: { y: 4.05, r: .60 }, boss: true },
   piggy:   { name: 'The Piggy Banker',     hp: 14500, speed: 2.6, dmg: 26, chips: 1400, radius: 1.9, height: 4.6, head: { y: 3.10, r: .80 }, boss: true },
   house:   { name: 'The House',            hp: 24000, speed: 2.6, dmg: 23, chips: 5000, radius: 1.3, height: 6.0, head: { y: 4.70, r: .85 }, boss: true },
@@ -112,7 +112,7 @@ export const ENEMIES = {
 export const LAST_WAVE = 25;
 // game: what you must win to open the boss up. cap: the most health one win can cost it, so the games always matter.
 export const BOSSES = [
-  { type: 'pitboss', map: 'wheelroom', game: ['wheel'], cap: .34 },
+  { type: 'pitboss', map: 'wheelroom', game: ['wheel'], cap: .5 },
   { type: 'onearm',  map: 'slotroom',  game: ['slots'], cap: .34 },
   { type: 'queen',   map: 'cardroom',  game: ['cards'], cap: .27 },
   { type: 'piggy',   map: 'bankroom',  game: ['hilo'],  cap: .27 },

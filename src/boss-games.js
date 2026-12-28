@@ -1,6 +1,6 @@
 // The house games. Every boss is covered by house money until you beat it at its own game; each win knocks it silly for a few seconds.
 import * as THREE from 'three';
-import { PAL, SYMBOLS, SYMBOL_IDS } from './config.js';
+import { PAL } from './config.js';
 import { bossReel } from './enemies/bosses.js';
 
 const V = () => new THREE.Vector3(), a = V(), b = V(), TAU = Math.PI * 2, rnd = (l, h) => l + Math.random() * (h - l), pick = x => x[Math.random() * x.length | 0], clamp = (x, l, h) => Math.max(l, Math.min(h, x));
@@ -31,7 +31,20 @@ class Table {
   drop(p) { p.dead = true; for (const l of [this.props, this.g.props]) { const i = l.indexOf(p); if (i >= 0) l.splice(i, 1); } if (p.m) this.group.remove(p.m); }
   base(dt) { this.t += dt; for (const p of this.props) { p.cool -= dt; if (p.cool < -.6) p.meter = Math.max(0, p.meter - dt * 1.5); } }
   // a green column of light that says 'here'
-  beacon(x, z, r = 1.3) { const m = this.put(new THREE.Mesh(geo('beacon', () => new THREE.CylinderGeometry(1, 1, 1, 28, 1, true).translate(0, .5, 0)), new THREE.MeshBasicMaterial({ map: paint('beacon', 8, 128, (c, w, h) => { const q = c.createLinearGradient(0, 0, 0, h); q.addColorStop(0, 'rgba(60,235,150,0)'); q.addColorStop(1, 'rgba(60,235,150,.85)'); c.fillStyle = q; c.fillRect(0, 0, w, h); }), transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false })), x, .05, z); m.scale.set(r, 6.5, r); m.renderOrder = 5; m.visible = false; return m; }
+  beacon(x, z, r = 1.3) { const m = this.put(new THREE.Mesh(geo('beacon', () => new THREE.CylinderGeometry(1, 1, 1, 28, 1, true).translate(0, .5, 0)), new THREE.MeshBasicMaterial({ map: paint('beacon', 8, 128, (c, w, h) => { const q = c.createLinearGradient(0, 0, 0, h); q.addColorStop(0, 'rgba(60,235,150,0)'); q.addColorStop(1, 'rgba(60,235,150,.85)'); c.fillStyle = q; c.fillRect(0, 0, w, h); }), transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide, fog: false })), x, .05, z); m.scale.set(r, 8, r); m.renderOrder = 5; m.visible = false; return m; }
+  // turn-taking. The house gets one attack (rest), then everything stops and it is your go (quiet) until you win or lose this third
+  rest() { this.quiet = false; this.struck = false; this.wait = 0; const e = this.g.boss; if (e) e.cd = Math.min(e.cd, .7); }
+  ready(dt) {
+    if (this.quiet) return false; const g = this.g, e = g.boss; this.wait = (this.wait || 0) + dt; if (e && e.mode !== 'move') { this.struck = true; this.air = 0; return false; } if (!this.struck && this.wait < 7) return false;
+    if (e) e.cd = Math.max(e.cd, .5); this.air = (this.air || 0) + dt; if (this.air < .6) return false; // let the last shots fly past
+    if (e) { e.rings.forEach(q => g.dropRing(q)); e.rings.length = 0; } for (const s of g.shots) if (!s.mine) s.life = Math.min(s.life, s.mortar ? s.life : 0); this.air = 0; return this.quiet = true;
+  }
+  // one step of the game won: it is yours for good, and it heals
+  third() {
+    const g = this.g, p = g.player, was = p.hp; this.won = (this.won || 0) + 1; g.heal(g.stat.maxHp * .12); g.sfx('pair', null, 1, .9 + this.won * .12); g.sfx('drink', null, .4); g.fx.sparkle(g.front(a, 1.6), '#37e08c'); if (p.hp - was >= 1) g.fx.text3d(g.front(a, 3), '+' + Math.round(p.hp - was), '#37e08c'); g.world.pulse(.8);
+    if (p.hp < g.stat.maxHp * .5 && g.time - (g.heartT ?? -99) > 12) { g.heartT = g.time; const q = Math.atan2(-p.pos.x, -p.pos.z) + .5; g.drop('heart', p.pos.x + Math.sin(q) * 2.6, p.pos.z + Math.cos(q) * 2.6); }
+    return this.won;
+  }
   clear() { for (const p of [...this.props]) this.drop(p); this.g.scene.remove(this.group); }
 }
 
@@ -39,49 +52,63 @@ class Table {
 class Wheel extends Table {
   constructor(g, level) {
     super(g, level); this.disc = this.put(new THREE.Mesh(geo('wheel', () => discGeo(15.4)), basic('wheel', { map: wheelTex(), transparent: true, polygonOffset: true, polygonOffsetFactor: -2, depthWrite: false })), 0, .035, 0); this.disc.renderOrder = 1;
-    this.hot = this.put(new THREE.Mesh(geo('wedge', () => { const q = new THREE.CircleGeometry(15, 10, -W / 2, W); q.rotateX(-Math.PI / 2); q.rotateY(Math.PI / 2 * -1 + Math.PI); return q; }), new THREE.MeshBasicMaterial({ fog: false, color: '#37e08c', transparent: true, opacity: .5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 })), 0, .06, 0); this.hot.visible = false; this.hot.renderOrder = 2;
+    this.hot = this.put(new THREE.Mesh(geo('wedge', () => { const q = new THREE.CircleGeometry(15, 10, -W / 2, W); q.rotateX(-Math.PI / 2); q.rotateY(-Math.PI / 2); return q; }), new THREE.MeshBasicMaterial({ fog: false, color: '#2ff08f', transparent: true, opacity: .8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 })), 0, .06, 0); this.hot.visible = false; this.hot.renderOrder = 2;
     this.ball = this.put(new THREE.Mesh(sphere, basic('ball', { color: IVORY })), 0, .8, 0); this.ball.scale.setScalar(.75);
-    this.T = 7.4 - Math.min(2, level) * .5; this.grace = [2.1, 1.75, 1.45, 1.3][Math.min(3, level)]; this.k = Math.random() * N | 0; this.dir = Math.random() < .5 ? 1 : -1; this.turn = this.dir * TAU * 3.1; this.show = [.3, 1, 1.8, 2.4][Math.min(3, level)]; this.pin = this.beacon(Math.sin(this.k * W) * 6.5, Math.cos(this.k * W) * 6.5, 1.5); this.text = 'Watch the ball';
+    this.pin = this.beacon(0, 0, 1.5); this.ball.visible = false; this.quiet = false; this.struck = true; this.won = 0; this.miss = 0; this.text = 'Get ready';
+  }
+  // a short spin. The pocket is a few steps away and glows from the start
+  spin() {
+    const L = Math.min(3, this.level), p = this.g.player.pos, far = 2 + (Math.random() * (L ? 4 : 3) | 0); this.t = 0; this.T = [5, 4.6, 4.3, 4][L] + Math.min(2, this.miss) * .6; this.k = ((this.pocket(p) + (Math.random() < .5 ? far : -far)) % N + N) % N; this.dir = Math.random() < .5 ? 1 : -1; this.turn = this.dir * TAU * 2.2; this.ball.visible = this.hot.visible = this.pin.visible = true; this.hot.rotation.y = this.k * W; this.pin.position.set(Math.sin(this.k * W) * 6.5, .05, Math.cos(this.k * W) * 6.5); this.g.sfx('wheel_win', null, .5, 1.1);
   }
   pocket(p) { return ((Math.round(Math.atan2(p.x, p.z) / W) % N) + N) % N; }
   update(dt) {
-    this.base(dt); const g = this.g, q = Math.min(1, this.t / this.T), an = this.k * W - this.turn * Math.pow(1 - q, 2.6), R = 12.4 - q * q * 4.2; this.ball.position.set(Math.sin(an) * R, .8 + Math.abs(Math.sin(this.t * 9)) * (1 - q) * .7, Math.cos(an) * R); this.ball.rotation.x += dt * 8;
+    this.base(dt); if (!this.quiet) { if (this.ready(dt)) this.spin(); else { this.text = `Dodge! ${this.won} of 3`; return; } }
+    const g = this.g, q = Math.min(1, this.t / this.T), an = this.k * W - this.turn * Math.pow(1 - q, 2.6), R = 12.4 - q * q * 4.2; this.ball.position.set(Math.sin(an) * R, .8 + Math.abs(Math.sin(this.t * 9)) * (1 - q) * .7, Math.cos(an) * R); this.ball.rotation.x += dt * 8;
     const pk = this.pocket(this.ball.position); if (pk !== this.last) { this.last = pk; g.sfx('wheel_tick', this.ball.position, .6); }
-    const left = this.T - this.t; if (this.t > this.show) { const near = left < this.grace, on = this.pocket(g.player.pos) === this.k; this.hot.visible = this.pin.visible = true; this.hot.rotation.y = this.k * W; this.hot.material.opacity = .42 + .22 * Math.sin(this.t * (near ? 16 : 5)); this.pin.material.opacity = .75 + .25 * Math.sin(this.t * 6); this.text = on ? `Stay here ${Math.max(0, Math.ceil(left))}` : `Get to the glow ${Math.max(0, Math.ceil(left))}`; }
-    if (this.t < this.T) return; const p = g.player.pos, mine = this.pocket(p), d = Math.abs(angd(Math.atan2(p.x, p.z), this.k * W)), r = Math.hypot(p.x, p.z), win = r < 17 && r > .8 && d < W * .62;
-    g.sfx('reel_stop', null, 1, .7); for (let i = 0; i < N; i++) if (i !== this.k && (i + this.k) % 2) { const R2 = i % 4 < 2 ? 6 : 10.5; g.fx.explosion(a.set(Math.sin(i * W) * R2, .4, Math.cos(i * W) * R2), 2.6, i % 2 ? PAL.wine : PAL.red); } g.sfx('explode', null, .5);
-    if (!win && colour(mine) !== colour(this.k)) g.hurtPlayer(g.boss ? g.boss.dmg * .8 : 16, a.set(0, 1, 0), .8);
-    return win ? 'win' : 'lose';
+    const left = this.T - this.t, near = left < 1.5, p = g.player.pos, d = Math.abs(angd(Math.atan2(p.x, p.z), this.k * W)), r = Math.hypot(p.x, p.z), on = r < 17 && r > .8 && d < W * .62;
+    this.hot.material.opacity = .8 + .15 * Math.sin(this.t * (near ? 16 : 5)); this.pin.material.opacity = .75 + .25 * Math.sin(this.t * 6); this.text = on ? `Stay here. ${this.won + 1} of 3` : `Get to the glow. ${this.won + 1} of 3`;
+    if (left > 0) return; g.sfx('reel_stop', null, 1, .7); this.hot.visible = this.pin.visible = this.ball.visible = false;
+    if (on) { this.miss = 0; g.fx.ring(a.copy(p).setY(p.y + .1), 3, '#37e08c', .5); if (this.third() >= 3) return 'win'; g.fx.text3d(g.front(a, 4), `${this.won} of 3`, PAL.mustard); }
+    else { this.miss++; g.sfx('deny'); g.fx.text3d(g.front(a, 4), 'Missed', PAL.red); if (p.y < 3) g.hurtPlayer(5, a.copy(this.ball.position), .3); }
+    this.rest();
   }
-  want() { const q = this.t > this.T * .45, R = q ? 5 : 3.6; return { go: { x: Math.sin(this.k * W) * R, z: Math.cos(this.k * W) * R } }; }
+  want() { return this.quiet ? { go: { x: Math.sin(this.k * W) * 5, z: Math.cos(this.k * W) * 5 } } : null; }
 }
 
 // ------------------------------------------------------------------ slots: step on the plates to stop his reels on three alike
-const DX = 5.4, DZ = -14.6;
+const DX = 5.4, DZ = -14.6, EARLY = .15, LATE = .35;
 class Slots extends Table {
   constructor(g, level) {
-    super(g, level); this.beat = [1.15, 1, .88, .78][Math.min(3, level)]; this.limit = 38; const { geo: rg, map } = bossReel(); this.syms = [0, 1, 2].map(i => (i * 2 + level) % 6); this.sym = null; this.need = null;
+    super(g, level); this.beat = [1.25, 1.1, .95, .85][Math.min(3, level)]; this.limit = 9; this.quiet = false; this.struck = true; this.won = 0; const { geo: rg, map } = bossReel(); this.syms = [0, 1, 2].map(i => (i * 2 + level) % 6); this.sym = null; this.need = null;
     const housing = geo('drumbox', () => new THREE.BoxGeometry(4.5, 5, 1.2));
     this.reels = [-1, 0, 1].map((k, i) => { const m = this.put(new THREE.Mesh(rg, basic('drum', { map })), k * DX, 3.5, DZ); m.scale.set(6, 3.4, 3.4); this.put(new THREE.Mesh(housing, lam('#a82a1c')), k * DX, 3.5, DZ - .9); for (const s of [-1, 1]) this.put(new THREE.Mesh(geo('bar', () => new THREE.BoxGeometry(4.3, .22, .3)), basic('gold', { color: PAL.mustard })), k * DX, 3.5 + s * .95, DZ + 1.95);
       const pl = this.put(new THREE.Mesh(geo('plate', () => new THREE.CylinderGeometry(1.55, 1.7, .16, 32)), new THREE.MeshBasicMaterial({ color: PAL.mustard, fog: false })), k * DX, .08, -8.6); return { m, pl, x: k * DX, i, pos: Math.random() * 6 | 0, view: 0, on: true, armed: true, wait: 0, tick: i * .2, up: this.beacon(k * DX, -8.6, 1.5) }; });
+    for (const r of this.reels) r.up.scale.y = 2.4; // low enough to read the reels over it
     this.text = 'Step on a plate to stop its reel';
   }
+  // your go: the free reels are nudged so the symbol you need is about to come round
+  deal() { this.t = 0; let n = 1; for (const r of this.reels) if (r.on) { r.tick = 0; r.armed = false; r.lit = 0; if (this.need !== null) { r.pos = (this.need - 1 - n % 3 + 6) % 6; n++; } } this.g.sfx('wheel_win', null, .5, 1.1); }
+  hush() { for (const r of this.reels) { r.up.visible = false; r.lit = 0; r.pl.material.color.set(r.on ? '#7a5a34' : IVORY); } }
+  // green means go: it lights with the right symbol, and a step a moment early or late still counts
   update(dt) {
-    this.base(dt); const g = this.g, p = g.player.pos; let stopped = 0, back;
+    this.base(dt); if (!this.quiet) { if (this.ready(dt)) this.deal(); else { this.hush(); this.text = `Dodge! ${this.won} of 3`; } }
+    const g = this.g, p = g.player.pos, mine = this.quiet; let hit = 0;
     for (const r of this.reels) {
       const over = Math.hypot(p.x - r.x, p.z + 8.6) < 1.65 && p.y < .9;
       if (r.wait > 0) { r.wait -= dt; if (r.wait <= 0) { r.on = true; r.bad = false; } } else if (r.on) { r.tick += dt; if (r.tick >= this.beat) { r.tick -= this.beat; r.pos = (r.pos + 1) % 6; if (Math.hypot(p.x - r.x, p.z + 8.6) < 7) g.sfx('wheel_tick', null, .35, .8 + r.i * .15); } }
-      if (!over && !r.on === false) r.armed = true;
-      if (over && r.on && r.armed) { r.armed = false; r.on = false; const s = r.pos; g.sfx('reel_stop', null, 1, .7 + r.i * .15); g.addShake(.4);
-        if (this.need === null) { this.need = s; } else if (s !== this.need) { r.wait = 1.1; r.bad = true; g.sfx('deny'); g.fx.text3d(a.set(r.x, 2.4, -8.6), 'Miss', PAL.red); back = r; } }
-      const want = r.pos, d = ((want - r.view) % 6 + 6) % 6; r.view = (r.view + Math.min(d, dt * 9)) % 6; r.m.rotation.x = r.view * TAU / 6;
-      const good = r.on && (this.need === null || r.pos === this.need); r.up.visible = good; r.up.material.opacity = this.need === null ? .45 : 1; r.pl.material.color.set(r.bad ? PAL.red : !r.on ? '#2fbf7a' : good && this.need !== null ? '#37e08c' : PAL.mustard); r.pl.position.y = over ? .03 : .08; if (!r.on && !r.bad) stopped++;
+      if (!over && r.on) r.armed = true;
+      r.stood = over ? (r.stood || 0) + dt : 0; const fits = this.need === null || r.pos === this.need || (r.tick < LATE && (r.pos + 5) % 6 === this.need) || (r.tick > this.beat - EARLY && (r.pos + 1) % 6 === this.need); // running across a plate is no miss, standing on it is
+      if (mine && !hit && over && r.on && r.armed && (fits || r.stood > .3)) { r.armed = false; r.on = false; g.sfx('reel_stop', null, 1, .7 + r.i * .15); g.addShake(.4);
+        if (this.need !== null) { if (r.tick < LATE && (r.pos + 5) % 6 === this.need) r.pos = this.need; else if (r.tick > this.beat - EARLY && (r.pos + 1) % 6 === this.need) r.pos = this.need; }
+        if (this.need === null) this.need = r.pos; else if (r.pos !== this.need) { r.wait = 1.1; r.bad = true; g.sfx('deny'); g.fx.text3d(a.set(r.x, 2.4, -8.6), 'Miss', PAL.red); hit = -1; } if (!hit) hit = 1; }
+      const d = ((r.pos - r.view) % 6 + 6) % 6; r.view = d > 4 ? r.pos : (r.view + Math.min(d, dt * 9)) % 6; r.m.rotation.x = r.view * TAU / 6;
+      if (!mine) continue; const good = r.on && r.armed && (this.need === null || r.pos === this.need); r.lit = good ? (r.lit || 0) + dt : 0; r.up.visible = good; r.up.material.opacity = this.need === null ? .45 : 1; r.pl.material.color.set(r.bad ? PAL.red : !r.on ? IVORY : good && this.need !== null ? '#37e08c' : PAL.mustard); r.pl.position.y = over ? .03 : .08;
     }
-    const nm = this.need === null ? null : SYMBOLS[SYMBOL_IDS[this.need]].name; this.text = nm ? `Step on green. ${stopped} of 3` : 'Step on a plate';
-    if (back) { for (let i = 0; i < 9; i++) { const q = Math.atan2(p.x - back.x, p.z - DZ) + (i - 4) * .13; b.set(Math.sin(q) * 11, 0, Math.cos(q) * 11); g.enemyShot('coin', a.set(back.x, 1.1, DZ + 2.6), b, (g.boss?.dmg || 20) * .4); } }
-    if (stopped === 3) return 'win'; if (this.t > this.limit) return 'lose';
+    if (!mine) return; this.text = `${this.need !== null ? 'Step on green' : 'Step on a plate'}. ${Math.min(3, this.won + 1)} of 3`;
+    if (hit > 0) { if (this.third() >= 3) return 'win'; g.fx.text3d(g.front(a, 4), `${this.won} of 3`, PAL.mustard); this.rest(); }
+    else if (hit < 0) { g.hurtPlayer(6, a.set(p.x, 1, DZ), .3); this.rest(); } else if (this.t > this.limit) this.rest();
   }
-  want() { const p = this.g.player.pos, r = this.reels.find(r => r.on && r.armed) || this.reels.find(r => r.on); if (!r) return { go: { x: 0, z: -4 } }; const eta = Math.max(0, Math.hypot(p.x - r.x, p.z + 8.6) - 1.6) / 6.3, at = this.need === null || (r.armed && Math.hypot(p.x - r.x, p.z + 8.6) < 3 ? (r.pos + Math.floor((r.tick + eta) / this.beat)) % 6 === this.need && eta < .5 : false); return { go: at ? { x: r.x, z: -8.6 } : { x: r.x, z: -6.2 } }; }
+  want() { if (!this.quiet) return null; const r = this.reels.find(r => r.lit > .3) || this.reels.find(r => r.on); return { go: r ? { x: r.x, z: r.lit > .3 ? -8.6 : -6.2 } : { x: 0, z: -4 } }; }
 }
 
 // ------------------------------------------------------------------ twenty-one: shoot the cards you want
@@ -143,7 +170,7 @@ const q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), e1 = new THREE.E
 
 const GAMES = { wheel: Wheel, slots: Slots, cards: Cards, hilo: HiLo, pads: Pads };
 export const GAME_NAME = { wheel: 'Roulette', slots: 'Slots', cards: 'Twenty-one', hilo: 'Higher or lower', pads: 'All in' };
-export const GAME_HOW = { wheel: 'Stand in the pocket where the ball stops', slots: 'Step on the plates to stop three alike', cards: 'Shoot cards. Do not go over 21', hilo: 'Climb for higher, stay low for lower', pads: 'Stand on the number he rolls' };
+export const GAME_HOW = { wheel: 'Dodge, then stand in the glow. Three times', slots: 'Dodge, then stop a reel. Three alike', cards: 'Shoot cards. Do not go over 21', hilo: 'Climb for higher, stay low for lower', pads: 'Stand on the number he rolls' };
 const shield = () => { const m = new THREE.Mesh(geo('shield', () => new THREE.TorusGeometry(1, .05, 8, 48).rotateX(Math.PI / 2)), basic('shield', { map: paint('shield', 256, 16, (x, w, h) => { for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? '#e2ad45' : '#c4301f'; x.fillRect(i * w / 8, 0, w / 8, h); } }) })); return m; };
 
 // ------------------------------------------------------------------ the show: patter -> game -> open season -> patter

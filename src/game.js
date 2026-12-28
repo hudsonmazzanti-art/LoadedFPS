@@ -75,7 +75,7 @@ export class Game {
     this.ui.announce(boss ? ENEMIES[def.type].name : 'Wave ' + w, boss ? MAPS[map].name : w === 1 ? 'Every reload is a spin' : MAPS[map].name, boss ? 'bad' : 'info');
     this.sfx(boss ? 'boss_intro' : 'wave_start'); this.audio.setMusic(w === LAST_WAVE ? 'final' : boss ? 'boss' : 'fight'); this.world.setMood(boss ? 'boss' : 'fight');
     // build the guest list
-    let budget = 6 + w * 3.3 + Math.max(0, w - 10) * 1.5; if (boss) budget = Math.min(budget * .25, 9); const cnt = {}; const types = Object.keys(ENEMIES).filter(k => ENEMIES[k].from <= w && ENEMIES[k].cost);
+    let budget = 6 + w * 3.3 + Math.max(0, w - 10) * 1.5; if (boss) budget = w === 5 ? 3 : w === 10 ? 6 : Math.min(budget * .25, 9); const cnt = {}; const types = Object.keys(ENEMIES).filter(k => ENEMIES[k].from <= w && ENEMIES[k].cost && !(w === 5 && k === 'dicer'));
     const cap = { dealer: 3 + w / 3, eye: 2 + w / 5, bouncer: 1 + w / 6, joker: 1 + w / 5, dicer: 3 + w / 2 }; let guard = 300;
     if (types.length > 1) { const nw = types.find(k => ENEMIES[k].from === w); if (nw) { this.queue.push(nw); if (w < 6) this.queue.push(nw); budget -= ENEMIES[nw].cost; } }
     while (budget > 0 && guard--) { const t = Math.random() < .4 ? 'stacker' : pick(types); if (ENEMIES[t].cost > budget + 1 || (cnt[t] || 0) >= (cap[t] || 99)) continue; cnt[t] = (cnt[t] || 0) + 1; this.queue.push(t); budget -= ENEMIES[t].cost; }
@@ -332,10 +332,10 @@ export class Game {
   drop(kind, x, z) { const obj = createPickup(kind), b = this.world.bounds; x = clamp(x, b.minX + 1, b.maxX - 1); z = clamp(z, b.minZ + 1, b.maxZ - 1); obj.position.set(x, .8, z); this.scene.add(obj); this.pickups.push({ kind, obj, x, z, y: this.space.groundAt(x, z, .2, 1.2), t: 0 }); }
   updPickups(dt) {
     const p = this.player; for (let i = this.pickups.length - 1; i >= 0; i--) { const k = this.pickups[i]; k.t += dt; k.obj.position.set(k.x, k.y + .75 + Math.sin(k.t * 2.6) * .12, k.z); k.obj.rotation.y += dt * 1.8; k.obj.visible = k.t < 17 || (k.t * 6 | 0) % 2 === 0; const d = Math.hypot(p.pos.x - k.x, p.pos.z - k.z);
-      const need = k.kind !== 'drink' || p.hp < this.stat.maxHp; if (d < 1.5 && p.pos.y - k.y < 2 && need) { k.kind === 'drink' ? this.drink() : this.powerDie(k); this.scene.remove(k.obj); this.pickups.splice(i, 1); } else if (k.t > 21) { this.scene.remove(k.obj); this.pickups.splice(i, 1); } }
+      const need = (k.kind !== 'drink' && k.kind !== 'heart') || p.hp < this.stat.maxHp; if (d < 1.5 && p.pos.y - k.y < 2 && need) { k.kind === 'drink' || k.kind === 'heart' ? this.drink(k.kind === 'heart') : this.powerDie(k); this.scene.remove(k.obj); this.pickups.splice(i, 1); } else if (k.t > 21) { this.scene.remove(k.obj); this.pickups.splice(i, 1); } }
   }
   heal(n) { const p = this.player; p.hp = Math.min(this.stat.maxHp, p.hp + n * this.compMul.heal); }
-  drink() { const n = 30; this.heal(n); this.sfx('drink'); this.ui.toast('On the house. +' + Math.round(n * this.compMul.heal) + ' health', 'good'); this.fx.sparkle(this.front(v1, 1.5), PAL.teal); }
+  drink(heart) { const n = heart ? 25 : 30; this.heal(n); this.sfx('drink'); this.ui.toast((heart ? '+' : 'On the house. +') + Math.round(n * this.compMul.heal) + ' health', 'good'); this.fx.sparkle(this.front(v1, 1.5), PAL.teal); }
   powerDie() {
     const n = 1 + (Math.random() * 6 | 0), B = this.buffs; this.sfx('dice_roll'); this.world.pulse(.6); this.fx.text3d(this.front(v1, 3), 'Rolled ' + n, PAL.mustard);
     if (n === 1) { this.dumpChips(this.front(v1, 2), 16, 3 + this.wave * .6); this.ui.toast('Rolled a 1: loose change', 'gold'); } if (n === 2) { this.heal(999); this.ui.toast('Rolled a 2: full health', 'good'); } if (n === 3) { B.speed = 12; this.ui.toast('Rolled a 3: quick feet for 12 seconds', 'good'); }
@@ -352,14 +352,14 @@ export class Game {
   }
   // a painted lane from a boss to where the hit will land. It follows you, then locks (e.lockY) just before the attack
   lane(o) {
-    const P = this.lanes ||= []; let L = P.find(q => !q.m.visible); if (!L) { if (P.length > 47) return; const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(new Float32Array(24), 3)); G.setAttribute('color', new THREE.BufferAttribute(new Float32Array(32), 4)); G.setIndex([0, 1, 2, 1, 3, 2, 4, 5, 6, 5, 7, 6]); const m = new THREE.Mesh(G, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, polygonOffset: true, polygonOffsetFactor: -5 })); m.frustumCulled = false; m.renderOrder = 3; m.visible = false; this.scene.add(m); P.push(L = { m }); }
-    Object.assign(L, { off: 0, len: 14, w0: .6, w1: .6, T: 1, t: 0, keep: false, yaw: null, color: PAL.red }, o); L.m.visible = true; v1.set(0, 0, 0); (this._lc ||= new THREE.Color()).set(L.color); L.c = [this._lc.r, this._lc.g, this._lc.b]; this.poseLane(L, 0);
+    const P = this.lanes ||= []; let L = P.find(q => !q.m.visible); if (!L) { if (P.length > 47) return null; const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(new Float32Array(48), 3)); G.setAttribute('color', new THREE.BufferAttribute(new Float32Array(64), 4)); G.setIndex([0, 4, 8, 12].flatMap(i => [i, i + 1, i + 2, i + 1, i + 3, i + 2])); const m = new THREE.Mesh(G, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, polygonOffset: true, polygonOffsetFactor: -5 })); m.frustumCulled = false; m.renderOrder = 3; m.visible = false; this.scene.add(m); P.push(L = { m }); }
+    Object.assign(L, { off: 0, len: 14, w0: .6, w1: .6, T: 1, t: 0, keep: false, yaw: null, color: PAL.red }, o); L.m.visible = true; v1.set(0, 0, 0); (this._lc ||= new THREE.Color()).set(L.color); L.c = [this._lc.r, this._lc.g, this._lc.b]; this.poseLane(L, 0); return L;
   }
   poseLane(L, dt) {
     const e = L.e; L.t += dt; if (L.t >= L.T || e.dead || e.open > 0 || (!L.keep && e.mode !== 'windup')) { L.m.visible = false; return; }
     const pl = this.player.pos, locked = e.lockY != null, y = L.yaw ?? (e.lockY ?? Math.atan2(pl.x - e.pos.x, pl.z - e.pos.z)) + L.off, k = clamp(L.t / L.T, 0, 1), r0 = e.r * .6, P = L.m.geometry.attributes.position, C = L.m.geometry.attributes.color, blink = locked ? .30 + .16 * Math.sin(L.t * 40) : .22;
     const quad = (i, z1, al) => { const w = L.w0 + (L.w1 - L.w0) * (z1 / L.len); P.setXYZ(i, -L.w0 / 2, 0, r0); P.setXYZ(i + 1, L.w0 / 2, 0, r0); P.setXYZ(i + 2, -w / 2, 0, r0 + z1); P.setXYZ(i + 3, w / 2, 0, r0 + z1); for (let q = 0; q < 4; q++) C.setXYZW(i + q, ...L.c, al); };
-    quad(0, L.len, blink); quad(4, L.len * k, .42); P.needsUpdate = C.needsUpdate = true; L.m.position.set(e.pos.x, .09, e.pos.z); L.m.rotation.y = y;
+    quad(0, L.len, blink); quad(4, L.len * k, .42); for (const s of [-1, 1]) { const i = s < 0 ? 8 : 12, t = .07 * s; P.setXYZ(i, L.w0 / 2 * s - t, 0, r0); P.setXYZ(i + 1, L.w0 / 2 * s + t, 0, r0); P.setXYZ(i + 2, L.w1 / 2 * s - t, 0, r0 + L.len); P.setXYZ(i + 3, L.w1 / 2 * s + t, 0, r0 + L.len); for (let q = 0; q < 4; q++) C.setXYZW(i + q, 1, .93, .75, locked ? .95 : .55); } P.needsUpdate = C.needsUpdate = true; L.m.position.set(e.pos.x, .09, e.pos.z); L.m.rotation.y = y;
   }
   after(t, f) { (this.timers ||= []).push({ t, f }); }
   addHeat(n) { const o = this.heat; if (o >= 9) this.after(0, () => this.kit.onHeat()); this.heatP += n / (1 + (this.heat - 1) * .12); while (this.heatP >= 1 && this.heat < 10) { this.heatP -= 1; this.heat++; } if (this.heat >= 10) this.heatP = Math.min(1, this.heatP); this.heatT = 4.4 - this.heat * .2; this.bestHeat = Math.max(this.bestHeat, this.heat); if (this.heat > o && this.heat % 5 === 0) { this.ui.toast(this.heat === 10 ? 'Heat 10. The room is yours' : 'Heat ' + this.heat, 'gold'); this.world.pulse(.8); } }
@@ -378,7 +378,7 @@ export class Game {
       s.m.position.copy(s.pos); if (s.kind === 'die') { s.m.rotation.x += d * 9; s.m.rotation.y += d * 6; } else { s.m.rotation.set(0, s.kind === 'laser' ? Math.atan2(s.vel.x, s.vel.z) : s.t * 16, 0); } }
   }
   hurtPlayer(dm, from, k = .5) {
-    const p = this.player; if (p.dead || p.dashT > 0 || p.inv > 0 || this.state === 'between') return; if (this.modIs('glass')) dm *= 2; dm *= this.wave < 3 ? .7 : 1 + (this.wave - 3) * (this.boss ? .016 : .035); if (this.kit.block()) return; if (this.has('H10')) dm *= .8; dm = Math.min(dm, this.stat.maxHp * .6); p.hp -= dm; p.inv = this.boss ? .8 : .22; this.lastHurt = this.time;
+    const p = this.player; if (p.dead || p.dashT > 0 || p.inv > 0 || this.state === 'between') return; if (this.modIs('glass')) dm *= 2; dm *= this.wave < 3 ? .7 : 1 + (this.wave - 3) * (this.boss ? .016 : .035); if (this.kit.block()) return; if (this.has('H10')) dm *= .8; dm = Math.min(dm, this.stat.maxHp * .6); if (this.boss && this.wave <= 5) dm = Math.min(dm, 14); p.hp -= dm; p.inv = this.boss ? .8 : .22; this.lastHurt = this.time;
     const a = Math.atan2(from.x - p.pos.x, from.z - p.pos.z), rel = Math.PI - (a - p.yaw); this.ui.hurtFrom(rel, clamp(dm / 30, .3, 1)); this.sfx('hurt', null, .9); this.addShake(.5 + k); this.kickP -= .02 * k; this.buzz(30);
     if (this.heat > 1) { this.heatT = Math.min(this.heatT, 1.2); }
     if (this.has('H14')) { this.fx.ring(v1.copy(p.pos).setY(p.pos.y + .2), 6, PAL.red, .4); this.sfx('explode', null, .4); for (const e of [...this.enemies]) if (!e.dead && Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z) < 6) { this.damage(e, 60 * this.dmgMul(), 'normal'); if (!e.cfg.boss) { e.vel.x += Math.sin(Math.atan2(e.pos.x - p.pos.x, e.pos.z - p.pos.z)) * 9; e.vel.z += Math.cos(Math.atan2(e.pos.x - p.pos.x, e.pos.z - p.pos.z)) * 9; } } }
@@ -421,7 +421,7 @@ export class Game {
     if (this.state === 'intro') { this.introT -= dt; if (this.introT <= 0) { this.state = 'fight'; if (this.pendingMod && !this.mod) this.applyMod(this.pendingMod); } return; }
     if (this.state !== 'fight') { if (this.state === 'clear') { this.clearT -= dt; if (this.beat && (this.fxT -= dt) <= 0) { this.fxT = .4; const q = Math.random() * 6.28, r = rnd(3, 11); v4.set(Math.sin(q) * r, rnd(3, 7), Math.cos(q) * r); this.fx.explosion(v4, rnd(2, 3.5), pick([PAL.red, PAL.mustard, PAL.pink, PAL.teal])); this.fx.confetti(v4, 50); this.fx.coinFountain(v4.setY(0), 1.5); this.sfx('explode', v4, .5, rnd(1, 1.5)); this.world.pulse(1); } if (this.clearT <= 0 && (this.beat || !this.reloading)) { if (this.beat) { this.ride += 1; this.finish(true); } else this.betweenWaves(); } } return; }
     let alive = 0; for (const e of this.enemies) if (!e.dead) alive++;
-    this.spawnT -= dt; if (this.queue.length && alive < this.maxAlive && this.spawnT <= 0) { const t = this.queue.shift(); this.spawn(t); this.spawnT = ENEMIES[t].boss ? 6 : this.boss ? 3.2 : Math.max(.3, 1.1 - this.wave * .05) * (alive < 3 ? .4 : 1); }
+    this.spawnT -= dt; if (this.queue.length && alive < this.maxAlive && this.spawnT <= 0 && !this.show?.game?.quiet) { const t = this.queue.shift(); this.spawn(t); this.spawnT = ENEMIES[t].boss ? 6 : this.boss ? 3.2 : Math.max(.3, 1.1 - this.wave * .05) * (alive < 3 ? .4 : 1); }
     else if (!this.queue.length && !alive) { this.state = 'clear'; this.clearT = this.beat ? 7 : 2.1; this.magnet = 3; if (this.beat) { this.fxT = 0; this.sfx('mega'); this.magnet = 8; for (const s of this.shots) s.life = 0; return; } this.slow(.35, .7); this.kit.onClear(); this.sfx('wave_clear'); this.ui.announce('Wave ' + this.wave + ' cleared', '', 'good'); this.audio.setIntensity(.2); for (const s of this.shots) s.life = 0; }
   }
   updEnemies(dt) {

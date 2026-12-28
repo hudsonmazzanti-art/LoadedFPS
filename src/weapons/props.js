@@ -41,6 +41,12 @@ const PICK = {
     // cherry
     K.add('body', xf(ball(.034, 12, 8), -.045, .375, .085), 'red', { em: .2 }); K.add('body', limb([-.045, .40, .085], [-.075, .47, .11], .004, 5), 'felt');
   },
+  // a fat enamel heart with a brass rim: health, and nothing else
+  heart(K) {
+    const H = k => { const S = new THREE.Shape(), q = v => v * k; S.moveTo(0, q(-.26)); S.bezierCurveTo(q(-.10), q(-.15), q(-.30), q(-.03), q(-.29), q(.12)); S.bezierCurveTo(q(-.28), q(.29), q(-.06), q(.29), 0, q(.14)); S.bezierCurveTo(q(.06), q(.29), q(.28), q(.29), q(.29), q(.12)); S.bezierCurveTo(q(.30), q(-.03), q(.10), q(-.15), 0, q(-.26)); return S; };
+    K.add('body', xf(plate(H(1.16), .09, .015), 0, .2, -.045), 'mustard', { em: .6 }); K.add('body', xf(plate(H(1), .16, .03), 0, .2, -.08), 'red', { em: .7 });
+    for (const s of [-1, 1]) K.add('body', xf(ball(.035, 10, 8), -.13, .34, s * .105), 'ivory', { em: .8 });
+  },
   // big power-up die: ivory, glowing pips, brass atom-age orbit ring; centred on the origin
   die(K) {
     addDie(K, 'body', [0, 0, 0], .17, { pz: 5, nz: 2, px: 3, nx: 4, py: 6, ny: 1 }, 'ivory', 'glowPink', [0, 0, 0], { s: 3, em: .35, pem: 1, pr: .2 });
