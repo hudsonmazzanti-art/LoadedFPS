@@ -481,7 +481,7 @@ export function face(b, head, { eye, brow, mouth, oh, mark = '#170f0d', sweat, w
     const c = []; for (let i = 0; i <= 13; i++) { const t = i * 0.95, k = r * (0.1 + i * 0.052); c.push([x * s + cos(t * s) * k, y + sin(t) * k * 1.15]); } b.add(stroke(c, r * 0.17, F + 0.012), s > 0 ? 'dzL' : 'dzR', { c: '#170f0d', flat: true });
   }
   if (brow) for (const s of [1, -1]) { const n = s > 0 ? 'browL' : 'browR', p = [brow.x * s, brow.y, brow.z]; B(n, p); b.add(bbox(brow.w, brow.h, brow.d || brow.h, brow.h * 0.36), n, { c: brow.c || '#170f0d', p, r: [0, (brow.ry || 0.2) * s, (brow.a ?? 0.34) * s] }); }
-  if (mouth) { const n = mouth.bone || 'mouth'; if (!mouth.bone) B(n, [mouth.x || 0, mouth.y - mouth.h / 2, mouth.z]); grin(b, n, { ...mouth, bone: 0 }); }
+  if (mouth) { const n = mouth.bone || 'mouth'; if (!mouth.bone) b.bone(n, mouth.parent || head, [mouth.x || 0, mouth.y - mouth.h / 2, mouth.z]); grin(b, n, { ...mouth, bone: 0 }); }
   if (oh) { const { x: ox = 0, y: oy, z: oz, w: ow, h: ohh } = oh; b.bone('oh', oh.parent || head, [ox, oy, oz]); b.add(plateDisc(ow, ohh), 'oh', { c: '#170f0d', p: [ox, oy, oz] }); b.add(plateDisc(ow * 0.82, ohh * 0.8), 'oh', { c: '#8d1c22', p: [ox, oy - ohh * 0.05, oz + 0.004] }); b.add(plateDisc(ow * 0.56, ohh * 0.36), 'oh', { c: '#ff7a68', p: [ox, oy - ohh * 0.46, oz + 0.008] }); b.add(bbox(ow * 0.95, ohh * 0.26, 0.012, 0.004), 'oh', { c: '#fffdf0', glow: 0.7, cull: FRONT, p: [ox, oy + ohh * 0.62, oz + 0.008] }); }
   if (sweat) { const k = sweat.r, g = lathe([[0, -k], [k * 0.8, -k * 0.55], [k * 0.75, 0.0], [0, k * 1.9]], 7); for (const [n, s] of [['swA', 1], ['swB', -1]]) { const p = [sweat.x * s, sweat.y, sweat.z]; B(n, p); b.add(g, n, { c: '#a9ecff', glow: 0.9, p }); } }
 }
