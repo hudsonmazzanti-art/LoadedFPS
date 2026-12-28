@@ -71,7 +71,7 @@ export const GUNS = {
       // wrapped grip and a pommel like a crown jewel
       K.add('body', cylZ(.0215, .0195, .165, G + .02, 14), 'grip'); K.add('body', hose(Array.from({ length: 58 }, (_, i) => [Math.cos(i * .8) * .0212, Math.sin(i * .8) * .0212, -.105 + i * .0046]), .0036, 4, 1, 0), 'mustard'); K.add('body', xf(torus(.022, .006, 6, 16), 0, 0, .162), 'engrave');
       K.add('body', xf(ball(.041, 16, 11), 0, 0, .200), 'engrave'); K.add('body', xf(new THREE.OctahedronGeometry(.027, 1), 0, 0, .232), 'ruby', { metal: .4, em: .12 }); K.spot('butt', 'body', .030, 0, .206); K.spot('barrel', 'body', .068, 0, G - .20); K.spot('side', 'body', .206, .012, G - .03); K.spot('top', 'king', 0, .045, G - .085); K.spot('eject', 'body', 0, 0, G);
-      if (hands) { handLeft(K, 'body', 0, 0, .092, { r: .0185, ry: 0, elbow: [-.17, -.10, .46] }); handLeft(mirrored(K), 'body', 0, 0, -.052, { name: 'rh', r: .0185, ry: 0, elbow: [-.22, -.12, .36] }); }
+      if (hands) { handLeft(K, 'body', 0, 0, .092, { r: .0185, ry: 0, wrap: .85, elbow: [-.17, -.10, .46] }); handLeft(mirrored(K), 'body', 0, 0, -.052, { name: 'rh', r: .0185, ry: 0, wrap: .85, elbow: [-.22, -.12, .36] }); }
     },
     anim(p, s, st, dt) { kingAct(p, s, st, dt); },
   },
@@ -119,8 +119,8 @@ export const GUNS = {
       K.add('body', at(bore(.0185, -.411), 0, .052, 0), 'ink'); K.add('body', xf(box(.007, .042, .004, .0015), 0, .052, -.420), 'mustard', { em: .5 });
       // the pig stands on a copper turntable; the tray beside it holds what is left in the magazine
       K.add('body', xf(lathe([[0, .010], [.046, .010], [.050, .005], [.050, -.004], [0, -.006]], 22, .5), 0, .080, -.170, PI / 2), 'copper'); pig(K);
-      K.add('body', xf(box(.038, .010, .038, .004), -.052, .070, -.140), 'copper'); for (const [x, z] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) K.add('body', xf(new THREE.CylinderGeometry(.0024, .0024, .068, 6), -.052 + x * .0150, .106, -.140 + z * .0150), 'engrave');
-      K.part('coins', -.052, .0755, -.140); for (let i = 0; i < 9; i++) K.add('coins', xf(new THREE.CylinderGeometry(.0165, .0165, .0055, 13), -.052 + (i % 3 - 1) * .0012, .0785 + i * .0064, -.140 + (i % 2) * .0012), i % 3 === 2 ? 'brass' : 'copper', { metal: .45, em: .12 });
+      K.add('body', xf(box(.042, .010, .042, .004), .054, .070, -.150), 'copper');
+      K.part('coins', .054, .0755, -.150); for (let i = 0; i < 6; i++) K.add('coins', xf(new THREE.CylinderGeometry(.0185, .0185, .0086, 16), .054 + (i % 3 - 1) * .0016, .0800 + i * .0094, -.150 + (i % 2) * .0014), i & 1 ? 'mustard' : 'copper');
       K.spot('barrel', 'body', .028, .040, -.335); K.spot('top', 'pig', 0, .150, -.170); K.spot('eject', 'pig', .010, .150, -.166);
       // paper-wrapped penny roll as the foregrip
       K.add('body', xf(new THREE.CylinderGeometry(.0205, .0205, .105, 14), 0, -.048, -.262, .12), 'ivory');
@@ -297,7 +297,7 @@ Object.assign(GUNS, {
     },
     anim(p, s, st, dt) {
       if (st.fired) st.c = 0; st.c = Math.min(1, st.c + dt * 2.6); const e = st.c, r = s.recoil; p.plunger.position.z = s.reload >= 0 ? .055 * st.open : .05 * r * (1 - r) * 3; // pulled back, then let go
-      const q = 1 - e, roll = st.fi === 1 ? hump(st.fk) : st.win > .05 ? .5 + .5 * Math.sin(s.t * 5) : 0; p.ball.position.set(Math.sin(e * 15) * .034 * q + Math.sin(s.t * 6) * .026 * roll, .004 * Math.abs(Math.sin(e * 22)) * q, .21 * q + .16 * roll + (s.reload >= 0 ? .10 + .10 * Math.sin(s.t * 9) : 0)); p.ball.rotation.x = s.t * 6;
+      const q = 1 - e, roll = st.fi === 1 ? hump(st.fk) : st.win > .05 ? .5 + .5 * Math.sin(s.t * 5) : 0; p.ball.position.set(Math.sin(e * 15) * .034 * q + Math.sin(s.t * 6) * .026 * roll, .004 * Math.abs(Math.sin(e * 22)) * q, .21 * q + .16 * roll + (s.reload >= 0 ? .10 + .10 * Math.sin(s.t * 9) : 0)); p.ball.position.z = Math.min(.19, p.ball.position.z); p.ball.rotation.x = s.t * 6;
       for (let i = 0; i < 3; i++) { const n = BN[i], hit = (st.fired && i === 0) || (e > .10 + i * .10 && e - dt * 2.6 <= .10 + i * .10), k = spr(st, n, 0, 700, 13, dt, hit ? 13 : (s.reload >= 0 || st.joy > .05 || st.win > .05) && Math.sin(s.t * 9 - i * 2.1) > .97 ? 5 : 0); p[n].scale.set(1 + .55 * k, 1 - .55 * k, 1 + .55 * k); p[n].position.y = st.home[n].y + .012 * k; }
       const fl = spr(st, 'flip', 0, 460, 14, dt, st.fired ? 19 : 0) + (st.fi === 1 ? .7 * Math.max(0, Math.sin(st.fk * 40)) : 0) + (st.joy + st.win > .05 ? .6 * Math.max(0, Math.sin(s.t * 16)) : 0); p.flL.rotation.y = -fl; p.flR.rotation.y = fl;
     },

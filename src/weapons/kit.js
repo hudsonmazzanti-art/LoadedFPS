@@ -57,10 +57,10 @@ export function loungeMaterial(skinId = 'house', { fog = false, side = THREE.Fro
           else if (gl > .6 && isPap < .5) { float hs = dot(R, normalize(vec3(-.38, .74, .55))), wh = max(fwidth(hs), .012); flat_ = mix(flat_, mix(paint, vec3(1., .97, .88), .7), smoothstep(.955 - wh, .955 + wh, hs)); }
           vec3 pap = flat_ * sun; outgoingLight = uMirror * isSkin > .5 || uLava * isSkin > .5 ? outgoingLight : pap;
           if (isGl + step(7.5, vFin.z) > .5) { float q = abs(vSk.x), aw = fwidth(vSk.x), th = vSk.y * 1.25; outgoingLight = mix(outgoingLight, vec3(.075, .04, .032), step(.12, vSk.y) * (1. - smoothstep(th, th + max(aw, .05), q))); } }
-        if (em < .5 && (vFin.z < 5.5 || vFin.z > 6.5)) { float ring = nv / max(fwidth(nv), 1e-4); outgoingLight = mix(vec3(.0123,.0047,.0037), outgoingLight, smoothstep(1.1, 2.1, ring)); } // ink where a round form turns away, so touching shapes never run together
+        if (em < .5) { float ring = nv / max(fwidth(nv), 1e-4); outgoingLight = mix(vec3(.0123,.0047,.0037), outgoingLight, smoothstep(1.1, 2.1, ring)); } // ink where a round form turns away, so touching shapes never run together
         #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => 'lounge7';
+  m.customProgramCacheKey = () => 'lounge8';
   mats.set(key, m); return m;
 }
 let glassM = {};

@@ -1,5 +1,6 @@
 // Auntie Bingo's hardware: the crank cage, the raffle drum, the big dauber, and the balls they throw.
 import * as THREE from 'three';
+import { sculpt, stroke, lump } from '../sculpt.js';
 import { box, ball, torus, lathe as lathe0, plate, rrShape, hardBox, xf, hose } from '../weapons/kit.js';
 import { handLeft, handRight, mirrored } from '../weapons/hands.js';
 import { eyes, spr, hump } from '../weapons/critters.js';
@@ -22,8 +23,9 @@ function cradle(K, hands, C, wide) { // the stand, crank, bell and front horn sh
 const tumble = (K, C, n, r, spread) => { for (const part of ['tumA', 'tumB']) K.part(part, ...C); const F = ['red', 'teal', 'mustard', 'pink', 'ivory']; for (let i = 0; i < n; i++) { const a = i * 2.4, q = spread * (.55 + .4 * ((i * 7) % 5) / 5), x = ((i % 4) - 1.5) * spread * .42, y = Math.sin(a) * q, z = Math.cos(a) * q, p = i % 2 ? 'tumA' : 'tumB', l = Math.hypot(y, z) || 1; K.add(p, xf(ball(r, 12, 8), C[0] + x, C[1] + y, C[2] + z), F[i % 5], { ao: .15 }); const g = new THREE.CircleGeometry(r * .62, 12); g.translate(0, 0, r * 1.01); g.applyMatrix4(new THREE.Matrix4().lookAt(new THREE.Vector3(0, y / l, z / l), new THREE.Vector3(), new THREE.Vector3(1, 0, 0))); K.add(p, g.translate(C[0] + x, C[1] + y, C[2] + z), 'ivory', { ao: 0 }); K.add(p, xf(hardBox(r * .22, r * .62, .002), 0, 0, r * 1.03).applyMatrix4(new THREE.Matrix4().lookAt(new THREE.Vector3(0, y / l, z / l), new THREE.Vector3(), new THREE.Vector3(1, 0, 0))).translate(C[0] + x, C[1] + y, C[2] + z), 'ink'); } };
 function canary(K, x, y, z) { // lives on the cage post. Reads every number out loud
   K.part('bird', x, y, z); K.part('beak', x, y + .033, z + .012, 'bird'); K.part('wing', x, y + .020, z, 'bird'); K.part('eye', x, y + .040, z + .011, 'beak');
-  K.add('bird', xf(ball(.020, 12, 8), x, y + .018, z, -.2, 0, 0, 1, 1, 1.12), 'mustard'); K.add('bird', xf(ball(.013, 9, 6), x, y + .014, z + .012), 'ivory'); K.add('beak', xf(ball(.0165, 12, 8), x, y + .038, z + .004), 'mustard'); K.add('beak', xf(new THREE.ConeGeometry(.0058, .013, 8), x, y + .034, z + .024, PI / 2), 'red'); K.add('beak', hose([[x, y + .053, z + .002], [x + .003, y + .063, z], [x + .010, y + .062, z - .004]], [.0040, .0035, .0012], 6, 2, 1), 'mustard');
-  eyes(K, 'eye', g => xf(g, x, y + .041, z + .0165), .0052, .0070, 0, 0); for (const s of [-1, 1]) { K.add('wing', xf(ball(.012, 9, 6), x + s * .019, y + .018, z - .002, 0, 0, s * .3, .42, 1.1, 1.2), 'mustard', { ao: .3 }); K.add('body', xf(box(.004, .006, .012, .0015), x + s * .007, y, z + .004), 'red'); } K.add('bird', xf(box(.012, .005, .030, .002), x, y + .010, z - .026, .5), 'mustard');
+  K.add('bird', sculpt([lump([x, y + .018, z + .002], [.0190, .0205, .0210], [-.2, 0, 0]), stroke([[x, y + .016, z - .010], [x, y + .010, z - .030], [x, y + .013, z - .050]], [.0130, .0065, .0050])], { cell: .0050, melt: .012 }), 'mustard');
+  K.add('beak', sculpt([lump([x, y + .043, z + .004], [.0190, .0175, .0175]), stroke([[x, y + .056, z + .002], [x + .003, y + .067, z], [x + .011, y + .068, z - .004]], [.0060, .0045, .0016])], { cell: .0048, melt: .008 }), 'mustard'); K.add('beak', xf(new THREE.ConeGeometry(.0072, .017, 9), x, y + .037, z + .026, PI / 2), 'red');
+  eyes(K, 'eye', g => xf(g, x, y + .046, z + .0175), .0060, .0078, 0, 0); for (const s of [-1, 1]) K.add('wing', hose([[x + s * .017, y + .026, z + .004], [x + s * .022, y + .017, z - .008], [x + s * .021, y + .012, z - .024]], [.0060, .0075, .0016], 7, 2, 1), 'copper');
 }
 function canaryAct(p, s, st, dt) {
   const fun = Math.max(HAND.line, HAND.call, st.win, st.fi === 1 ? hump(st.fk) : 0), h = spr(st, 'hop', 0, 380, 9, dt, st.fired ? 1.1 : 0), H = st.home.bird; p.bird.position.set(H.x, H.y + Math.abs(h) * .5 + .022 * fun * Math.abs(Math.sin(s.t * 11)), H.z); p.bird.scale.set(1 - h * 2, 1 + h * 3, 1 - h * 2); p.bird.rotation.z = -st.lx * .8;
@@ -67,7 +69,7 @@ export const models = {
       L([[0, -.150], [.070, -.150], [.078, -.140], [.078, .060], [.066, .078], [0, .078]], 'pink'); L([[.0785, -.095], [.081, -.095], [.081, .020], [.0785, .020]], 'ivory'); L([[.055, .075], [.060, .078], [.060, .108], [.052, .112], [0, .112]], 'accent'); L([[0, .108], [.046, .112], [.050, .126], [.040, .142], [0, .150]], 'red'); L([[0, -.185], [.030, -.182], [.040, -.150], [0, -.150]], 'brass');
       for (const s of [-1, 1]) { if (s < 0) K.add('body', xf(new THREE.CircleGeometry(.036, 20), 0, .038, Z + s * .0822, 0, PI), 'red', { ao: 0 }); K.add('body', xf(new THREE.CircleGeometry(.011, 14), s * .047, .026, Z + .0690, 0, s * .62), 'hogpink', { ao: 0 }); } K.part('eye', 0, .064, Z + .080); eyes(K, 'eye', g => xf(g, 0, .064, Z + .0800), .0125, .0175, 0, 0); K.add('body', xf(ball(.0085, 9, 6), 0, .044, Z + .083), 'red'); // it enjoys its work too much
       K.add('body', xf(torus(.026, .012, 8, 18), 0, 0, Z + .085), 'brass');
-      if (hands) { handLeft(K, 'body', 0, 0, .100, { r: .0185, ry: 0, elbow: [-.17, -.10, .46] }); handLeft(mirrored(K), 'body', 0, 0, -.060, { name: 'rh', r: .0185, ry: 0, elbow: [-.22, -.12, .36] }); }
+      if (hands) { handLeft(K, 'body', 0, 0, .100, { r: .0185, ry: 0, wrap: .85, elbow: [-.17, -.10, .46] }); handLeft(mirrored(K), 'body', 0, 0, -.060, { name: 'rh', r: .0185, ry: 0, wrap: .85, elbow: [-.22, -.12, .36] }); }
     }, anim(p, s, st, dt) { if (p.eye) p.eye.scale.y = s.recoil > .2 ? .3 : (s.t * .36) % 1 < .04 ? .12 : 1; } },
 };
 
