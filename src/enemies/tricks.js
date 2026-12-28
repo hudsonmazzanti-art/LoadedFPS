@@ -95,7 +95,7 @@ export const magician = {
   },
   looks: [
     { k: 1.06, add: (b) => { hat.topper(b, 'hatb', [0, 1.93, -0.01], 0.215, { c: BLACK, band: MG, h: 1.75 }); tache(b, 'skull', [0, 1.655, 0.20], 0.13, BLACK, 0.9); } },
-    { k: 1.0, swap: { [MG]: '#1d7a78', [SKIN]: '#c98a5c', '#f28b6b': '#a85c3a' }, add: (b) => { hat.topper(b, 'hatb', [0.03, 1.93, -0.01], 0.215, { c: '#1d7a78', band: GOLD, h: 1.3, t: [-0.1, 0, -0.25] });  } },
+    { k: 1.0, swap: { [MG]: '#1d7a78' }, add: (b) => { hat.topper(b, 'hatb', [0.03, 1.93, -0.01], 0.215, { c: '#1d7a78', band: GOLD, h: 1.3, t: [-0.1, 0, -0.25] });  } },
   ],
   muzzle: ['star', -0.27, 0.70, 0.6], dip: 0.035,
   init(st) { st.k = 0; st.a = newSpring(); }, reset(st) { st.k = 0; st.a.fill(0); },

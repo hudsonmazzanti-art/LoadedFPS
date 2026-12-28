@@ -94,7 +94,7 @@ export const dealer = {
   looks: [
     { add: (b) => { tache(b, 'skull', [0, 1.675, 0.262], 0.19); b.add(cap(0.275, 1.2, 12, 4), 'skull', { c: BLACK, p: [0, 1.82, -0.02], r: [-0.5, 0, 0], gloss: 0.6 }); } },
     { k: 0.95, swap: { [BLUE]: '#c93a4c', [BLUE2]: '#7f1c30', [GREEN]: '#c98a2b', '#4fd98a': '#ffd45c' }, add: (b) => { tache(b, 'skull', [0, 1.665, 0.262], 0.20, '#fffaf0', -0.7);  } },
-    { k: 1.06, swap: { [BLUE]: '#2b2f33', [BLUE2]: '#e0567c', [GREEN]: WINE, '#4fd98a': '#ff7fa5', [SKIN]: '#d99a68', '#f28b6b': '#b8643f' }, add: (b) => { b.add(K.soft([K.L([0, 1.93, -0.07], [0.27, 0.17, 0.23]), K.S([[0, 2.0, -0.05], [0, 2.12, 0.06], [0, 2.10, 0.20]], [0.12, 0.14, 0.09])], { cell: 0.075, melt: 0.06 }), 'skull', { c: BLACK, gloss: 0.6 }); b.add(stroke([[-0.05, 1.665], [0, 1.68], [0.05, 1.665]], 0.02, 0.262), 'skull', { c: BLACK }); } },
+    { k: 1.06, swap: { [BLUE]: '#2b2f33', [BLUE2]: '#e0567c', [GREEN]: WINE, '#4fd98a': '#ff7fa5' }, add: (b) => { b.add(K.soft([K.L([0, 1.93, -0.07], [0.27, 0.17, 0.23]), K.S([[0, 2.0, -0.05], [0, 2.12, 0.06], [0, 2.10, 0.20]], [0.12, 0.14, 0.09])], { cell: 0.075, melt: 0.06 }), 'skull', { c: BLACK, gloss: 0.6 }); b.add(stroke([[-0.05, 1.665], [0, 1.68], [0.05, 1.665]], 0.02, 0.262), 'skull', { c: BLACK }); } },
   ],
   muzzle: ['ace', -0.33, 0.47, 0.1], dip: 0.03,
   init(st) { st.a = newSpring(); st.b = newSpring(); st.f = newSpring(); st.hd = 0; st.hz = 0; }, reset(st) { st.a.fill(0); st.b.fill(0); st.f.fill(0); st.hd = st.hz = 0; },

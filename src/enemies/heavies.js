@@ -33,7 +33,7 @@ export const bouncer = {
   looks: [
     { add: (b) => b.add(bbox(0.46, 0.20, 0.40, 0.06, 1.12), 'head', { c: BLACK, p: [0, 2.74, 0.02], r: [-0.06, 0, 0], gloss: 0.5 }) },
     { k: 1.05, swap: { [SUIT]: '#b23347', [SUIT2]: '#6f1a2c', [RED]: GOLD }, add: (b) => { hat.bowler(b, 'head', [0, 2.655, 0.03], 0.235, { band: GOLD }); tache(b, 'head', [0, 2.40, 0.335], 0.20, BLACK, 0.3); } },
-    { k: 0.96, swap: { [SUIT]: '#3b4450', [SUIT2]: '#262c34', [RED]: PINK, [HAM]: '#b97a52', [HAM2]: '#96593a', '#ee8a66': '#8a4a30' }, add: (b) => { b.add(blob(0.075, 0.20, 0.27, 0.8, 8, 7), 'head', { c: PINK, p: [0, 2.74, -0.02] }); b.pair(torus(0.06, 0.018, 4, 9), 'head', { c: GOLD, p: [0.30, 2.37, 0.04], r: [0, PI / 2, 0], gloss: 0.6 }); } },
+    { k: 0.96, swap: { [SUIT]: '#3b4450', [SUIT2]: '#262c34', [RED]: PINK }, add: (b) => { b.add(blob(0.075, 0.20, 0.27, 0.8, 8, 7), 'head', { c: PINK, p: [0, 2.74, -0.02] }); b.pair(torus(0.06, 0.018, 4, 9), 'head', { c: GOLD, p: [0.30, 2.37, 0.04], r: [0, PI / 2, 0], gloss: 0.6 }); } },
   ],
   muzzle: ['club', -0.94, 0.66, 1.25], beats: 0.5, dip: 0.09,
   init(st) { st.a = newSpring(); st.b = newSpring(); st.c = newSpring(); }, reset(st) { st.a.fill(0); st.b.fill(0); st.c.fill(0); },
