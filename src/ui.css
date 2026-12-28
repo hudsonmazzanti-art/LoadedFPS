@@ -701,3 +701,8 @@
 @media(max-height:700px) and (orientation:portrait){.ct-prizes.four{gap:9px}.ct-prizes.four .cp{min-height:78px;padding-top:4px!important;padding-bottom:6px!important}.ct-prizes.four .cp-e{width:58px}.ct-prizes.four+p{display:none}}
 /* levels: the way to the next door */
 .h-way{position:absolute;left:-27px;top:-27px;width:54px;height:54px;visibility:hidden;overflow:visible}.h-way path{fill:var(--mus);stroke:var(--ink);stroke-width:5;stroke-linejoin:round;animation:way .7s ease-in-out infinite alternate}@keyframes way{to{transform:translateX(5px)}}
+
+/* a boss walks in, or out: the screen is his */
+body::before,body::after{content:'';position:fixed;left:0;right:0;height:9vh;background:#120a08;z-index:40;pointer-events:none;transition:transform .35s cubic-bezier(.2,.8,.2,1)}body::before{top:0;transform:translateY(-101%)}body::after{bottom:0;transform:translateY(101%)}body.cine::before,body.cine::after{transform:none}
+.cine .hud>*:not(.versus):not(:has(.versus)),.cine .touch{opacity:0!important}
+.cine .announce:not(.versus),.cine .jack,.cine .toast,.cine .machine{display:none!important}

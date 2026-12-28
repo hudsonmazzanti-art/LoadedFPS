@@ -10,6 +10,7 @@ export const GREEN = '#2fbf7a';
 const angd = (x, y) => atan2(sin(y - x), cos(y - x));
 const coinTex = () => paint('coins', 512, 512, (x, w, h) => { x.fillStyle = '#a8701c'; x.fillRect(0, 0, w, h); let s = 7; const r = () => (s = s * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 150; i++) { const X = r() * w, Y = r() * h, q = r() * 3; for (const dx of [-w, 0, w]) for (const dy of [-h, 0, h]) { x.save(); x.translate(X + dx, Y + dy); x.rotate(q); x.scale(1, .55 + (i % 5) * .1); x.fillStyle = '#7a4a10'; x.beginPath(); x.arc(0, 5, 36, 0, TAU); x.fill(); x.fillStyle = i % 3 ? '#e2ad45' : '#f6cf6a'; x.beginPath(); x.arc(0, 0, 36, 0, TAU); x.fill(); x.lineWidth = 5; x.strokeStyle = '#a8701c'; x.beginPath(); x.arc(0, 0, 25, 0, TAU); x.stroke(); x.restore(); } } });
 const rayTex = () => paint('light', 8, 128, (x, w, h) => { const q = x.createLinearGradient(0, 0, 0, h); q.addColorStop(0, 'rgba(255,255,255,.12)'); q.addColorStop(1, 'rgba(255,255,255,.95)'); x.fillStyle = q; x.fillRect(0, 0, w, h); });
+const pearl = () => { const m = lam('#fff8e6'); m.emissive.set('#6b5a40'); return m; };
 export const goldMat = () => lam('#e2ad45');
 export const coinMesh = (R = 1, c = '#f0b93e') => { const m = new THREE.Group(), q = new THREE.Mesh(geo('bigcoin', () => new THREE.CylinderGeometry(1, 1, .24, 32)), lam(c)), r = new THREE.Mesh(geo('coinrim', () => new THREE.TorusGeometry(.82, .07, 8, 32).rotateX(Math.PI / 2)), lam('#ffe08a')); m.add(q); for (const s of [-.12, .12]) { const k = r.clone(); k.position.y = s; m.add(k); } const bar = new THREE.Mesh(geo('coinbar', () => new THREE.BoxGeometry(.2, .3, .9)), lam('#a8701c')); m.add(bar); m.scale.setScalar(R); return m; };
 
@@ -18,20 +19,20 @@ export class Acts {
   get busy() { return this.l.some(q => q.bad); }
   get dmg() { return this.g.boss?.dmg || 12; }
   add(q) { q.t = 0; q.ms ||= []; q.cs ||= []; q.ps ||= []; for (const m of q.ms) this.group.add(m); this.l.push(q); return q; }
-  end(q) { const i = this.l.indexOf(q); if (i >= 0) this.l.splice(i, 1); q.off?.(); for (const m of q.ms) { this.group.remove(m); if (m.isInstancedMesh) m.dispose(); } for (const c of q.cs) { const C = this.g.space.c, k = C.indexOf(c); if (k >= 0) C.splice(k, 1); } for (const p of q.ps) this.drop(p); for (const L of q.lanes || []) if (L) L.T = 0; }
+  end(q) { const i = this.l.indexOf(q); if (i >= 0) this.l.splice(i, 1); q.off?.(); for (const m of q.ms) { this.group.remove(m); if (m.isInstancedMesh) m.dispose(); } for (const c of q.cs) { const C = this.g.space.c, k = C.indexOf(c); if (k >= 0) C.splice(k, 1); } if (q.cs.length) this.g.space.index(); for (const p of q.ps) this.drop(p); for (const L of q.lanes || []) if (L) L.T = 0; }
   update(dt) { for (const q of [...this.l]) { q.t += dt; if (this.l.includes(q) && q.tick(dt)) this.end(q); } }
   clear(all) { for (const q of [...this.l]) if (all || q.bad || !q.keep) this.end(q); if (all) this.g.scene.remove(this.group); }
   target(o) { const p = { prop: true, type: 'prop', pos: V(), vel: V(), h: 2, r: 1, cfg: { head: { y: 0, r: 0 } }, spawnT: 1, dead: false, seen: true, meter: 0, cool: 0, ...o }; this.g.props.push(p); return p; }
   drop(p) { p.dead = true; const P = this.g.props, i = P.indexOf(p); if (i >= 0) P.splice(i, 1); }
   hit(k, x, z, kick = 1) { if (this.g.boss) this.g.hurtPlayer(this.dmg * k, b.set(x, 1, z), kick); }
-  solid(x, z, w, d, h) { const c = { minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, minY: 0, maxY: h }; this.g.space.c.push(c); return c; }
+  solid(x, z, w, d, h) { const c = { minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, minY: 0, maxY: h }; this.g.space.c.push(c); this.g.space.index(); return c; }
   // a painted lane from any spot on the floor
   path(x, z, yaw, len, w, T, color = PAL.red) { return this.g.lane({ e: { pos: { x, z }, r: 0, lockY: yaw, mode: 'windup', open: 0, dead: false }, yaw, len, w0: w, w1: w, T, keep: true, color }); }
   dodge(p) { let r = null; for (const q of this.l) { const d = q.dodge?.(p); if (d) r = { ...d, ...r }; } return r; }
 
   // something huge rolls down a lane. Hit it hard enough and it goes home to him
   roll({ R = 1.5, T = 1.25, sp = 11, kind = 'ball', off = 0, delay = 0, from = null } = {}) {
-    const g = this.g, e = g.boss, m = kind === 'die' ? dieMesh(R * 1.9, 1) : new THREE.Mesh(geo('sph', () => new THREE.SphereGeometry(1, 28, 18)), kind === 'pearl' ? lam('#fff6df') : lam('#fff6df')); if (kind !== 'die') { m.scale.setScalar(R); const s = new THREE.Mesh(geo('band', () => new THREE.TorusGeometry(1.0, .07, 8, 40)), goldMat()); m.add(s); }
+    const g = this.g, e = g.boss, m = kind === 'die' ? dieMesh(R * 1.9, 1) : new THREE.Mesh(geo('sph', () => new THREE.SphereGeometry(1, 28, 18)), pearl()); if (kind !== 'die') { m.scale.setScalar(R); const s = new THREE.Mesh(geo('band', () => new THREE.TorusGeometry(1.0, .07, 8, 40)), goldMat()); m.add(s); }
     const src = from || e.pos, P = { pos: { x: src.x, z: src.z }, r: from ? 0 : e.r, lockY: from ? from.yaw : null, mode: 'windup', open: 0, dead: false }, L = g.lane({ e: P, off: from ? 0 : off, yaw: from ? from.yaw : null, len: 30, w0: R * 1.9, w1: R * 1.9, T: T + 1.6, keep: true }); let yaw = 0, ret = false, hitDone = false; m.position.y = -9;
     const q = this.add({ bad: true, ms: [m], lanes: [L], t: 0 }); const start = () => { q.p = this.target({ easy: 1.6, h: R * 2, r: R, on: () => { ret = true; q.bad = false; this.drop(q.p); if (L) L.T = 0; g.sfx('boss_return', q.pos, 1); g.fx.ring(a.copy(m.position), 3, PAL.mustard, .3); g.slow(.4, .18); g.show?.praise('Right back at him'); } }); q.ps.push(q.p); }; q.pos = m.position;
     q.tick = dt => {

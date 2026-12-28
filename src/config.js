@@ -127,10 +127,10 @@ export const ENEMIES = {
 export const LAST_WAVE = 25;
 // game: what you must win to open the boss up. cap: the most health one win can cost it, so the games always matter.
 export const BOSSES = [
-  { type: 'pitboss', map: 'wheelroom', game: ['wheel'], cap: .5 },
-  { type: 'onearm',  map: 'slotroom',  game: ['slots'], cap: .34 },
-  { type: 'queen',   map: 'cardroom',  game: ['cards'], cap: .27 },
-  { type: 'piggy',   map: 'bankroom',  game: ['hilo'],  cap: .27 },
+  { type: 'pitboss', map: 'wheelroom', game: ['wheel'], cap: .31 },
+  { type: 'onearm',  map: 'slotroom',  game: ['slots'], cap: .31 },
+  { type: 'queen',   map: 'cardroom',  game: ['cards'], cap: .31 },
+  { type: 'piggy',   map: 'bankroom',  game: ['hilo'],  cap: .31 },
   { type: 'house',   map: 'stage',     game: ['wheel', 'slots', 'cards', 'hilo'], cap: .19 },
 ];
 export const bossAt = w => w % 5 === 0 ? BOSSES[Math.min(BOSSES.length, w / 5) - 1] : null;

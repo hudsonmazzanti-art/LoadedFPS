@@ -131,7 +131,7 @@ function step(dt) {
   if (screen === 'shop') { renderer.clear(); drawPreview(T); }
   if (game.running) { bossGun(); game.update(dt); fov(game.fovAdd || 0); world.update(game.dt ?? dt, T); fx.update(game.dt ?? dt, camera); }
   else { world.update(dt, T); fx.update(dt, camera); if (screen !== 'game') { const p = world.playerSpawn, y = p.yaw || 0; camera.position.set(p.x + Math.cos(y) * Math.sin(T * .16) * 1.1, 1.75 + Math.sin(T * .23) * .15, p.z - Math.sin(y) * Math.sin(T * .16) * 1.1); camera.rotation.set(-.03 + Math.sin(T * .19) * .02, y + Math.sin(T * .16) * -.14, 0, 'YXZ'); fov(0); for (const c of cast) { c.s.t += dt; c.acc = (c.acc || 0) + dt; if (c.acc >= 1 / 15) { c.m.animate(c.acc, c.s); c.acc = 0; } } } }
-  draw(screen === 'game' && game.running && !!game.vm);
+  draw(screen === 'game' && game.running && !!game.vm && !game.cine);
 }
 addEventListener('pointerdown', () => audio.unlock(), true); addEventListener('keydown', () => audio.unlock(), true); addEventListener('touchend', () => audio.unlock(), true);
 document.addEventListener('visibilitychange', () => { if (document.hidden) audio.suspend(); else audio.resume(); });

@@ -4,6 +4,8 @@ import { PAL } from '../config.js';
 import { mix, mul, rng, three } from './kit.js';
 import * as T from './textures.js';
 import * as P from './props.js';
+// the fight tells its room what is going on: which third, which game is on stage, how hard things turn
+export const SET = { stage: 0, set: null, turn: 0 };
 const { BR, WD, WDD, CR, GOLD } = P, TAU = Math.PI * 2, H = 9;
 const suitPath = (g, k, x, y, s) => { g.save(); g.translate(x, y); if (k % 4 === 1) g.rotate(Math.PI); g.beginPath(); if (k % 4 === 2) { g.moveTo(0, -s); g.lineTo(s * .7, 0); g.lineTo(0, s); g.lineTo(-s * .7, 0); } else if (k % 4 === 3) { for (const [a, b] of [[0, -.45], [-.45, .15], [.45, .15]]) { g.moveTo(a * s + s * .42, b * s); g.arc(a * s, b * s, s * .42, 0, TAU); } g.rect(-s * .1, 0, s * .2, s * .9); } else { g.moveTo(0, s * .9); g.bezierCurveTo(-s * .5, s * .3, -s, 0, -s * .95, -s * .4); g.bezierCurveTo(-s * .9, -s, -s * .15, -s, 0, -s * .4); g.bezierCurveTo(s * .15, -s, s * .9, -s, s * .95, -s * .4); g.bezierCurveTo(s, 0, s * .5, s * .3, 0, s * .9); } g.fill(); g.restore(); };
 const pattern = (draw, w = 512, h = 512) => T.canvasTex(w, h, draw, { repeat: true });
