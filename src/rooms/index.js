@@ -18,7 +18,7 @@ export class Rooms {
   static get SPOTS() { return SPOTS; } static get EVENTS() { return EVENTS; }
   // ------------------------------------------------------------ hooks
   /** a new run */
-  reset() { this.clear(); this.tax = 0; this.debt = null; this.curse = null; this.tally = { chests: 0, secrets: 0, bought: 0, spent: 0, deals: 0, events: 0, paid: 0 }; this.plan(); }
+  reset() { this.clear(); this.tax = 0; this.debt = null; this.curse = null; this.stand.told = null; this.fuse = false; this.tally = { chests: 0, secrets: 0, bought: 0, spent: 0, deals: 0, events: 0, paid: 0 }; this.plan(); }
   /** which rounds bring what. One shop an act, Finley in most acts, an event about every third or fourth round */
   plan() { this.shops = new Set(); this.sharks = new Set(); this.shows = {}; for (let a = 0; a < 5; a++) { this.shops.add(a * 5 + (a ? 1 + (Math.random() * 2 | 0) : 3)); if (Math.random() < (a ? .7 : .5)) this.sharks.add(a * 5 + 4); }
     const L = Object.keys(EVENTS); let bag = []; for (let w = 3 + (Math.random() * 2 | 0); w < LAST_WAVE; w += 3 + (Math.random() * 2 | 0)) { if (bossAt(w)) w++; if (!bag.length) bag = [...L].sort(() => Math.random() - .5); this.shows[w] = bag.pop(); } }
@@ -77,7 +77,7 @@ export class Rooms {
   prop(k, parent) { const m = this.g.kit.prop(k); m.visible = true; m.position.set(0, 0, 0); m.userData.k = k; if (parent) parent.add(m); return m; }
   free(m) { if (m) this.g.kit.free(m.userData.k, m); }
   // ---- the man who comes for the money: a bouncer in Finley's hat, as tough as four
-  collector() { const g = this.g; if (g.state !== 'fight') return; const e = g.spawn('bouncer', null, true); e.maxHp = e.hp *= 3; e.k = 1.22; e.h *= 1.22; e.r *= 1.12; e.model.root.scale.setScalar(1.22); e.collector = true; e.vip = 'tough'; e.model.material.color.setRGB(.62, .95, 1.1); this.boss = e; const m = this.repo = this.prop('finhat'); e.model.root.add(m); m.position.set(0, e.cfg.height + .02, 0); m.scale.setScalar(1.3); g.sfx('foe_roar', e.pos, 1, .8); g.shakeAt(e.pos, .6); }
+  collector() { const g = this.g; if (g.state !== 'fight') return; const e = g.spawn('bouncer', null, true); e.maxHp = e.hp *= 3; e.k = 1.22; e.h *= 1.22; e.r *= 1.12; e.model.root.scale.setScalar(1.22); e.collector = true; e.vip = 'tough'; e.model.material.color.setRGB(1, 1, 1); this.boss = e; const m = this.repo = this.prop('finhat'); const hd = e.model.head; e.model.root.updateMatrixWorld(true); hd.getWorldPosition(q); hd.add(m); m.position.set(0, (e.pos.y - q.y) / 1.22 + e.cfg.height - .3, 0); m.rotation.y = Math.PI; m.scale.setScalar(1.35); g.sfx('foe_roar', e.pos, 1, .8); g.shakeAt(e.pos, .6); }
   update(dt, raw) {
     const g = this.g, st = g.input.st; if (st.tapAt) { const t = st.tapAt; st.tapAt = null; if (g.state !== 'between' && !g.player.dead) this.tap(t.x, t.y); }
     if (this.boss && (this.boss.dead || !g.enemies.includes(this.boss))) { const e = this.boss; this.boss = null; this.free(this.repo); this.repo = null; if (e.dead) { g.ui.toast('Debt paid. Finley sends his regards', 'good'); g.dumpChips(q.set(e.pos.x, 1.5, e.pos.z), 14, 0, worth(g.wave) * .5 / .3); } }
