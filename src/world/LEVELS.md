@@ -22,4 +22,4 @@ A level's builder returns everything lounge.js returns, plus:
 - Returned `live(g, dt, t, S, live)` with `state`: the level's own twist, run every step.
 - `K.water = true`: light ripples over everything.
 - parts.js: shared walls, steps, portals. old.js: what moves in the lounge, vault and rooftop.
-- Tests: `node test/live.cjs [maps]`, `node test/levels.cjs <level>`, `node test/world.mjs <map> check`.
+- Tests: `node test/rooms-live.cjs [maps]`, `node test/levels.cjs <level>`, `node test/world.mjs <map> check`.
