@@ -33,30 +33,32 @@ export function loungeMaterial(skinId = 'house', { fog = false, side = THREE.Fro
         vec3 sk = texture2D(uSkin, vSk).rgb, dc = texture2D(uDecal, vSk).rgb;
         float isSkin = step(.5, vFin.z) * step(vFin.z, 1.5);
         diffuseColor.rgb *= mix(mix(vec3(1.), sk, isSkin), dc, step(1.5, vFin.z) * step(vFin.z, 2.5));
-        float isEng = step(2.5, vFin.z) * step(vFin.z, 3.5), isPrl = step(3.5, vFin.z) * step(vFin.z, 4.5), isEnm = step(4.5, vFin.z), cut = 0.;
+        float isEng = step(2.5, vFin.z) * step(vFin.z, 3.5), isPrl = step(3.5, vFin.z) * step(vFin.z, 4.5), cut = 0.;
         if (vFin.z > 2.5) { vec2 q = vSk * TILE_; // metres
           if (isEng > .5) { vec2 c = (fract(q / .036) - .5) * vec2(1., mod(floor(q.x / .036) + floor(q.y / .036), 2.) * 2. - 1.); float a = atan(c.y, c.x), r = length(c), w = max(fwidth(q.x) + fwidth(q.y), 1e-5) / .036; float l = abs(fract(r * 3.2 - a / 6.2832) - .5); cut = (1. - smoothstep(.07, .13 + w * 3.2, l)) * smoothstep(.52, .40, r) * (1. - smoothstep(.10, .24, w)); }
-          else if (isEnm > .5) { float w = fwidth(q.x) + fwidth(q.y); cut = -(.5 + .5 * sin((q.x + q.y) * 620.)) * .5 * (1. - smoothstep(.0018, .005, w)); }
-          diffuseColor.rgb *= 1. - cut * .62; }`)
+          diffuseColor.rgb *= 1. - cut * .34; }`)
       .replace('TILE_', '.17')
       .replace('#include <opaque_fragment>', `
         vec3 V = normalize(vViewPosition), N = normal;
         if (uMirror * isSkin > .5) { vec2 q = floor(vSk * 16.); vec3 h = fract(sin(vec3(dot(q, vec2(12.98,78.2)), dot(q, vec2(39.3,11.1)), dot(q, vec2(73.1,52.2)))) * 43758.5) - .5; N = normalize(N + h * .75); }
         vec3 R = reflect(-V, N); float nv = clamp(dot(N, V), 0., 1.);
         float lit = clamp(dot(outgoingLight, vec3(.33)) / max(dot(diffuseColor.rgb, vec3(.33)), .04), 0., 1.15);
-        vec3 E = loungeEnv(R); float fr = pow(1. - nv, 4.);
+        // two flat tones with one clean edge, never a gradient
+        float tw2 = max(fwidth(lit), .012), tone = smoothstep(.57 - tw2, .57 + tw2, lit); vec3 shade = mix(vec3(.50, .40, .43), vec3(1.0), tone); outgoingLight = diffuseColor.rgb * shade * .98; lit = mix(.55, 1., tone);
+        vec3 E = loungeEnv(R); float eb = dot(E, vec3(.33)), ew = max(fwidth(eb), .01); E = mix(mix(vec3(.30,.14,.07), vec3(.74,.52,.30), smoothstep(.20 - ew, .20 + ew, eb)), vec3(1.55,1.38,1.08), smoothstep(.95 - ew, .95 + ew, eb));
         float gl = vFin.x, me = vFin.y;
         if (isPrl > .5) { vec3 ir = .5 + .5 * cos(6.2832 * (nv * 1.3 + vSk.x * 1.1 + sin(vSk.y * 9.) * .12) + vec3(0., 2.1, 4.2)); outgoingLight = mix(outgoingLight, outgoingLight * (.72 + .62 * ir), .55); }
         outgoingLight = mix(outgoingLight, outgoingLight * .30 + diffuseColor.rgb * E * 1.5 * lit, me);
-        outgoingLight += (1. - me) * gl * lit * (E * (.045 + .5 * fr) + vec3(1.,.93,.8) * .42 * smoothstep(.40,.50,R.y) * smoothstep(.72,.62,R.y) * smoothstep(.6,.45,abs(R.x+.18)));
+        outgoingLight += (1. - me) * gl * tone * vec3(1.,.93,.8) * .40 * smoothstep(.44,.47,R.y) * smoothstep(.70,.67,R.y) * smoothstep(.55,.51,abs(R.x+.18));
         if (uMirror * isSkin > .5) { vec2 q = floor(vSk * 16.); float tw = fract(sin(dot(q, vec2(27.1, 91.7))) * 4358.5); outgoingLight += vec3(1.,.95,.85) * smoothstep(.93, 1., sin(uTime * 2.2 + tw * 40.) ) * .8 * step(.55, tw); }
         if (uLava * isSkin > .5) { float hot = smoothstep(.45, .95, sk.r) ; outgoingLight += sk * hot * (.75 + .45 * sin(uTime * 2.4 + vSk.x * 7. + vSk.y * 5.) + uHot * .5); }
         float em = vFin.w;
         if (em > 1.) { float ph = em - 1.; float chase = step(.34, fract(uTime * mix(1.3, 5., uHot) + ph * 2.7333)); outgoingLight = mix(vec3(.80,.27,.03), vec3(1.,.70,.24), chase) * mix(.72, 1., nv); outgoingLight += vec3(.5,.5,.4) * chase * smoothstep(.62, .95, nv); }
         else outgoingLight = mix(outgoingLight, diffuseColor.rgb * (1.05 + .25 * uHot) + .12 * E * gl, em);
+        if (em < 1.) { float ring = nv / max(fwidth(nv), 1e-4); outgoingLight = mix(vec3(.0123,.0047,.0037), outgoingLight, smoothstep(1.1, 2.1, ring)); } // ink where a round form turns away, so touching shapes never run together
         #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => 'lounge2';
+  m.customProgramCacheKey = () => 'lounge4';
   mats.set(key, m); return m;
 }
 let glassM = {};

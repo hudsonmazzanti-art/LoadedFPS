@@ -86,7 +86,6 @@ export const models = {
       if (on) { K.part('rh', .118, 0, .02); palm(K, 'rh', 1, .118, .012, .012, 1.05); K.part('lh', -.118, 0, .02); palm(K, 'lh', -1, -.118, .012, .012, 1.05); }
       K.part('d1', 0, .085, -.030); addDie(K, 'd1', [0, .085, -.030], .088, F, 'skin', 'ivory', [0, 0, 0], { s: 3, pr: .2, pem: .4 });
       for (const [x, y] of [[-1, -1], [1, 1], [-1, 1], [1, -1]]) for (const z of [-1, 1]) K.add('d1', xf(ball(.0185, 10, 7), x * .0755, .085 + y * .0755, -.030 + z * .0755), 'engrave');
-      for (let i = 0; i < 2; i++) K.add('d1', xf(plate((() => { const S = new THREE.Shape(); S.moveTo(-.026, -.007); S.lineTo(.026, -.007); S.lineTo(.026, .007); S.lineTo(-.026, .007); S.closePath(); return S; })(), .002, .001, 1), .040, .085 + .054, .0585, 0, 0, .5 + i * PI / 2), 'tan'); // it has been dropped before
       tapBox(K, .265, .200);
     },
     anim(p, s, st) {
