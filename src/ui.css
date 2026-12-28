@@ -732,5 +732,6 @@ body::before,body::after{content:'';position:fixed;left:0;right:0;height:9vh;bac
 .hud:not([data-hero=lucky]) .h-eff,.compact .loaded .h-eff{display:none}
 .touch.own .t-reload i{display:none}
 .has-screen .got{display:none}
+.touching .has-prompt .eff{visibility:hidden}
 /* you stand at a sign: nothing else talks */
 .at-sign .toast,.at-sign .jack.pair,.at-sign .t-reload span{opacity:0!important}.wheeling .got{display:none}
