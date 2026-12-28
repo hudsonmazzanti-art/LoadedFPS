@@ -8,9 +8,10 @@ export const helpers = w => w === 5 ? 3 : w === 10 ? 6 : 9;
 export const crowd = w => Math.min(18, 5 + Math.floor(w * .9) + (w > 3 ? 1 : 0));
 /** seconds between two guests coming in */
 export const gap = w => Math.max(.3, 1.1 - w * .05);
-/** health of a guest, as a share of the number in config.js */
-export const tough = w => { const x = w - 1; return (1 + .13 * x + .014 * x * x) * (1 + .05 * x) * (1 + Math.min(1.2, Math.max(0, w - 5) * .12)); };
+/** health of a guest, as a share of the number in config.js. Grows by about the same factor every round, as a full bag of items does */
+const HP = [[1, 1], [3, 1.5], [5, 2.4], [8, 5.5], [12, 16], [17, 42], [22, 95], [25, 140]];
+export const tough = w => { let i = 1; while (i < HP.length - 1 && w > HP[i][0]) i++; const [a, x] = HP[i - 1], [b, y] = HP[i]; return x * (y / x) ** ((w - a) / (b - a)); };
 /** what a hit takes off you */
 export const sting = (w, boss) => w < 3 ? .7 : 1 + (w - 3) * (boss ? .016 : .035);
 /** many damage bonuses at once count a little less each: the first ones are worth all they say, and every next one still helps */
-export const soft = k => k <= 3 ? k : 3 * (k / 3) ** .55;
+export const soft = k => k <= 2.5 ? k : 2.5 * (k / 2.5) ** .42;
