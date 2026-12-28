@@ -71,10 +71,10 @@ export class Game {
   }
   recalc() {
     const h = this.hand, st = { dmg: 1, maxHp: this.compMul.hp, rate: 1, speed: this.compMul.speed, chips: this.compMul.chips, luck: this.compMul.luck, has: new Set(h.map(c => c.id)) };
-    for (const c of h) if (!c.face) { if (c.suit === 'S') st.dmg += (6 + c.rank * 2) / 100; if (c.suit === 'H') st.maxHp += c.rank * 4; if (c.suit === 'C') { st.rate += (3 + c.rank * 2) / 100; st.speed += c.rank / 100; } if (c.suit === 'D') { st.chips += (10 + c.rank * 5) / 100; st.luck += c.rank * .12; } }
-    st.hand = evalHand(h); st.dashMax = 2 + (st.has.has('C12') ? 1 : 0); this.stat = st; const B = this.boost; st.dmg += B.dmg; st.maxHp += B.hp; st.speed += B.speed; st.rate += B.rate; st.chips += B.chips; if (this.modIs('espresso')) { st.rate *= 1.35; st.speed *= 1.35; } this.hero.recalc(st); this.hud.cards = h; this.hud.hand = st.hand;
+    const own = this.hero.def.deck; for (const c of h) if (!c.face) { if (own) { own.num[c.suit].fx(st, c.rank); continue; } if (c.suit === 'S') st.dmg += (6 + c.rank * 2) / 100; if (c.suit === 'H') st.maxHp += c.rank * 4; if (c.suit === 'C') { st.rate += (3 + c.rank * 2) / 100; st.speed += c.rank / 100; } if (c.suit === 'D') { st.chips += (10 + c.rank * 5) / 100; st.luck += c.rank * .12; } }
+    st.hand = evalHand(h); st.dashMax = 2 + (!own && st.has.has('C12') ? 1 : 0); this.stat = st; const B = this.boost; st.dmg += B.dmg; st.maxHp += B.hp; st.speed += B.speed; st.rate += B.rate; st.chips += B.chips; if (this.modIs('espresso')) { st.rate *= 1.35; st.speed *= 1.35; } this.hero.recalc(st); this.hud.cards = h; this.hud.hand = st.hand;
   }
-  has(id) { return this.stat.has.has(id); }
+  has(id) { return !this.hero.def.deck && this.stat.has.has(id); } // Lucky's cards. Other heroes read their own deck with hero.card(id)
   /** true once this character's rank has reached the unlocks entry with that id */
   heroUnlock(id) { const d = this.hero.def, u = (d.unlocks || []).find(q => q.id === id); return !!u && heroRank(this.save, d.id) >= u.rank; }
   // ----------------------------------------------------------------- waves
@@ -449,7 +449,7 @@ export class Game {
   }
   async cardTable(boss) { // win charms at blackjack, draw poker or higher-or-lower
     const host = boss ? ENEMIES[bossAt(this.wave).type].name : null, own = this.kit.owned, S = this.save, ok = id => charmOpen(S, this.hero.def.id, id); if (Object.keys(CHARMS).filter(ok).every(id => own.includes(id))) return;
-    const got = await this.ui.table({ wave: this.wave, boss, host, pot: Math.round(this.pot), edge: this.edge, owned: own, offer: (result, info = {}) => { const T = this.tr, z = prizeFor(result, boss), ids = rollCharms(own, z.tier, z.n + (startOn(S, 'slot') ? 1 : 0), Math.random, ok); if (result > 1) T.tableWins++; if (result > 2) T.tableBig++; if (result > 1 && info.total === 21) T.t21++; return { ids, picks: Math.min(z.picks, ids.length), tier: z.tier }; } });
+    const got = await this.ui.table({ wave: this.wave, boss, host, pot: Math.round(this.pot), edge: this.edge, owned: own, offer: (result, info = {}) => { const T = this.tr, z = prizeFor(result, boss), ids = rollCharms(own, z.tier, z.n + (startOn(S, 'slot') ? 1 : 0), Math.random, ok, this.hero.def.deck ? this.hero.def.id : null); if (result > 1) T.tableWins++; if (result > 2) T.tableBig++; if (result > 1 && info.total === 21) T.t21++; return { ids, picks: Math.min(z.picks, ids.length), tier: z.tier }; } });
     if (!this.running) return; this.edge++; for (const id of got || []) this.kit.add(id); this.tr.charms = Math.max(this.tr.charms, this.kit.owned.length); this.claim();
   }
   rerollCost() { return this.freeDeal ? 0 : 40 + this.wave * 10 + this.rerolls * 30; }

@@ -85,7 +85,7 @@ const free = (s, kind, id) => { const j = jobFor(kind, id); return !j || !!s.job
 export const compOpen = (s, id) => free(s, 'comp', id);
 export const startOn = (s, id) => !!s.jobs[jobFor('start', id)?.id];
 export const modsFor = (s, h) => MODS.filter(m => free(s, 'mod', m.id) && (m.id !== 'hot' || h === 'lucky'));
-export const charmOpen = (s, h, id) => { const c = CHARMS[id]; return !!c && (!c.hero || c.hero === h) && free(s, 'charm', id) && ready(s, h, 'charm', id); };
+export const charmOpen = (s, h, id) => { const c = CHARMS[id]; return !!c && (!c.hero || c.hero === h) && !HEROES[h].skip?.includes(id) && free(s, 'charm', id) && ready(s, h, 'charm', id); };
 export const weaponOpen = (s, id) => { const h = WEAPONS[id]?.hero || 'lucky'; return !!s.weapons[id] || ready(s, h, 'weapon', id); };
 export const perkCost = (p, l) => Math.round(p.base * 1.8 ** l / 10) * 10;
 export const perkOpen = (s, h, id) => ready(s, h, 'perk', id);

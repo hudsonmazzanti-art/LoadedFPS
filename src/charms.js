@@ -47,8 +47,8 @@ export const CHARMS = {
 export const CHARM_IDS = Object.keys(CHARMS); // the shared set; heroes add more to CHARMS
 const take = (a, rnd) => a.splice(rnd() * a.length | 0, 1)[0];
 // n distinct charms you do not own. Runs down through lower tiers first, then up, when a tier is sold out.
-export function rollCharms(owned, tier, n, rnd = Math.random, allow = () => true) {
-  const out = [], ALL = Object.keys(CHARMS).filter(allow); for (const t of [tier, tier - 1, tier - 2, tier + 1, tier + 2]) { const pool = ALL.filter(id => CHARMS[id].tier === t && !owned.includes(id)); while (pool.length && out.length < n) out.push(take(pool, rnd)); } return out;
+export function rollCharms(owned, tier, n, rnd = Math.random, allow = () => true, mine = null) { // mine: this hero's charms turn up about half the time
+  const out = [], ALL = Object.keys(CHARMS).filter(allow); for (const t of [tier, tier - 1, tier - 2, tier + 1, tier + 2]) { const pool = ALL.filter(id => CHARMS[id].tier === t && !owned.includes(id)); while (pool.length && out.length < n) { const own = mine ? pool.filter(id => CHARMS[id].hero === mine) : []; if (own.length && rnd() < .5) { const id = own[rnd() * own.length | 0]; pool.splice(pool.indexOf(id), 1); out.push(id); } else out.push(take(pool, rnd)); } } return out;
 }
 // What a result is worth. result: 0 lost, 1 push or small, 2 won, 3 won big. Boss tables pay better.
 export const prizeFor = (result, boss) => boss ? [{ tier: 1, n: 3, picks: 1 }, { tier: 2, n: 3, picks: 1 }, { tier: 2, n: 3, picks: 2 }, { tier: 3, n: 3, picks: 2 }][result] : [{ tier: 1, n: 2, picks: 1 }, { tier: 1, n: 3, picks: 1 }, { tier: 2, n: 3, picks: 1 }, { tier: 3, n: 3, picks: 1 }][result];

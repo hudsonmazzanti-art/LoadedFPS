@@ -2,7 +2,7 @@
 import { HAND_SIZE, evalHand } from '../cards.js';
 import { el, $, $$, fmt, mult, anim, roll, wait, esc, calm, bulbs, SPRING, OUT, IN } from './dom.js';
 import { I } from './icons.js';
-import { cardSVG, miniSVG, cardLabel, BACK } from './cardart.js';
+import { cardSVG, miniSVG, cardLabel, back } from './cardart.js';
 
 // Shrink a title until its longest word fits.
 function fit(n) { let s = parseFloat(getComputedStyle(n).fontSize); const words = n.textContent.split(' '), x = fit.c ||= document.createElement('canvas').getContext('2d'); x.font = `${s}px "Spicy Rice", Georgia, serif`; const w = Math.max(...words.map(t => x.measureText(t).width)) + 3; if (w > n.clientWidth) n.style.fontSize = Math.max(12, Math.floor(s * n.clientWidth / w * 4) / 4) + 'px'; }
@@ -44,7 +44,7 @@ export function between(ctx, d) {
     }
     async function deal() {
       busy = true; sel = drop = -1; row.innerHTML = ''; drawHand(); const mine = choices;
-      const els = choices.map((c, i) => { const b = el(`<button type="button" class="card" aria-label="${esc(cardLabel(c))}. ${esc(c.desc)}" aria-pressed="false"><span class="c-in"><span class="c-face">${cardSVG(c)}<span class="c-txt"><b>${esc(c.name)}</b><span>${esc(c.desc)}</span></span></span><span class="c-back">${BACK}</span></span></button>`); b.onclick = () => choose(i); row.append(b); return b; }); $$(row, '.c-txt b').forEach(fit);
+      const els = choices.map((c, i) => { const b = el(`<button type="button" class="card" aria-label="${esc(cardLabel(c))}. ${esc(c.desc)}" aria-pressed="false"><span class="c-in"><span class="c-face">${cardSVG(c)}<span class="c-txt"><b>${esc(c.name)}</b><span>${esc(c.desc)}</span></span></span><span class="c-back">${back()}</span></span></button>`); b.onclick = () => choose(i); row.append(b); return b; }); $$(row, '.c-txt b').forEach(fit);
       const f = calm() ? .15 : 1;
       els.forEach((b, i) => { b.firstElementChild.style.transform = 'rotateY(180deg)'; anim(b, [{ transform: `translate(${(1 - i) * 60}%, -120vh) rotate(${-30 + i * 22}deg)` }, { transform: 'none' }], 460, { delay: i * 110 * f, fill: 'backwards' }); setTimeout(() => alive() && play('card_deal', { pitch: 1 + i * .05 }), i * 110 * f + 60); });
       await wait(620 * f + 60);

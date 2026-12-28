@@ -1,5 +1,7 @@
 // Playing cards as inline SVG. Court cards are drawn cut-paper lounge characters, mirrored like real courts.
-import { rankLabel, SUITS as RAW } from '../cards.js';
+import { rankLabel, SUITS as RAW, DECK } from '../cards.js';
+import { heroPic } from './heroart.js';
+import { HEROES } from '../heroes/index.js';
 import { pieEye, glove, chipArt } from './mascot.js';
 // printed suit inks, a little faded
 const SUITS = Object.fromEntries(Object.entries(RAW).map(([k, v]) => [k, { ...v, color: { S: '#211510', H: '#bd3a2a', C: '#2c6650', D: '#c8671f' }[k] }]));
@@ -77,8 +79,8 @@ const idx = (c, col) => `<text x="25" y="42" text-anchor="middle" font-family="'
 // Full card art, 200 x 280.
 export function cardSVG(c) {
   const col = SUITS[c.suit].color, u = 'k' + (++uid); let body;
-  if (c.rank > 10 && c.rank < 14) {
-    const b = bust(c.id);
+  if ((c.rank > 10 && c.rank < 14) || DECK.art[c.id]) {
+    const b = DECK.art[c.id] || bust(c.id);
     body = `<clipPath id="${u}"><path d="M54 10H180q10 0 10 10V188q0 0-8 0H166q-14 0-14 14V262q0 8-8 8H20q-10 0-10-10V92q0 0 8 0H34q14 0 14-14V18q0-8 6-8z"/></clipPath><g clip-path="url(#${u})"><clipPath id="${u}h"><rect width="200" height="140"/></clipPath><g clip-path="url(#${u}h)">${b}</g><g transform="rotate(180 100 140)"><g clip-path="url(#${u}h)">${b}</g></g><path d="M0 132h200v16H0z" fill="${K}"/><path d="M0 135.500h200v3H0z" fill="${M}"/><path d="M0 141.500h200v3H0z" fill="${R}"/></g>`;
   } else if (c.rank === 14) {
     const rays = Array.from({ length: 20 }, (_, i) => `<path d="M100 140L${93} 30h14z" transform="rotate(${i * 18} 100 140)"/>`).join('');
@@ -88,9 +90,12 @@ export function cardSVG(c) {
 }
 // Small card, 100 x 140, legible at 44px wide.
 export function miniSVG(c) {
-  const col = SUITS[c.suit].color, u = 'm' + (++uid), court = c.rank > 10 && c.rank < 14;
-  const big = court ? `<clipPath id="${u}"><path d="M8 140V96q0-36 44-36t44 36v44z"/></clipPath><g clip-path="url(#${u})"><g transform="translate(-26 56) scale(.78)">${bust(c.id)}</g></g>` : pip(c.suit, 58, 98, .72, col);
+  const col = SUITS[c.suit].color, u = 'm' + (++uid), court = (c.rank > 10 && c.rank < 14) || DECK.art[c.id];
+  const big = court ? `<clipPath id="${u}"><path d="M8 140V96q0-36 44-36t44 36v44z"/></clipPath><g clip-path="url(#${u})"><g transform="translate(-26 56) scale(.78)">${DECK.art[c.id] || bust(c.id)}</g></g>` : pip(c.suit, 58, 98, .72, col);
   return `<svg class="cardart" viewBox="0 0 100 140" aria-hidden="true">${big}<text x="${c.rank === 10 ? 32 : 28}" y="48" text-anchor="middle" font-family="'Spicy Rice',Georgia,serif" font-size="${c.rank === 10 ? 56 : 62}" ${c.rank === 10 ? 'letter-spacing="-3"' : ''} fill="${col}">${rankLabel(c.rank)}</text>${pip(c.suit, 81, 30, .28, col)}</svg>`;
 }
 export const cardLabel = c => `${({ 11: 'Jack', 12: 'Queen', 13: 'King', 14: 'Ace' })[c.rank] || c.rank} of ${SUITS[c.suit].name.toLowerCase()}, ${c.name}`;
-export const BACK = `<svg class="cardart back" viewBox="0 0 200 280" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="200" height="280" fill="${W}"/><g transform="translate(100 140)">${Array.from({ length: 24 }, (_, i) => `<path d="M0 0L-12-190h24z" fill="${i % 2 ? R : O}" transform="rotate(${i * 15})"/>`).join('')}<circle r="80" fill="${M}" stroke="${K}" stroke-width="6"/><g transform="translate(0 6) scale(.86)">${chipArt('cheer', { legs: false })}</g></g></svg>`;
+const BACK0 = `<svg class="cardart back" viewBox="0 0 200 280" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="200" height="280" fill="${W}"/><g transform="translate(100 140)">${Array.from({ length: 24 }, (_, i) => `<path d="M0 0L-12-190h24z" fill="${i % 2 ? R : O}" transform="rotate(${i * 15})"/>`).join('')}<circle r="80" fill="${M}" stroke="${K}" stroke-width="6"/><g transform="translate(0 6) scale(.86)">${chipArt('cheer', { legs: false })}</g></g></svg>`;
+
+// each hero's deck has their face on the back
+export const back = () => DECK.id === 'lucky' ? BACK0 : `<svg class="cardart back" viewBox="0 0 200 280" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="200" height="280" fill="${K}"/><g transform="translate(100 140)">${Array.from({ length: 24 }, (_, i) => `<path d="M0 0L-12-190h24z" fill="${HEROES[DECK.id].color}" opacity="${i % 2 ? 1 : .62}" transform="rotate(${i * 15})"/>`).join('')}<circle r="82" fill="${C}" stroke="${K}" stroke-width="6"/></g><svg x="38" y="70" width="124" height="138">${heroPic(DECK.id)}</svg></svg>`;

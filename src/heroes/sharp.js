@@ -144,7 +144,6 @@ export default {
   id: 'sharp', name: 'The Sharp', game: 'Poker', tagline: 'Play the hand you are dealt', desc: 'Throw the cards you do not need, build a poker hand, then tap to play it.', color: '#0fa3a0', price: 1500, start: 'flick', weapons,
   models: { flick: model('flick'), riffle: model('riffle'), stud: model('stud') },
   art: { flick: fanArt(5, ['#fff6e0']), riffle: fanArt(5, ['#fff6e0', '#f3b63a']), stud: fanArt(7, ['#fff6e0', '#8fd0c8']) },
-  cardText: { C11: ['Fast hands', 'New hands are dealt 40% faster'], C13: ['King size', '50% more draws in every hand'], S14: ['Ace up the sleeve', 'The first throw of every hand hits five times as hard'], D11: ['Card counter', 'One more draw in every hand'], D14: ['Wild card', 'Every hand starts with an ace'] },
   charms: {
     bluff:     { tier: 1, name: 'Straight face',  desc: 'Playing a high card counts as a pair' },
     redink:    { tier: 1, name: 'Red ink',        desc: 'Hearts heal twice as much and diamonds pay double' },

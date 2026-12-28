@@ -30,10 +30,14 @@ const FACE = {
   D13: ['Money shot', '+1% damage per 40 chips in the pot, up to 75%'],
   D14: ['Wild card', 'Your first reel always lands on a seven'],
 };
-export const CARD_TEXT = { by: {} }; // the current hero's wording
+// Every hero plays with a deck of their own. A hero file's `deck` holds: 20 picture cards { S10: [name, desc], ... D14 },
+// `num` { S: { name, desc: rank => text, fx: (stat, rank) => {} }, H, C, D } for the 2 to 9 cards, and `art` { S11: svg } pictures.
+export const DECK = { id: 'lucky', by: FACE, num: null, art: {} };
+export const useDeck = def => { const d = def.deck; Object.assign(DECK, { id: def.id, by: d || FACE, num: d?.num || null, art: d?.art || {} }); };
 export function makeCard(rank, suit) {
-  const id = suit + rank, f = CARD_TEXT.by[id] || FACE[id];
+  const id = suit + rank, f = DECK.by[id];
   if (f) return { id, rank, suit, name: f[0], desc: f[1], face: true };
+  const n = DECK.num?.[suit]; if (n) return { id, rank, suit, name: n.name, desc: n.desc(rank), face: false };
   const t = {
     S: ['Sharp edge', `+${6 + rank * 2}% damage`],
     H: ['Thick skin', `+${rank * 4} max health, and heal that much`],

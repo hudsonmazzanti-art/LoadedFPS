@@ -4,7 +4,7 @@ import { newDeck, bjValue, bjResult, isNatural, dealerDraws, pokerResult, hiloOk
 import { CHARMS, TIERS, prizeFor } from '../charms.js';
 import { el, $, $$, fmt, anim, wait, esc, calm, SPRING, OUT, IN } from './dom.js';
 import { I } from './icons.js';
-import { miniSVG, cardLabel, BACK } from './cardart.js';
+import { miniSVG, cardLabel, back } from './cardart.js';
 import { chipGuy, bossArt, star } from './mascot.js';
 import { charmSVG } from './charmart.js';
 
@@ -25,7 +25,7 @@ export function cardTable(ctx, d) {
     const show = (html, k = {}) => { body.innerHTML = html; keys = k; return body; };
     const btn = (label, cls = '', extra = '') => `<button type="button" class="btn ${cls}" ${extra}><span>${label}</span></button>`;
     // one playing card on the felt, face down until flipped
-    const mk = (c, up = true) => { const m = el(`<div class="pc ${up ? '' : 'down'}" role="img" aria-label="${up ? esc(cardLabel(c).split(',')[0]) : 'Face down'}"><div class="pc-in"><div class="mc">${miniSVG(c)}</div><div class="mc pc-b">${BACK}</div></div></div>`); m.card = c; return m; };
+    const mk = (c, up = true) => { const m = el(`<div class="pc ${up ? '' : 'down'}" role="img" aria-label="${up ? esc(cardLabel(c).split(',')[0]) : 'Face down'}"><div class="pc-in"><div class="mc">${miniSVG(c)}</div><div class="mc pc-b">${back()}</div></div></div>`); m.card = c; return m; };
     const flyIn = (m, i = 0) => { play('card_deal', { pitch: 1 + i * .05 }); anim(m, [{ transform: 'translate(40vw,-70vh) rotate(70deg)' }, { transform: 'none' }], 330); };
     const flip = m => { m.classList.remove('down'); m.setAttribute('aria-label', cardLabel(m.card).split(',')[0]); play('card_flip'); };
 
@@ -38,7 +38,7 @@ export function cardTable(ctx, d) {
       $$(body, '.ct-game').forEach((b, i) => { b.onclick = () => go(b.dataset.k); anim(b, [{ transform: `translateX(${i % 2 ? 110 : -110}vw)` }, { transform: 'none' }], 420, { delay: i * 70 * T, fill: 'backwards' }); }); play('card_deal');
       setTimeout(() => { busy = false; }, 420 * T);
     }
-    const pic = k => { const c = (r, s) => miniSVG({ id: s + r, rank: r, suit: s }); return k === 'bj' ? `<i>${c(14, 'S')}</i><i>${c(11, 'H')}</i>` : k === 'draw' ? `<i>${c(12, 'D')}</i><i>${c(12, 'C')}</i><i>${c(12, 'H')}</i>` : `<i>${c(5, 'C')}</i><i>${BACK}</i>`; };
+    const pic = k => { const c = (r, s) => miniSVG({ id: s + r, rank: r, suit: s }); return k === 'bj' ? `<i>${c(14, 'S')}</i><i>${c(11, 'H')}</i>` : k === 'draw' ? `<i>${c(12, 'D')}</i><i>${c(12, 'C')}</i><i>${c(12, 'H')}</i>` : `<i>${c(5, 'C')}</i><i>${back()}</i>`; };
     const go = k => { if (busy) return; busy = true; play('ui_tap'); ({ bj: blackjack, draw, hilo })[k](); };
 
     // ---- blackjack

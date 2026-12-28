@@ -1,9 +1,10 @@
 // A hero is a different casino game in your hands. The definition says what they own, this class is their half of the run.
 // Every hook is optional. Return true from beginReload/tap/volley to say "handled, skip the slot-machine version".
-import { CARD_TEXT } from '../cards.js';
+import { useDeck } from '../cards.js';
 export class Hero {
-  constructor(g, def) { this.g = g; this.def = def; CARD_TEXT.by = def.cardText || {}; } // def.cardText: { C11: [name, desc] } rewords suit cards that talk about reels
+  constructor(g, def) { this.g = g; this.def = def; useDeck(def); }
   perk(id) { return this.g.save.heroes[this.def.id]?.perks?.[id] || 0; }  // level of a permanent upgrade bought for this hero
+  card(id) { return this.g.stat.has.has(id); }                            // holding this card of the hero's own deck, e.g. 'S14'
   charm(id) { return this.g.kit.has(id); }                                // run-long upgrade won at the tables
   arm() {}                   // right after the starting weapon is in g.slots
   fix(reels) {}              // slot reels stopped, before they are read
