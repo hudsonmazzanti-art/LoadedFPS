@@ -17,17 +17,17 @@ const blink = (e, s, st, seed) => { const t = (s.t * .37 + seed) % 1, shut = t <
 
 // ---------------------------------------------------------------- the cobra on Snake Eyes. Two pips on the back of the hood
 export function cobra(K) {
-  const X = [0, .096, -.150];
+  const X = [0, .096, -.150], up0 = K.post; if (up0) K.post = up0.clone().multiply(new THREE.Matrix4().makeTranslation(0, .078, -.150)).multiply(new THREE.Matrix4().makeScale(.86, .84, .92)).multiply(new THREE.Matrix4().makeTranslation(0, -.082, .150));
   const coil = []; for (let i = 0; i <= 13; i++) { const a = -.6 + i * .78, z = -.375 + i * .0155; coil.push([Math.cos(a) * (.060 + .006 * Math.sin(i)), .070 + Math.sin(a) * .044, z]); } coil.push([-.020, .112, -.158], [0, .100, -.140], [0, .112, -.148]);
-  K.part('hood', ...X); K.add('body', hose(coil, [.006, .010, .0125, .0135, .014, .014, .014, .014, .014, .014, .014, .014, .014, .014, .014, .014, .013], 7, 2), 'jade', { chain: ['body', 'body', 'body', 'body', 'body', 'hood'] });
+  K.part('hood', ...X); K.add('body', hose(coil, [.006, .010, .0125, .0135, .014, .014, .014, .014, .014, .014, .014, .014, .014, .014, .014, .014, .013], 7, 1), 'jade', { chain: ['body', 'body', 'body', 'body', 'body', 'hood'] });
   K.part('tail', ...coil[0]); for (let i = 0; i < 3; i++) K.add('tail', xf(ball(.0095 - i * .0015, 8, 5), coil[0][0] + i * .004, coil[0][1] - i * .010, coil[0][2] - .010 - i * .006), i & 1 ? 'mustard' : 'ivory');
-  K.add('hood', xf(ball(.036, 16, 11), 0, .124, -.150, -.10, 0, 0, 1.06, .98, .34), 'jade'); K.add('hood', xf(ball(.034, 14, 9), 0, .121, -.1545, -.10, 0, 0, .86, .90, .32), 'belly');
-  for (const s of [-1, 1]) { K.add('hood', xf(new THREE.CircleGeometry(.0110, 16), s * .0145, .127, -.1364, -.12, s * .12, 0), 'pupil', { ao: 0 }); K.add('hood', xf(new THREE.CircleGeometry(.0074, 14), s * .0145, .127, -.1359, -.12, s * .12, 0), 'white', { ao: 0, em: .6 }); } // snake eyes: a pair of ones
+  const HP = [[0, -.044, 0], [0, -.026, 0], [0, -.006, 0], [0, .014, 0], [0, .027, 0]]; for (const [q, f, z] of [[1, 'jade', 0], [.80, 'belly', -.0045]]) K.add('hood', xf(hose(HP, [.012, .034, .043, .029, .015].map(r => r * q), 14, 2, 1), 0, .124, -.150 + z, -.10, 0, 0, 1, 1, .27), f);
+  for (const s of [-1, 1]) { K.add('hood', xf(new THREE.CircleGeometry(.0110, 16), s * .0165, .122, -.1366, -.10, s * .10, 0), 'pupil', { ao: 0 }); K.add('hood', xf(new THREE.CircleGeometry(.0074, 14), s * .0165, .122, -.1361, -.10, s * .10, 0), 'white', { ao: 0, em: .6 }); } // snake eyes: a pair of ones
   K.part('head', 0, .142, -.160, 'hood'); const H = face(0, .146, -.172, PI);
   K.add('head', H(xf(ball(.0225, 13, 9), 0, .002, .002, .15, 0, 0, 1.02, .66, 1.28)), 'jade'); K.part('jaw', 0, .141, -.158, 'head'); K.add('jaw', H(xf(ball(.0200, 12, 7), 0, -.0095, .004, .1, 0, 0, .96, .32, 1.22)), 'belly'); K.add('jaw', H(xf(ball(.0165, 10, 5), 0, -.0060, .005, .1, 0, 0, .9, .22, 1.15)), 'ruby');
   for (const s of [-1, 1]) K.add('head', H(xf(new THREE.ConeGeometry(.0034, .012, 7), s * .0085, -.010, .0245, PI)), 'white');
-  K.part('eye', 0, .158, -.176, 'head'); eyes(K, 'eye', face(0, .157, -.180, PI), .0092, .0118, 0, 0, { tall: 1.15 }); for (const s of [-1, 1]) K.add('head', H(xf(ball(.0112, 9, 6), s * .0118, .0100, -.0030, 0, 0, 0, 1, .95, .8)), 'jade');
-  K.part('tongue', 0, .140, -.188, 'head'); K.add('tongue', hose([[0, .140, -.180], [0, .138, -.205], [0, .142, -.222]], [.0032, .0030, .0024], 5, 2, 1), 'red', { em: .3 }); for (const s of [-1, 1]) K.add('tongue', hose([[0, .142, -.220], [s * .006, .146, -.232]], [.0024, .0012], 5, 2, 1), 'red', { em: .3 });
+  K.part('eye', 0, .158, -.176, 'head'); eyes(K, 'eye', face(0, .154, -.184, PI), .0080, .0110, 0, 0, { tall: 1.15 }); for (const s of [-1, 1]) K.add('head', H(xf(ball(.0092, 8, 5), s * .0112, .0070, -.0010, 0, 0, 0, 1, .95, .8)), 'jade');
+  K.part('tongue', 0, .140, -.188, 'head'); K.add('tongue', hose([[0, .140, -.180], [0, .138, -.205], [0, .142, -.222]], [.0032, .0030, .0024], 5, 2, 1), 'red', { em: .3 }); for (const s of [-1, 1]) K.add('tongue', hose([[0, .142, -.220], [s * .006, .146, -.232]], [.0024, .0012], 5, 2, 1), 'red', { em: .3 }); K.post = up0;
 }
 export function cobraAct(p, s, st, dt) {
   const f = st.fi === 1 ? hold(st.fk) : 0, joy = st.joy, hit = spr(st, 'bite', 0, 420, 15, dt, st.fired ? (st.last ? 34 : 24) : 0), flare = spr(st, 'flare', s.recoil > .3 || joy > .05 ? 1 : 0, 210, 14, dt), back = Math.max(f, joy > .1 && joy < .75 ? 1 : 0) * PI, y = spr(st, 'turn', back, 130, 15, dt), dance = joy + st.win * .8;
@@ -93,7 +93,7 @@ export function nag(K) {
   K.part('neck', 0, .082, -.105); K.part('nag', 0, .138, -.142, 'neck'); K.add('neck', hose([[0, .074, -.098], [0, .106, -.112], [0, .138, -.142]], [.030, .0235, .0185], 11, 3), 'pearl'); K.add('neck', xf(torus(.0265, .0052, 6, 18), 0, .094, -.106, 1.25), 'engrave');
   K.add('nag', hose([[0, .134, -.134], [0, .136, -.158], [0, .122, -.190], [0, .115, -.204]], [.0190, .0205, .0140, .0135], 11, 3), 'pearl'); K.add('nag', xf(torus(.0165, .0032, 6, 16), 0, .1225, -.186, .42), 'red'); K.part('eye', 0, .142, -.160, 'nag'); for (const s of [-1, 1]) { const q = face(s * .0175, .141, -.160, s * PI / 2 + s * .45); K.add('eye', q(xf(ball(.0078, 10, 7), 0, 0, 0, 0, 0, 0, 1, 1.25, .5)), 'white'); K.add('eye', q(xf(new THREE.CircleGeometry(.0046, 10, .8, 5.2), 0, -.001, .0045, 0, 0, 0, 1, 1.25, 1)), 'pupil'); }
   for (const s of [-1, 1]) { const n = s > 0 ? 'earR' : 'earL'; K.part(n, s * .010, .150, -.140, 'nag'); K.add(n, xf(new THREE.ConeGeometry(.0075, .021, 8), s * .011, .158, -.140, -.12, 0, -s * .20, 1, 1, .6), 'pearl'); }
-  K.part('mane', 0, .118, -.112, 'neck'); for (let i = 0; i < 6; i++) { const k = i / 5, y = .152 - k * .062, z = -.142 + k * .050; K.add('mane', hose([[0, y, z], [(i & 1 ? 1 : -1) * .010, y + .004, z + .016], [(i & 1 ? 1 : -1) * .021, y - .016, z + .021]], [.0105, .0088, .0022], 7, 2), i & 1 ? 'red' : 'mustard', { chain: ['neck', 'mane'] }); }
+  K.part('mane', 0, .118, -.112, 'neck'); for (let i = 0; i < 5; i++) { const k = i / 4, y = .152 - k * .056, z = -.142 + k * .046; K.add('mane', hose([[0, y, z], [(i & 1 ? 1 : -1) * .008, y + .004, z + .014], [(i & 1 ? 1 : -1) * .017, y - .014, z + .019]], [.0100, .0085, .0022], 7, 2), 'red', { chain: ['neck', 'mane'] }); }
   K.add('nag', hose([[0, .152, -.142], [0, .164, -.156], [0, .150, -.170]], [.0085, .0078, .0020], 7, 2), 'red');
 }
 export function nagAct(p, s, st, dt) {

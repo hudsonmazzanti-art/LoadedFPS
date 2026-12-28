@@ -101,13 +101,13 @@ export function createFX(scene, camera, { quality = 'high' } = {}) {
     d[o + 5] = 1; d[o + 24] = 2;
     return o;
   }
-  function rib(ax, ay, az, bx, by, bz, life, w, type, a, b, jag, minK, delay) {
+  function rib(ax, ay, az, bx, by, bz, life, w, type, a, b, jag, minK, delay, style = 0) {
     const birth = now + delay, o = beams.alloc(birth + life), d = beams.data;
     d[o] = ax; d[o + 1] = ay; d[o + 2] = az; d[o + 3] = birth;
     d[o + 4] = bx; d[o + 5] = by; d[o + 6] = bz; d[o + 7] = life;
     d[o + 8] = a[0]; d[o + 9] = a[1]; d[o + 10] = a[2]; d[o + 11] = w;
     d[o + 12] = b[0]; d[o + 13] = b[1]; d[o + 14] = b[2]; d[o + 15] = type;
-    d[o + 16] = Math.random(); d[o + 17] = jag; d[o + 18] = minK; d[o + 19] = 0;
+    d[o + 16] = Math.random(); d[o + 17] = jag; d[o + 18] = minK; d[o + 19] = style;
   }
   function solid(pool, x, y, z, vx, vy, vz, delay, life, sx, sy, sz, a, b, grav, bounce, floor) {
     const birth = now + delay, o = pool.alloc(birth + life), d = pool.data;
@@ -127,10 +127,37 @@ export function createFX(scene, camera, { quality = 'high' } = {}) {
     solid(paper, x, y, z, vx, vy, vz, delay, life, s, 1, s * rnd(0.5, 1), c, c, 3.1, 0, y < 0 ? y : 0);
   }
 
+  // ---------------------------------------------------------------- whose shot is it: every weapon has its own drawing of a bang, a trail, a hit and what drops out of the side
+  // c, d: its own colours, used when no effect was rolled. shape: what flashes and marks a hit. pts: points on the bang. trail: see BEAM_F. drop: chip coin scrap shell cork spark
+  const LOOKS = {
+    snake: { c: '#37c26f', d: PAL.cream, shape: T.PIPS, n: 1, pts: 7, trail: 1, w: 1.2, drop: 'shell', dc: '#1f9a63' }, penny: { c: '#ff9a4a', d: '#fff0d2', shape: T.COIN, n: 0, pts: 6, trail: 2, w: 1, k: .8, drop: 'coin' },
+    double: { c: PAL.red, d: PAL.mustard, shape: T.HOOP, n: 0, pts: 13, trail: 3, w: 1, k: 1.35, drop: 'cork', puff: 2 }, black: { c: '#fff0d2', d: PAL.red, shape: 15, n: 2, pts: 8, trail: 4, w: 1.25, k: .85, drop: 'scrap' },
+    roller: { c: '#2ff0e0', d: PAL.cream, shape: T.HOOP, n: 0, pts: 16, trail: 5, w: 1.6, k: 1.2, drop: 'chip' }, craps: { c: PAL.red, d: PAL.cream, shape: T.PIPS, n: 5, pts: 9, trail: 0, k: 1.15, drop: 'chip', puff: 2 },
+    pinball: { c: PAL.mustard, d: PAL.red, shape: T.HOOP, n: 0, pts: 5, trail: 0, k: 1, drop: 'spark' }, shoe: { c: PAL.mustard, d: '#fff0d2', shape: T.SHOE, n: 0, pts: 8, trail: 0, k: 1.05, drop: 'spark', puff: 2 }, neon: { c: '#ff5a8c', d: '#2ff0e0', shape: T.HOOP, n: 0, pts: 6, trail: 0, k: .6, drop: '' },
+    sword: { c: PAL.cream, d: PAL.mustard, shape: 15, n: 2, pts: 12, trail: 0 }, flick: { c: '#fff0d2', d: PAL.red, shape: 15, n: -1, pts: 7, trail: 0 }, riffle: { c: PAL.mustard, d: PAL.red, shape: 15, n: -1, pts: 7, trail: 0 }, stud: { c: PAL.teal, d: '#fff0d2', shape: 15, n: -1, pts: 7, trail: 0 },
+    bones: { c: PAL.red, d: '#fff0d2', shape: T.PIPS, n: 4, pts: 9, trail: 0 }, fistful: { c: '#fff0d2', d: PAL.red, shape: T.PIPS, n: 3, pts: 9, trail: 0 }, boulder: { c: PAL.red, d: PAL.mustard, shape: T.PIPS, n: 5, pts: 11, trail: 0 }, cage: { c: PAL.pink, d: '#fff0d2', shape: T.HOOP, n: 0, pts: 8, trail: 0 }, raffle: { c: PAL.teal, d: '#fff0d2', shape: T.HOOP, n: 0, pts: 6, trail: 0 }, dauber: { c: PAL.pink, d: PAL.red, shape: T.HOOP, n: 0, pts: 8, trail: 0 },
+  };
+  for (const k in LOOKS) { const L = LOOKS[k]; L.ca = col(L.c); L.cb = col(L.d); L.dc = L.dc ? col(L.dc) : RED; }
+  let LK = null, hitT = -1, hitN = 0; const PLAIN = col(PAL.cream);
+  function look(id) { LK = LOOKS[id] || null; }
+  const mark = (L, x, y, z, delay, life, s0, s1, c, d) => { const n = L.shape === 15 && L.n < 0 ? (Math.random() * 4) | 0 : L.n; return sp(sprites, L.shape, x, y, z, delay, life, s0, s1, c, L.shape === T.PIPS ? (c === CREAM || c === PLAIN ? RED : CREAM) : d, n); };
+  /** what falls out of the side of the weapon in hand. at: where, side: unit vector to the right, floor: ground height */
+  function eject(id, at, side, floor = 0) {
+    const L = LOOKS[id]; if (!L || !L.drop || !ok(at) || !ok(side)) return; const x = at.x, y = at.y, z = at.z, n = L.drop === 'cork' ? 2 : 1;
+    for (let i = 0; i < n; i++) {
+      const v = rnd(.9, 1.6), vx = side.x * v + rnd(-.25, .25), vz = side.z * v + rnd(-.25, .25), vy = rnd(1.5, 2.3), k = L.drop;
+      if (k === 'scrap') { const o = sp(sprites, 15, x, y, z, 0, .42, .016, .024, Math.random() < .5 ? RED : INK, CREAM, (Math.random() * 4) | 0); move(o, vx, vy, vz, 1.5, 6); sprites.data[o + 21] = rnd(-9, 9); sprites.data[o + 25] = 0; sprites.data[o + 26] = -.05; solid(paper, x, y, z, vx * .7, vy, vz * .7, 0, .9, .055, 1, .078, CREAM, CREAM, 3.1, 0, floor); }
+      else if (k === 'coin' || k === 'chip') { const o = sp(sprites, T.COIN, x, y, z, 0, .40, .020, .021, k === 'coin' ? BROWN : RED, k === 'coin' ? MUSTARD : CREAM, 0); move(o, vx, vy, vz, .6, 9); sprites.data[o + 25] = 0; sprites.data[o + 26] = -.06; }
+      else if (k === 'spark') { const o = streak(x, y, z, vx * 2, vy, vz * 2, 0, .2, .05, MUSTARD, CREAM, 2, 8, .3); sprites.data[o + 25] = 0; sprites.data[o + 26] = -.1; sprites.data[o + 27] = 0; }
+      else { const s = k === 'cork' ? .034 : .020; solid(chunks, x, y, z, vx, vy, vz, 0, .8, s, s * 1.7, s, L.dc, INK, 12, .45, floor); }
+    }
+  }
+
   // ---------------------------------------------------------------- effects
   function tracer(from, to, colorHex, width = 1) {
     if (!ok(from) || !ok(to)) return;
-    const c = col(colorHex);
+    const c = col(colorHex); const L = LK && Math.hypot(from.x - cam.x, from.y - cam.y, from.z - cam.z) < 1.8 ? LK : null;
+    if (L) { const w = num(width, 1) * (L.w || 1); rib(from.x, from.y, from.z, to.x, to.y, to.z, 0.12, 0.024 * w, B.TRACER, c === PLAIN ? L.ca : c, CREAM, 0, 0.0029 * Math.min(w, 2), 0, L.trail); return; }
     rib(from.x, from.y, from.z, to.x, to.y, to.z, 0.12, 0.022 * num(width, 1), B.TRACER, c, CREAM, 0, 0.0026 * Math.min(num(width, 1), 2), 0);
   }
 
@@ -142,6 +169,13 @@ export function createFX(scene, camera, { quality = 'high' } = {}) {
     // first-person flashes sit 0.7 m from the eye; across the room they need to be bigger to read
     const dist = Math.hypot(pos.x - cam.x, pos.y - cam.y, pos.z - cam.z);
     const s = size * (0.076 + 0.03 * Math.min(dist, 14)), d = sprites.data;
+    if (LK && dist < 1.8) { // drawn for the eye behind the gun: it blooms round the barrel and never reaches the crosshair
+      const L = LK, q = (c === PLAIN) ? L.ca : c, S1 = (L.k || 1) * (.085 + .025 * Math.min(size, 1.5)), X = pos.x + dx * .05, Y = pos.y + dy * .05, Z = pos.z + dz * .05; let o = sp(sprites, T.BANG, X, Y, Z, 0, .075, S1 * .85, S1 * 1.22, q, CREAM, L.pts); d[o + 25] = 0; d[o + 26] = -.16;
+      o = mark(L, X, Y, Z, .012, .15, S1 * .35, S1 * (L.shape === T.HOOP ? 1.35 : .62), L.shape === T.HOOP ? L.cb : q, L.cb); d[o + 25] = 0; d[o + 26] = -.17; d[o + 20] = rnd(-.35, .35); if (L.shape !== T.HOOP) move(o, dx * .4 + rnd(-.5, .5), .35, dz * .4 + rnd(-.5, .5), 3, 0);
+      o = sp(sprites, T.DASHES, X, Y, Z, 0, .11, S1 * 1.0, S1 * 1.55, L.cb, CREAM, L.pts); d[o + 25] = 0; d[o + 26] = -.19;
+      if (L.puff && size > .7) for (let i = 0; i < L.puff; i++) { o = sp(sprites, T.PUFF, X, Y, Z, .03 + i * .02, .30, S1 * .25, S1 * .62, TAN, CREAM, 0); move(o, dx * 1.5 + rnd(-.5, .5), dy * 1.5 + .25, dz * 1.5 + rnd(-.5, .5), 4, 0); d[o + 25] = 0; d[o + 26] = -.12; }
+      return;
+    }
     let o = sp(sprites, T.STAR, pos.x + dx * s * .3, pos.y + dy * s * .3, pos.z + dz * s * .3, 0, 0.085, s * 0.8, s * 1.25, c, CREAM, 7);
     d[o + 25] = 0; d[o + 26] = -0.2;
     if (dx || dy || dz) {
@@ -159,6 +193,11 @@ export function createFX(scene, camera, { quality = 'high' } = {}) {
     let nx = 0, ny = 1, nz = 0;
     if (ok(normal)) { const l = Math.hypot(normal.x, normal.y, normal.z); if (l > 1e-5) { nx = normal.x / l; ny = normal.y / l; nz = normal.z / l; } }
     const x = pos.x + nx * .04, y = pos.y + ny * .04, z = pos.z + nz * .04;
+    if (LK) { // a small inked whack with the weapon's own mark in it; a pellet storm only draws the first few
+      if (now - hitT > .05) { hitT = now; hitN = 0; } if (hitN++ > 3) return; const L = LK, q = c === PLAIN ? L.ca : c, d = sprites.data; let o = sp(sprites, T.BANG, x, y, z, 0, .11, .10, .20, q, CREAM, L.pts); d[o + 27] = .013; o = sp(sprites, T.DASHES, x, y, z, 0, .17, .16, .33, q, CREAM, 7); d[o + 27] = .020;
+      if (hitN < 3) { o = mark(L, x, y, z, .03, .30, .06, L.shape === T.HOOP ? .24 : .12, q, L.cb); d[o + 27] = .010; d[o + 20] = rnd(-.4, .4); if (L.shape !== T.HOOP) { move(o, nx * 1.2 + rnd(-.8, .8), 1.7, nz * 1.2 + rnd(-.8, .8), 2, 7); d[o + 21] = rnd(-5, 5); } }
+      for (let i = 0; i < (low ? 1 : 2); i++) { const v = rnd(2.4, 4.6); streak(x, y, z, (nx + rnd(-.8, .8)) * v, (ny + rnd(-.4, .9)) * v, (nz + rnd(-.8, .8)) * v, 0, rnd(.14, .24), rnd(.1, .15), i & 1 ? q : MUSTARD, CREAM, 2, 9, .22); } return;
+    }
     let o = sp(sprites, T.STAR, x, y, z, 0, 0.16, 0.12, 0.27, c, CREAM, 8);
     sprites.data[o + 27] = 0.016;
     const n = low ? 3 : 5;
@@ -450,7 +489,7 @@ export function createFX(scene, camera, { quality = 'high' } = {}) {
 
   return {
     group, atlas, pools: { shadows, ground, beams, sprites, chips, chunks, confetti: paper, glyphs },
-    tracer, muzzle, impact, explosion, chipBurst, enemyPop, coinFountain, shockArc, fire, ring, telegraph, beam, dashLines, smoke, sparkle,
+    look, eject, tracer, muzzle, impact, explosion, chipBurst, enemyPop, coinFountain, shockArc, fire, ring, telegraph, beam, dashLines, smoke, sparkle,
     damageNumber, text3d, confetti, setShadows, update, clear,
     setReduceFlash(on) { flash.value = on ? .45 : 1; },
     dispose() {

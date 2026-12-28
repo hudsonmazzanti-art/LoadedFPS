@@ -36,7 +36,7 @@ const uniforms = (time, extra) => ({
 });
 
 // ------------------------------------------------------------------ Paper shapes (billboards, streaks, floor decals)
-export const T = { DISC: 0, STAR: 1, RING: 2, PUFF: 3, FLAME: 4, SPARK: 5, STREAK: 6, TELE: 7, SUIT: 8 };
+export const T = { DISC: 0, STAR: 1, RING: 2, PUFF: 3, FLAME: 4, SPARK: 5, STREAK: 6, TELE: 7, SUIT: 8, BANG: 9, COIN: 10, SHOE: 11, PIPS: 12, DASHES: 13, HOOP: 14 };
 export const SPRITE_LAYOUT = [['iA', 4], ['iB', 4], ['iC', 4], ['iD', 4], ['iE', 4], ['iF', 4], ['iG', 4]];
 
 const SPRITE_V = `
@@ -171,6 +171,23 @@ void main(){
     a = max(max(rim, tick), max(edge, body));
     col = mix(vec3(0.0123,0.0047,0.0037), mix(col, vB.rgb, max(max(tick, edge), last)), a);
     a = max(a, cov(r-R-0.025)*0.5);
+  } else if (ty > 8 && ty != 15) {                // hand-inked: a fat dark outline round a flat colour
+    vec3 ink = vec3(0.0123,0.0047,0.0037); float d = 1.0, in_ = 1.0, pop = smoothstep(1.0, 0.55, t);
+    if (ty == 9) {                                // bang: uneven points, pale heart, bites itself hollow
+      float e = starEdge(atan(p.y,p.x)+PI, vB.a, seed, 0.44); float q = r/e, hole = smoothstep(0.35,1.0,t);
+      a = cov(q-0.98)*(1.0-cov(q-hole)*step(0.001,hole)); col = mix(ink, vA.rgb, cov(q-0.80)*(1.0-cov(q-hole-0.13)*step(0.001,hole))); col = mix(col, vB.rgb, cov(q-0.50)*step(hole,0.45)); a *= mix(1.0,uFlash,0.5);
+    } else if (ty == 10) {                        // coin turning on its edge
+      vec2 q = vec2(p.x/max(abs(cos(vI.w*26.0+seed*6.0)),0.22), p.y); r = length(q); a = cov(r-0.92); col = mix(ink, vA.rgb, cov(r-0.76)); col = mix(col, vB.rgb, cov(abs(r-0.52)-0.07)); col = mix(col, vB.rgb, cov(max(abs(q.x)-0.09,abs(q.y)-0.3)));
+    } else if (ty == 11) {                        // horseshoe
+      vec2 q = vec2(abs(p.x), p.y); d = abs(length(vec2(q.x, max(q.y,0.0)*0.95+min(q.y,0.0)*0.12))-0.60)-0.26; d = max(d, -q.y-0.80); a = cov(d); col = mix(ink, vA.rgb, cov(d+0.10)); col = mix(col, ink, cov(length(vec2(abs(q.x-0.59),abs(abs(q.y-0.02)-0.32)))-0.075));
+    } else if (ty == 12) {                        // die face, param = number
+      vec2 q = abs(p); d = length(max(q-0.56,0.0))-0.24; a = cov(d); col = mix(ink, vA.rgb, cov(d+0.13)); float w = floor(vB.a+0.5), k = 1.0; if (mod(w,2.0) > 0.5) k = min(k, r-0.15); if (w > 1.5) k = min(k, min(length(p-vec2(0.36)),length(p+vec2(0.36)))-0.15); if (w > 3.5) k = min(k, min(length(p-vec2(0.36,-0.36)),length(p-vec2(-0.36,0.36)))-0.15); col = mix(col, vB.rgb, cov(k));
+    } else if (ty == 13) {                        // little strokes flying outward, the draughtsman's "whack"
+      float n = vB.a, x = (atan(p.y,p.x)/(2.0*PI)+0.5)*n, f = abs(fract(x)-0.5), i = floor(x), l = 0.62+0.36*hash(i+seed*9.0), a0 = mix(0.26,0.86,t), w = 0.11*(1.0-t)+0.02; float hw = f*2.0*PI/n*r; a = cov(hw-w)*cov(r-l)*(1.0-cov(r-a0*l)); col = mix(ink, vA.rgb, cov(hw-w*0.5)*cov(r-l+0.06));
+    } else {                                      // hoop: an inked ring that thins as it opens
+      float th = mix(0.34,0.05,t); a = cov(r-0.96)*(1.0-cov(r-0.96+th)); col = mix(ink, vA.rgb, cov(abs(r-0.96+th*0.5)-th*0.5+0.09*(1.0-t)));
+    }
+    a *= step(0.02,pop);
   } else {                                        // card suits: heart, diamond, spade, club
     float s = min(1.0, (1.0-t)*4.0); vec2 q = p/max(s,0.05); q.x = abs(q.x); float d;
     float w = floor(vB.a+0.5);
@@ -182,7 +199,7 @@ void main(){
       float tri = max(dot(h-vec2(0.0,-0.88), normalize(vec2(1.0,-0.84))), h.y-0.34);
       d = min(lobe, tri);
       if (w == 2.0) d = min(d, max(q.x-0.1-max(-q.y-0.45,0.0)*0.6, max(-q.y-0.95, q.y))); }
-    a = cov(d);
+    a = cov(d); if (ty == 15) { a = cov(d-0.10); col = mix(vec3(0.0123,0.0047,0.0037), vA.rgb, cov(d+0.03)); }
   }
   a *= vA.a;
   if (a < 0.01) discard;
@@ -199,13 +216,13 @@ export const spriteMaterial = (time, flash, flat) => new THREE.ShaderMaterial({
 export const B = { TRACER: 0, BEAM: 1, ARC: 2, LINE: 3 };
 export const BEAM_LAYOUT = [['iA', 4], ['iB', 4], ['iC', 4], ['iD', 4], ['iE', 4]];
 const BEAM_V = `
-attribute vec4 iA, iB, iC, iD, iE;   // a,birth | b,life | colA,width | colB,type | seed,jag,minK,-
+attribute vec4 iA, iB, iC, iD, iE;   // a,birth | b,life | colA,width | colB,type | seed,jag,minK,tracer style
 uniform float uTime;
 #define SEGS 8.0
-varying vec2 vP; varying vec4 vA; varying vec4 vB; varying vec4 vI;
+varying vec2 vP; varying vec4 vA; varying vec4 vB; varying vec4 vI; varying float vSt;
 ${FOG_V}${HASH}
 void main(){
-  float age = uTime - iA.w;
+  float age = uTime - iA.w; vSt = iE.w;
   vA = iC; vB = iD; vI = vec4(0.0); vP = vec2(position.x*2.0, position.y+0.5); vFogD = 0.0;
   if (age < 0.0 || age >= iB.w) { ${DEAD} return; }
   float t = age/iB.w, s = position.y+0.5, side = position.x*2.0, w = iC.w; int ty = int(iD.w+0.5);
@@ -236,13 +253,14 @@ void main(){
   if (ty != 3) w = max(w, d*iE.z*(ty == 0 ? 1.0-t*0.6 : 1.0));
   if (ty == 0) w = min(w, d*0.013); else if (ty == 1) w = min(w, d*0.035);
   p += n*side*w;
+  if (ty == 0 && iE.w > 0.5 && iE.w < 1.5) p += n*sin(u*17.0+iE.x*6.0-age*60.0)*min(d*0.0075,0.10)*smoothstep(0.0,0.25,u)*smoothstep(1.0,0.8,u); // a tracer that slithers
   if (len < 1e-4) { ${DEAD} return; }
   vI = vec4(float(ty), t, u*len, age); vFogD = d;
   gl_Position = projectionMatrix*vec4(p,1.0);
 }`;
 const BEAM_F = `
 precision highp float;
-varying vec2 vP; varying vec4 vA; varying vec4 vB; varying vec4 vI;
+varying vec2 vP; varying vec4 vA; varying vec4 vB; varying vec4 vI; varying float vSt;
 ${FOG_F}
 float cov(float d){ return clamp(0.5 - d/max(fwidth(d),1e-4), 0.0, 1.0); }
 void main(){
@@ -254,7 +272,9 @@ void main(){
   } else if (ty == 1) {
     float dash = step(0.5, fract(vI.z*1.1 - vI.w*9.0));
     col = mix(vA.rgb, vB.rgb, cov(v-mix(0.3,0.58,dash)));
-  } else col = mix(vA.rgb, vB.rgb, cov(v-0.5));
+  } else { col = mix(vA.rgb, vB.rgb, cov(v-0.5));
+    if (vSt > 1.5) { vec3 ink = vec3(0.0123,0.0047,0.0037); float s = fract(vI.z*(vSt < 2.5 ? 1.9 : 0.75)); // 2 pennies in a row, 3 fat and inked, 4 diamonds, 5 rings on a wire
+      if (vSt < 2.5) { a *= step(s,0.62); col = mix(vA.rgb, vB.rgb, cov(v-0.45)); } else if (vSt < 3.5) col = mix(ink, mix(vA.rgb, vB.rgb, cov(v-0.34)), cov(v-0.74)); else if (vSt < 4.5) { float w = 1.0-abs(s-0.5)*2.6; a = max(cov(v-w), cov(v-0.14)); col = mix(vA.rgb, vB.rgb, cov(v-w*0.45)); } else { a = max(cov(v-0.22), cov(v-0.96)*step(s,0.16)); } } }
   if (ty == 3) a *= 0.8;
   if (a < 0.01) discard;
   gl_FragColor = vec4(applyFog(col, 0.4), a);
