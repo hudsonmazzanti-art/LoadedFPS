@@ -144,7 +144,7 @@ function even(dt) {
   tick = near0; const n = Math.max(1, Math.round((dt + carry) / tick)), q = n * tick; carry += dt - q; if (Math.abs(carry) > tick * .9 || n > 4) { carry = 0; return dt; } return q;
 }
 function frame(now) {
-  requestAnimationFrame(frame); const real = (now - clock) / 1000; clock = now; if (real <= 0) return; const dt = Math.min(even(real), .05); T += dt;
+  requestAnimationFrame(frame); input.holds(performance.now()); const real = (now - clock) / 1000; clock = now; if (real <= 0) return; const dt = Math.min(even(real), .05); T += dt;
   if (screen === 'game' && !paused && real < .3 && S.quality === 'auto') {
     cool -= real; if (real > .0225) slowF += 1; else slowF = Math.max(0, slowF - .5); if (real < .0175) fastF++; else fastF = Math.max(0, fastF - 20);
     // a step down is small and waits for a moment that hides it: a kill, a quick turn, a shake. A step up only happens between rounds
