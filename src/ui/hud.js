@@ -19,7 +19,7 @@ export function createHud(root, play) {
     <div class="h-top"><div class="h-pot">${I.chip}<b class="num pot-n">0</b><b class="num ride"></b></div>
       <div class="h-heat"><span class="ht-ic">${I.flame}</span><b class="num ht-n">1</b><div class="bar"><i class="fill"></i></div></div>
       <div class="h-boss"><b></b><div class="bar"><i class="lag"></i><i class="fill"></i></div><p class="bs-t"></p></div></div>
-    <div class="h-cross"><i></i><i></i><i></i><i></i><u></u></div><div class="h-cue" aria-live="off"></div><div class="h-hits"></div><div class="h-hurt"></div>
+    <div class="h-cross"><i></i><i></i><i></i><i></i><u></u></div><div class="h-cue" aria-live="off"></div><svg class="h-way" viewBox="-30 -30 60 60" aria-hidden="true"><path d="M-22-9H2V-22L25 0 2 22V9H-22z"/></svg><div class="h-hits"></div><div class="h-hurt"></div>
     <div class="h-hero"></div><div class="h-prompt"></div>
     <div class="h-gun"><div class="h-eff"></div><div class="h-reels">${bulbs(17, 5)}<div class="rl"></div><div class="rl"></div><div class="rl"></div>
       <div class="h-ammo"><b class="num"></b><span class="num"></span></div><div class="bar am-bar"><i class="fill"></i></div></div><div class="h-weap"><b></b><span class="h-second"></span></div></div>
@@ -27,7 +27,7 @@ export function createHud(root, play) {
   root.append(hud);
   const q = s => $(hud, s), c = {};
   const E = { hpN: q('.hp-n'), hpM: q('.hp-max'), hpF: q('.hp-bar .fill'), hpL: q('.hp-bar .lag'), hp: q('.h-hp'), low: q('.h-low'), dash: q('.h-dash'), pot: q('.h-pot'), potN: q('.pot-n'), ride: q('.ride'), heat: q('.h-heat'), heatN: q('.ht-n'), heatF: q('.h-heat .fill'),
-    wave: q('.h-wave b'), left: q('.h-wave span'), mod: q('.h-mod'), boss: q('.h-boss'), bossN: q('.h-boss b'), bossF: q('.h-boss .fill'), bossL: q('.h-boss .lag'), bossT: q('.bs-t'), cue: q('.h-cue'), cross: q('.h-cross'), ticks: $$(hud, '.h-cross i'), prompt: q('.h-prompt'), eff: q('.h-eff'),
+    wave: q('.h-wave b'), left: q('.h-wave span'), mod: q('.h-mod'), boss: q('.h-boss'), bossN: q('.h-boss b'), bossF: q('.h-boss .fill'), bossL: q('.h-boss .lag'), bossT: q('.bs-t'), cue: q('.h-cue'), way: q('.h-way'), cross: q('.h-cross'), ticks: $$(hud, '.h-cross i'), prompt: q('.h-prompt'), eff: q('.h-eff'),
     reels: q('.h-reels'), rl: $$(hud, '.rl'), am: q('.h-ammo b'), mag: q('.h-ammo span'), amF: q('.am-bar .fill'), weap: q('.h-weap b'), second: q('.h-second'), hand: q('.h-hand'), handC: q('.hh-cards'), handN: q('.hh-name span'), handM: q('.hh-name b'), frenzy: q('.h-frenzy') };
   const strips = E.rl.map(r => { const s = stripCanvas(); r.append(s); r.append(el('<em></em>')); return s; });
   const effs = {};
@@ -70,6 +70,7 @@ export function createHud(root, play) {
     const sp = Math.round(Math.max(4, s.spread || 0)); if (set('spr', sp)) for (let i = 0; i < 4; i++) E.ticks[i].style.transform = `rotate(${i * 90}deg) translateY(${-sp}px)`;
     const pr = s.prompt || ''; if (set('prompt', pr)) { if (pr) { E.prompt.textContent = pr; anim(E.prompt, [{ transform: 'translateY(8px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 220); } hud.classList.toggle('prompting', !!pr); }
     const cu = !!(s.canUse ?? pr); if (set('cu', cu)) touch?.classList.toggle('can-use', cu);
+    const wy = s.way?.on ? `translate(${Math.round((s.way.x * .5 + .5) * innerWidth)}px,${Math.round((.5 - s.way.y * .5) * innerHeight)}px) rotate(${Math.round(s.way.a * 57.3)}deg)` : ''; if (set('way', wy)) { E.way.style.visibility = wy ? 'visible' : 'hidden'; if (wy) E.way.style.transform = wy; }
     // reels
     for (let i = 0; i < 3; i++) {
       const r = s.reels?.[i]; if (!r) continue;
