@@ -1,4 +1,5 @@
 import { COMPS, WEAPONS, SKINS } from './config.js';
+import { heroSave } from './heroes/index.js';
 const KEY = 'loaded.save.v1';
 export const DEFAULT_SETTINGS = { sens: 1, aimAssist: true, autoFire: true, sfx: .9, music: .6, shake: 1, fov: 90, quality: 'auto', reduceFlash: false, invertY: false, leftHanded: false, buttonSize: 1.1, lookSmooth: true, fireButton: false, film: 'colour' };
 const fresh = () => ({
@@ -10,7 +11,7 @@ export function loadSave() {
   const s = fresh();
   let o = null;
   try { o = JSON.parse(localStorage.getItem(KEY)); } catch {}
-  if (!o || typeof o !== 'object') return s;
+  if (!o || typeof o !== 'object') return heroSave(s, null);
   s.bank = Math.max(0, Math.floor(num(o.bank, 0)));
   s.best = { wave: num(o.best?.wave, 0), pot: num(o.best?.pot, 0) };
   for (const k in o.weapons || {}) if (WEAPONS[k] && o.weapons[k]) s.weapons[k] = true;
@@ -22,6 +23,6 @@ export function loadSave() {
   for (const k in DEFAULT_SETTINGS) if (typeof o.settings?.[k] === typeof DEFAULT_SETTINGS[k]) s.settings[k] = o.settings[k];
   s.settings.buttonSize = Math.min(1.4, Math.max(.8, s.settings.buttonSize));
   s.totals = { kills: num(o.totals?.kills, 0), jackpots: num(o.totals?.jackpots, 0) };
-  return s;
+  return heroSave(s, o);
 }
 export function store(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} }

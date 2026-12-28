@@ -1,4 +1,5 @@
 // In-game HUD. update(s) runs every frame: everything is diffed and per-frame motion is transform/opacity only.
+import { HEROES } from '../heroes/index.js';
 import { SYMBOLS, SYMBOL_IDS, WEAPONS } from '../config.js';
 import { el, $, $$, fmt, mult, anim, bulbs, esc, calm, SPRING, OUT, IN } from './dom.js';
 import { I } from './icons.js';
@@ -19,7 +20,7 @@ export function createHud(root, play) {
       <div class="h-heat"><span class="ht-ic">${I.flame}</span><b class="num ht-n">1</b><div class="bar"><i class="fill"></i></div></div>
       <div class="h-boss"><b></b><div class="bar"><i class="lag"></i><i class="fill"></i></div><p class="bs-t"></p></div></div>
     <div class="h-cross"><i></i><i></i><i></i><i></i><u></u></div><div class="h-cue" aria-live="off"></div><div class="h-hits"></div><div class="h-hurt"></div>
-    <div class="h-prompt"></div>
+    <div class="h-hero"></div><div class="h-prompt"></div>
     <div class="h-gun"><div class="h-eff"></div><div class="h-reels">${bulbs(17, 5)}<div class="rl"></div><div class="rl"></div><div class="rl"></div>
       <div class="h-ammo"><b class="num"></b><span class="num"></span></div><div class="bar am-bar"><i class="fill"></i></div></div><div class="h-weap"><b></b><span class="h-second"></span></div></div>
   </div>`);
@@ -63,6 +64,8 @@ export function createHud(root, play) {
     const cn = s.charms?.length || 0; if (set('charms', cn)) { const box = q('.h-charms'); box.innerHTML = (s.charms || []).map(id => charmSVG(id)).join(''); box.hidden = !cn; }
     const bk = s.boss?.name || ''; if (set('boss', bk)) { E.boss.hidden = !bk; lagBoss = 1; hud.classList.toggle('bossy', !!bk); root.classList.toggle('bossing', !!bk); if (bk) { E.bossN.textContent = bk; anim(E.boss, [{ opacity: 0, transform: 'scaleX(.3)' }, { opacity: 1, transform: 'none' }], 600, { easing: SPRING }); } }
     const say = s.boss?.cue || ''; if (set('cue', say)) { E.cue.classList.toggle('on', !!say); hud.classList.toggle('cueing', !!say); if (say) { E.cue.textContent = say; anim(E.cue, [{ transform: 'translate(-50%,0) scale(1.2)' }, { transform: 'translate(-50%,0)' }], 220, { easing: SPRING }); } }
+    if (set('heroId', s.heroId)) { const d = HEROES[s.heroId]?.hud, x = q('.h-hero'); x.innerHTML = (d?.css ? `<style>${d.css}</style>` : '') + (d?.html || ''); hud.dataset.hero = s.heroId; hud.classList.toggle('blade', s.heroId !== 'lucky' || s.weapon?.id === 'sword'); d?.mount?.(x); }
+    if (s.hero) HEROES[s.heroId].hud?.update?.(q('.h-hero'), s.hero, set);
     if (s.boss) { if (set('bst', s.boss.text || '')) { E.bossT.textContent = s.boss.text || ''; E.bossT.hidden = !s.boss.text; if (s.boss.text) anim(E.bossT, [{ transform: 'scale(1.12)' }, { transform: 'none' }], 240, { easing: SPRING }); } if (set('bso', !!s.boss.open)) E.boss.classList.toggle('open', !!s.boss.open); if (set('bsg', !!s.boss.guard)) E.boss.classList.toggle('guard', !!s.boss.guard); sx(E.bossF, 'bf', s.boss.frac); lagBoss += (s.boss.frac - lagBoss) * Math.min(1, dt * 3); sx(E.bossL, 'bl', lagBoss); }
     const sp = Math.round(Math.max(4, s.spread || 0)); if (set('spr', sp)) for (let i = 0; i < 4; i++) E.ticks[i].style.transform = `rotate(${i * 90}deg) translateY(${-sp}px)`;
     const pr = s.prompt || ''; if (set('prompt', pr)) { if (pr) { E.prompt.textContent = pr; anim(E.prompt, [{ transform: 'translateY(8px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 220); } hud.classList.toggle('prompting', !!pr); }
@@ -79,7 +82,7 @@ export function createHud(root, play) {
     if (set('ammo', s.ammo)) { E.am.textContent = s.ammo; E.am.classList.toggle('low', s.ammo <= Math.max(1, s.mag * .25)); }
     if (set('mag', s.mag)) E.mag.textContent = '/' + s.mag;
     sx(E.amF, 'amf', s.ammo / s.mag);
-    if (set('weap', s.weapon?.id)) { const bl = s.weapon?.id === 'sword'; hud.classList.toggle('blade', bl); touch?.classList.toggle('blade', bl); E.weap.textContent = s.weapon?.name || ''; flash(); }
+    if (set('weap', s.weapon?.id)) { const bl = s.weapon?.id === 'sword'; hud.classList.toggle('blade', bl || s.heroId !== 'lucky'); touch?.classList.toggle('blade', bl); E.weap.textContent = s.weapon?.name || ''; flash(); }
     const sk = s.second?.id || ''; if (set('second', sk)) { E.second.innerHTML = sk ? gunSVG(sk) : ''; touch?.classList.toggle('can-swap', !!sk); }
     for (const k in EFF) { const v = s.effects?.[k] | 0; if (set('e' + k, v)) { const n = effs[k]; n.hidden = !v; if (v) { n.lastChild.textContent = v; bump(n, 1.3); } } }
     // hand

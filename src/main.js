@@ -72,7 +72,7 @@ function setCast(on) {
 }
 function title() {
   screen = 'title'; paused = false; game.running = false; game.clearAll(); game.updChipsHide?.(); if (game.vm) vmRoot.remove(game.vm.root); setWorld('lounge'); world.setMood('fight'); audio.setLoaded(false); audio.setLowHealth(0); audio.setMusic('menu'); setCast(true); input.setActive(false); ui.hideHud();
-  ui.title({ bank: save.bank, best: save.best, weapon: { id: save.weapon, name: WEAPONS[save.weapon].name }, settings: S, first: save.runs === 0, canContinue: false, on: { play, shop, settings: () => settings(title), how: () => { screen = 'how'; ui.how({ on: { back: title } }); } } });
+  ui.title({ bank: save.bank, best: save.best, weapon: { id: save.heroes[save.hero].weapon, name: WEAPONS[save.heroes[save.hero].weapon].name }, settings: S, first: save.runs === 0, canContinue: false, on: { play, shop, settings: () => settings(title), how: () => { screen = 'how'; ui.how({ on: { back: title } }); } } });
 }
 async function play() {
   audio.unlock(); await ui.fade(true); setCast(false); ui.hideAll(); screen = 'game'; paused = false; try { game.start(); } catch (e) { console.error(e); throw e; } input.lock(); ui.fade(false);
@@ -89,8 +89,8 @@ const pay = n => { if (save.bank < n) return false; save.bank -= n; return true;
 function shop() {
   screen = 'shop'; audio.setMusic('shop'); preview(save.weapon, save.skin);
   ui.shop({ ...view(), on: {
-    buyWeapon: id => { if (save.weapons[id] || !pay(WEAPONS[id].price)) return null; save.weapons[id] = true; save.weapon = id; persist(); preview(id, save.skin); return view(); },
-    equipWeapon: id => { if (!save.weapons[id]) return null; save.weapon = id; persist(); preview(id, save.skin); return view(); },
+    buyWeapon: id => { if (save.weapons[id] || !pay(WEAPONS[id].price)) return null; save.weapons[id] = true; save.weapon = save.heroes.lucky.weapon = id; persist(); preview(id, save.skin); return view(); },
+    equipWeapon: id => { if (!save.weapons[id]) return null; save.weapon = save.heroes.lucky.weapon = id; persist(); preview(id, save.skin); return view(); },
     buyComp: id => { const l = save.comps[id] || 0; if (l >= COMPS[id].max || !pay(compCost(id, l))) return null; save.comps[id] = l + 1; persist(); return view(); },
     dip: () => { if (!pay(DIP_COST)) return null; let r = Math.random(), rar = 'common'; for (const k in RARITY) { rar = k; if ((r -= RARITY[k].odds) < 0) break; } const pool = Object.keys(SK).filter(k => SK[k].rarity === rar), id = pool[Math.random() * pool.length | 0], dupe = !!save.skins[id], refund = dupe ? 150 : 0; save.skins[id] = true; save.bank += refund; persist(); return { result: id, dupe, refund, data: view() }; },
     equipSkin: id => { if (!save.skins[id]) return null; save.skin = id; persist(); preview(save.weapon, id); return view(); },

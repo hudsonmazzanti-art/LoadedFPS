@@ -1,5 +1,6 @@
 // Side-on gun silhouettes and skin patterns for the shop, 200 x 100.
 import { SKINS } from '../config.js';
+import { HEROES } from '../heroes/index.js';
 let uid = 0;
 const PAT = {
   plain: () => '', gold: () => `<path d="M0 0h30L10 60H-20zM50 0h10L40 60H30z" fill="#fff0d2" opacity=".55"/>`,
@@ -23,6 +24,7 @@ const G = {
   roller: (s, b) => `<path d="M4 38h28v26H16q-12 0-12-8z" fill="${s.grip}"/><path d="M54 60l-8 34h20l10-34z" fill="${s.grip}"/><rect x="96" y="22" width="100" height="10" rx="4" fill="${s.metal}"/><rect x="96" y="50" width="100" height="10" rx="4" fill="${s.metal}"/><g fill="${s.accent}"><rect x="118" y="18" width="8" height="46" rx="3"/><rect x="138" y="18" width="8" height="46" rx="3"/><rect x="158" y="18" width="8" height="46" rx="3"/><rect x="178" y="18" width="8" height="46" rx="3"/></g><path d="M24 26q0-8 10-8h72v46H34q-10 0-10-10z" fill="${b}"/><circle cx="66" cy="8" r="7" fill="${s.metal}"/><rect x="40" y="4" width="52" height="8" rx="4" fill="${s.metal}"/>${drum(42, 28, s, 14, 26)}`,
   craps: (s, b) => `<path d="M50 58l-10 38h24l10-38z" fill="${s.grip}"/><path d="M6 34h26v22H18q-12 0-12-8z" fill="${s.grip}"/><rect x="116" y="18" width="68" height="44" rx="8" fill="${s.metal}"/><rect x="178" y="12" width="16" height="56" rx="7" fill="${s.accent}"/><path d="M26 28q0-12 12-12h92v48H38q-12 0-12-12z" fill="${b}"/><g transform="translate(126 80) rotate(12)"><rect x="-14" y="-14" width="28" height="28" rx="6" fill="#fff0d2"/><g fill="#d8321f"><circle cx="-6" cy="-6" r="3"/><circle cx="6" cy="6" r="3"/><circle cx="6" cy="-6" r="3"/><circle cx="-6" cy="6" r="3"/></g></g>${drum(48, 27, s, 15, 26)}`,
 };
+for (const h in HEROES) Object.assign(G, HEROES[h].art || {});
 export function gunSVG(id, skin = 'house', cls = '') {
   const s = SKINS[skin] || SKINS.house, u = 'g' + (++uid), p = PAT[s.pattern](s);
   return `<svg class="gun ${cls}" viewBox="0 0 200 100" aria-hidden="true"><defs><pattern id="${u}" width="60" height="60" patternUnits="userSpaceOnUse"><rect width="60" height="60" fill="${s.body}"/>${p}</pattern></defs><g stroke="#211510" stroke-width="2.6" stroke-linejoin="round">${G[id](s, `url(#${u})`)}</g></svg>`;

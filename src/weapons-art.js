@@ -5,6 +5,8 @@ import { Kit, loungeMaterial, glassMaterial, shared } from './weapons/kit.js';
 import { GUNS, FRONT } from './weapons/guns.js';
 import { HOUSE, drumGeometry, drumMaterial } from './weapons/reels.js';
 import { pickupProp, projectileProp, chipInstanced } from './weapons/props.js';
+import { HEROES } from './heroes/index.js';
+for (const h in HEROES) Object.assign(GUNS, HEROES[h].models || {}); // hero weapons use the same builder shape as GUNS, plus pose(aspect, out, p) and fingers of their own
 export { drawSymbol, SYMBOL_ATLAS } from './symbols.js';
 export { getSkinCanvas } from './weapons/skins.js';
 
@@ -13,6 +15,7 @@ const N = STRIP.length, clamp = (x, a, b) => x < a ? a : x > b ? b : x, ss = (a,
 /** Recommended root pose in camera space. aspect = width / height. Writes into out {position, rotation}-like (an Object3D works). */
 export function viewPose(weaponId, aspect, out) {
   const p = ss(.55, 1.5, aspect); // 0 = phone portrait, 1 = landscape
+  if (GUNS[weaponId]?.pose) { GUNS[weaponId].pose(aspect, out, p); return out; }
   if (weaponId === 'sword') { out.position.set(.100 + .215 * p, -.310 + .030 * p, -.640 + .02 * p); out.rotation.set(1.10, -.42 + .16 * p, .10); return out; } // held upright in both hands, blade leaning out of the way
   out.position.set(.026 + .184 * p, -.243 + .040 * p, -.545 + .130 * p);
   out.rotation.set(.015 + .015 * p, .02 + .10 * p, -.03 * p);

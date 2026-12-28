@@ -28,11 +28,11 @@ export const CHARMS = {
   crowbar:  { tier: 3, name: 'Crowbar',        desc: 'Bosses take 25% more damage and stay open 3 seconds longer' },
   haunted:  { tier: 3, name: 'Haunted reels',  desc: 'Each reel attacks as it stops: fire, lightning, blasts, even anvils' },
 };
-export const CHARM_IDS = Object.keys(CHARMS);
+export const CHARM_IDS = Object.keys(CHARMS); // the shared set; heroes add more to CHARMS
 const take = (a, rnd) => a.splice(rnd() * a.length | 0, 1)[0];
 // n distinct charms you do not own. Runs down through lower tiers first, then up, when a tier is sold out.
-export function rollCharms(owned, tier, n, rnd = Math.random) {
-  const out = []; for (const t of [tier, tier - 1, tier - 2, tier + 1, tier + 2]) { const pool = CHARM_IDS.filter(id => CHARMS[id].tier === t && !owned.includes(id)); while (pool.length && out.length < n) out.push(take(pool, rnd)); } return out;
+export function rollCharms(owned, tier, n, rnd = Math.random, allow = () => true) {
+  const out = [], ALL = Object.keys(CHARMS).filter(allow); for (const t of [tier, tier - 1, tier - 2, tier + 1, tier + 2]) { const pool = ALL.filter(id => CHARMS[id].tier === t && !owned.includes(id)); while (pool.length && out.length < n) out.push(take(pool, rnd)); } return out;
 }
 // What a result is worth. result: 0 lost, 1 push or small, 2 won, 3 won big. Boss tables pay better.
 export const prizeFor = (result, boss) => boss ? [{ tier: 1, n: 3, picks: 1 }, { tier: 2, n: 3, picks: 1 }, { tier: 2, n: 3, picks: 2 }, { tier: 3, n: 3, picks: 2 }][result] : [{ tier: 1, n: 2, picks: 1 }, { tier: 1, n: 3, picks: 1 }, { tier: 2, n: 3, picks: 1 }, { tier: 3, n: 3, picks: 1 }][result];
