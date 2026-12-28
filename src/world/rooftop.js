@@ -71,12 +71,12 @@ export default function* rooftop(K, sym) {
     { id: 'lobby', text: 'Lobby', bg: '#f3b63a', fg: '#5a1420', sh: '#fff0d2', w: 512, h: 180 },
   ]); K.rects = sheet.rects; K.track(sheet.t);
   yield;
-  const tile = (yield, K.track(T.deckTile())), wood = (yield, K.track(T.deckWood())), wal = (yield, K.track(T.walnut()));
+  const tile = (yield 'big', K.track(T.deckTile())), wood = (yield 'big', K.track(T.deckWood())), wal = (yield 'big', K.track(T.walnut()));
   K.batch('deck', { map: tile, floor: true }).batch('wood', { map: wood, floor: true }).batch('walnut', { map: wal }).batch('sign', { map: sheet.t }).batch('sym', { map: sym }).batch('leaf', { side: THREE.DoubleSide }).batch('city', { noFog: true, glowU: cityG }).batch('citywin', { noFog: true });
 
   // ---------------------------------------------------------------- deck, parapet
   K.use('deck', () => { K.floor(-18, -18, 18, -5.3, 0, 3, '#d2c6cc'); K.floor(-18, 3.3, 18, 18, 0, 3, '#d2c6cc'); K.floor(-18, -5.3, -6.3, 3.3, 0, 3, '#d2c6cc'); K.floor(6.3, -5.3, 18, 3.3, 0, 3, '#d2c6cc'); });
-  yield;
+  yield 'big';
   K.solid(0, 0, -18.5, 38, 10, 1, { wall: true }).solid(0, 0, 18.5, 38, 10, 1, { wall: true }).solid(-18.5, 0, 0, 1, 10, 38, { wall: true }).solid(18.5, 0, 0, 1, 10, 38, { wall: true });
   for (let s = 0; s < 4; s++) K.at(0, 0, 0, s * Math.PI / 2, () => { K.slab(0, 0, -18.3, 37.2, 1.0, .6, ['#8a3a34', PAL.cream], { q: 1.5 }); K.box(0, .98, -18.3, 37.4, .16, .84, PAL.cream, { b: .06 }); for (let i = 0; i < 24; i++) K.add(three(new THREE.CylinderGeometry(.27, .27, .05, 14)), -16.9 + i * 1.47, .54, -17.99, i & 1 ? PAL.orange : PAL.teal, { rx: Math.PI / 2 });
     for (let i = 0; i <= 6; i++) { const x = -18 + i * 6; if (i < 6) K.bulbLine([0, 1, 2, 3, 4, 5, 6, 7, 8].map(k => { const t = k / 8; return [x + t * 6, 3.5 - Math.sin(t * Math.PI) * .8, -18]; }), .75, .075, ['#ffd27a', '#ff9a5a'], { mode: 2, off: i * .3 }); K.cyl(x, 1.1, -18.1, .05, 2.45, WDD, { seg: 6 }); K.ball(x, 3.6, -18.1, .1, GOLD, { seg: 8, vseg: 5, gloss: .7 }); K.tube([0, 1, 2, 3, 4].map(k => { const t = k / 4; return [Math.min(18, x + t * 6), 3.55 - Math.sin(t * Math.PI) * .8, -18.02]; }), .014, WDD, { seg: 3, n: 8 }); } });
@@ -99,7 +99,7 @@ export default function* rooftop(K, sym) {
     K.round(0, 0, -1, 1.5, .88); K.solid(Math.sin(.5) * 1.35, .45, -1 + Math.cos(.5) * 1.3, .66, 2.8, .66, { noShadow: true }); }
   yield;
   const dice = (n, x, z, s, ry, c) => { K.batch(n, { origin: [x, 0, z], ry }); K.use(n, () => { K.box(0, 0, 0, s, s, s, c, { b: .16, gloss: .15 }); const p = PAL.cream, q = s * .24, o = s / 2 + .005, D = (x, y, z, rx, rz) => K.add(three(new THREE.CylinderGeometry(s * .1, s * .1, .02, 14)), x, y, z, p, { rx, rz }); for (const a of [-q, q]) for (const b of [-q, q]) { D(a, s + .005, b, 0, 0); D(a, s / 2 + b, o, Math.PI / 2, 0); D(o, s / 2 + a, b, 0, Math.PI / 2); } D(0, s + .005, 0, 0, 0); for (const a of [-q, 0, q]) { D(a, s / 2 + a, -o, Math.PI / 2, 0); } D(-o, s / 2, 0, 0, Math.PI / 2); }); const h = s * (Math.abs(Math.cos(ry)) + Math.abs(Math.sin(ry))) * .94; K.solid(x, 0, z, h, s, h); };
-  yield;
+  yield 'big';
   dice('die1', -4.1, .9, 1.1, .16, PAL.red); dice('die2', 4.0, -3.1, 1.1, -.2, PAL.teal);
 
   // ---------------------------------------------------------------- north terrace, penthouse, the sign
@@ -112,7 +112,7 @@ export default function* rooftop(K, sym) {
     K.use('leaf', () => K.quad([-3, 2.43, 2.33], [6, 0, 0], [0, .5, -1.05], 4, 1, '#7a2a1a'));
     for (const s of [-1, 1]) { K.box(s * 4.15, 0, 1.38, 1.7, 2.35, .1, PAL.cream, { b: .04 }); for (const q of [-1, 1]) K.box(s * 4.15 + q * .37, .05, 1.42, .7, 2.2, .08, ['#8a5a22', '#e8b24e'], { b: .03, gloss: .7 }); K.lamp(s * 4.15, 3.0, 2.2, 5, '#ffc070', .8, { shadow: false }); P.sign(K, s < 0 ? 'lobby' : 'tiki', s * 4.15, 2.72, 1.42, s < 0 ? 1.3 : 1.9, .46, 0, { bulbs: .2 }); }
     K.lamp(0, 2.2, 3, 7, '#ffb45a', 1.3, { shadow: false }); });
-  yield;
+  yield 'big';
   { // LOADED
     const word = 'LOADED', S = 3.5, gap = .42, L = [...word].map(P.letterShape), tot = L.reduce((a, l) => a + l.w * S, 0) + gap * (word.length - 1); let x = -tot / 2; const y0 = 5.7, z = -17.2;
     word.split('').forEach((ch, i) => { const l = L[i], sc = p => [p[0] * S, p[1] * S], sh = l.shapes.map(s => { const e = s.extractPoints(5), n = new THREE.Shape(e.shape.map(p => new THREE.Vector2(p.x * S, p.y * S))); n.holes = e.holes.map(h => new THREE.Path(h.map(p => new THREE.Vector2(p.x * S, p.y * S)))); return n; });
@@ -126,7 +126,7 @@ export default function* rooftop(K, sym) {
     // star topper
     for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, l = i & 1 ? .8 : 1.35; K.add(three(new THREE.ConeGeometry(.17, l, 4)), X - .2 + Math.cos(a) * (.35 + l / 2), y0 + S + 1.0 + Math.sin(a) * (.35 + l / 2), z, i & 1 ? PAL.orange : PAL.mustard, { rz: a - Math.PI / 2, glow: .85 }); if (!(i & 1)) K.bulb(X - .2 + Math.cos(a) * 1.75, y0 + S + 1.0 + Math.sin(a) * 1.75, z + .1, .08, PAL.pink, { mode: 2, phase: i * .1 }); } K.ball(X - .2, y0 + S + 1.0, z, .5, '#ffe2a0', { glow: 1 });
     for (const px of [-7, 0, 7]) { K.halo(px, y0 + S / 2, z + .8, 6.5, '#ff7a30', .32); K.lamp(px, 6.2, -14.2, 11, '#ffab60', 1.0, { shadow: false }); } }
-  yield;
+  yield 'big';
 
   // ---------------------------------------------------------------- west cabanas
   [-8.6, -1.0, 6.6].forEach((z, i) => K.at(-15.9, 0, z, Math.PI / 2, () => { const c = [PAL.red, PAL.teal, PAL.orange][i], w = 4.6, d = 4.0; // local +Z opens to the pool (east), back at -Z
@@ -158,7 +158,7 @@ export default function* rooftop(K, sym) {
   K.at(3.6, 0, 11.6, 0, () => { K.box(0, 0, 0, 2.2, 1.05, 1.3, ['#8a3a30', '#e0844a'], { b: .1 }); for (let i = 0; i < 6; i++) K.box(0, .18 + i * .13, .65, 1.8, .06, .05, WDD, { b: .01 }); for (const s of [-1, 1]) { K.cyl(s * .55, 1.03, 0, .42, .06, WDD, { seg: 20 }); for (let k = 0; k < 4; k++) K.box(s * .55, 1.07, 0, .74, .03, .12, CR, { b: .01, ry: k * Math.PI / 4 }); } K.solid(0, 0, 0, 2.2, 1.12, 1.3); });
   // elevator bulkhead behind the player
   K.at(0, 0, 17.3, Math.PI, () => { K.use('walnut', () => K.quad([-3, 0, .7], [6, 0, 0], [0, 3.2, 0], 5, 3, '#ffd8c0', { uvr: [0, 0, 3, 1.2] })); for (const s of [-1, 1]) K.box(s * 3.1, 0, 0, .4, 3.3, 1.7, PAL.cream, { b: .08 }); K.box(0, 3.2, 0, 7, .34, 1.9, PAL.cream, { b: .1 }); K.box(0, 0, .74, 2.9, 2.6, .12, PAL.mustard, { b: .05 }); for (const q of [-1, 1]) K.box(q * .67, .05, .8, 1.28, 2.45, .08, ['#8a5a22', '#e8b24e'], { b: .03, gloss: .7 }); K.solid(0, 0, 0, 6.7, 10, 1.6); P.sign(K, 'pool', 0, 4.35, .5, 4, 1.08, 0, { bulbs: .24 }); for (const s of [-1.4, 1.4]) K.cyl(s, 3.5, .3, .05, .4, WDD, { seg: 6 }); K.lamp(0, 3.2, 2.4, 6.5, '#ffb866', 1.1, { shadow: false }); });
-  yield;
+  yield 'big';
 
   P.pad(K, -9.7, 4.6 - 1.8, .8, 11, PAL.pink); P.pad(K, 9.3, 5.4, .8, 11, PAL.orange); P.pad(K, 0, -9.3, .85, 11, PAL.teal);
   P.machine(K, -15.7, -17.2, 0, 0, sym); P.machine(K, 13.2, 17.2, Math.PI, 1, sym);

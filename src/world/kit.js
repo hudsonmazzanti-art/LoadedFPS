@@ -340,7 +340,7 @@ export class Kit {
     const ao = mk(), A = ao.getContext('2d'); A.fillStyle = '#fff'; A.fillRect(0, 0, S, SZ);
     const ground = this.colliders.filter(c => c.minY < 1.4 && !c.noShadow && !c.wall), sorted = ground.slice().sort((p, q) => p.maxY - q.maxY);
     // contact shade. Drawn far off-canvas with only the blurred shadow landing on it
-    let nn = 0; for (const c of sorted) { if (++nn % 12 === 0) yield; const tall = Math.min(1, (c.maxY - c.minY) / 1.2);
+    let nn = 0; for (const c of sorted) { if (++nn % 6 === 0) yield; const tall = Math.min(1, (c.maxY - c.minY) / 1.2);
       if (c.minY > .8) continue;
       for (const [bl, al] of [[.18, .55], [.75, .5]]) { A.save(); A.shadowColor = `rgba(0,0,0,${al * (.45 + .55 * tall)})`; A.shadowBlur = bl * k * 2; A.shadowOffsetX = S * 3; A.fillStyle = '#000'; A.fillRect(X(c.minX) - S * 3, Y(c.minZ), (c.maxX - c.minX) * k, (c.maxZ - c.minZ) * k); A.restore(); }
       if (c.walk) { A.fillStyle = '#fff'; A.fillRect(X(c.minX), Y(c.minZ), (c.maxX - c.minX) * k, (c.maxZ - c.minZ) * k); } }
@@ -373,10 +373,10 @@ export class Kit {
     this.lightTex = T(lm, true); this.aoTex = T(ao, false);
   }
   // levels: triangles are grouped by the zone they stand in, so a zone behind a shut door is one shorter draw range. Big ones that cross zones are listed in each
-  zoneSort(b) {
+  *zoneSort(b) {
     const Z = this.zoneAt; if (b.origin || b.zone != null) { const z = b.zone ?? Z(b.origin[0], b.origin[2]), n = b.idx.length; return [0, 1, 2, 3, 4].map(i => i > z ? n : 0); }
     const out = [[], [], [], []], p = b.pos, q = b.nor, ix = b.idx;
-    for (let i = 0; i < ix.length; i += 3) { const A = ix[i] * 3, B = ix[i + 1] * 3, C = ix[i + 2] * 3, L = Math.max(Math.hypot(p[A] - p[B], p[A + 2] - p[B + 2]), Math.hypot(p[A] - p[C], p[A + 2] - p[C + 2]), Math.hypot(p[B] - p[C], p[B + 2] - p[C + 2])), n = L < 3 ? 0 : Math.ceil(L / 1.5), a4 = ix[i] * 4, b4 = ix[i + 1] * 4, c4 = ix[i + 2] * 4, X = q[a4] + q[b4] + q[c4], Y = q[a4 + 2] + q[b4 + 2] + q[c4 + 2], N = Math.hypot(X, Y), W = N > 2 ? (x, y) => Z.face(x, y, X / N, Y / N) : Z; let hit = 0;
+    for (let i = 0; i < ix.length; i += 3) { if (i % 6000 === 5997) yield; const A = ix[i] * 3, B = ix[i + 1] * 3, C = ix[i + 2] * 3, L = Math.max(Math.hypot(p[A] - p[B], p[A + 2] - p[B + 2]), Math.hypot(p[A] - p[C], p[A + 2] - p[C + 2]), Math.hypot(p[B] - p[C], p[B + 2] - p[C + 2])), n = L < 3 ? 0 : Math.ceil(L / 1.5), a4 = ix[i] * 4, b4 = ix[i + 1] * 4, c4 = ix[i + 2] * 4, X = q[a4] + q[b4] + q[c4], Y = q[a4 + 2] + q[b4 + 2] + q[c4 + 2], N = Math.hypot(X, Y), W = N > 2 ? (x, y) => Z.face(x, y, X / N, Y / N) : Z; let hit = 0;
       if (!n) hit = 1 << W((p[A] + p[B] + p[C]) / 3, (p[A + 2] + p[B + 2] + p[C + 2]) / 3); else for (let u = 0; u <= n; u++) for (let v = 0; v <= n - u; v++) { const e = .04, a = e + (1 - 3 * e) * u / n, c = e + (1 - 3 * e) * v / n, d = 1 - a - c; hit |= 1 << W(p[A] * a + p[B] * c + p[C] * d, p[A + 2] * a + p[B + 2] * c + p[C + 2] * d); }
       for (let z = 0; z < 4; z++) if (hit >> z & 1) out[z].push(ix[i], ix[i + 1], ix[i + 2]); }
     b.idx = []; const cut = [0]; for (const o of out) { for (const v of o) b.idx.push(v); cut.push(b.idx.length); } return cut;
@@ -384,7 +384,7 @@ export class Kit {
   // in small steps, so the next room can be made while you play in this one
   *steps() {
     yield* this.paintLightmap(); this.meshes = {};
-    for (const b of this.batches.values()) { if (!b.idx.length) continue; yield; const cut = this.zoneAt && this.zoneSort(b);
+    for (const b of this.batches.values()) { if (!b.idx.length) continue; yield; const cut = this.zoneAt && (yield* this.zoneSort(b));
       const m = new THREE.Mesh(yield* this.bake(b), this.material(b)); m.name = b.name; if (cut) m.userData.cut = cut; m.matrixAutoUpdate = !!b.origin && !b.still;
       if (b.origin && !b.still) { m.position.set(...b.origin); m.rotation.y = b.ry; }
       (b.parent || this.group).add(m); this.meshes[b.name] = m; b.pos = b.nor = b.col = b.uv = b.idx = null; }

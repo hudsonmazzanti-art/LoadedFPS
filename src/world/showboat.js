@@ -22,10 +22,10 @@ export default function* showboat(K, sym) {
   ]); K.rects = sheet.rects; K.track(sheet.t);
   yield;
   const art = i => { const r = K.rects.art, w = (r[2] - r[0]) / 4; return [r[0] + w * i + .004, r[1], r[0] + w * (i + 1) - .004, r[3]]; };
-  const tx = f => K.track(f()), clap = (yield, tx(S.clapboard)), iron = (yield, tx(S.ironPlate));
+  const tx = f => K.track(f()), clap = (yield 'big', tx(S.clapboard)), iron = (yield 'big', tx(S.ironPlate));
   for (let i = 0; i < 4; i++) K.batch('s' + i).batch('leaf' + i, { side: THREE.DoubleSide });
-  K.batch('dock', { map: (yield, tx(S.dockPlanks)), floor: true }).batch('helm', { map: (yield, tx(S.helmCarpet)), floor: true }).batch('tread', { map: (yield, tx(S.treadPlate)), floor: true }).batch('teak', { map: (yield, tx(S.teak)), floor: true })
-    .batch('clap0', { map: clap }).batch('clap3', { map: clap }).batch('paper', { map: (yield, tx(S.stripePaper)) }).batch('iron', { map: iron }).batch('sign', { map: sheet.t }).batch('sym', { map: sym });
+  K.batch('dock', { map: (yield 'big', tx(S.dockPlanks)), floor: true }).batch('helm', { map: (yield 'big', tx(S.helmCarpet)), floor: true }).batch('tread', { map: (yield 'big', tx(S.treadPlate)), floor: true }).batch('teak', { map: (yield 'big', tx(S.teak)), floor: true })
+    .batch('clap0', { map: clap }).batch('clap3', { map: clap }).batch('paper', { map: (yield 'big', tx(S.stripePaper)) }).batch('iron', { map: iron }).batch('sign', { map: sheet.t }).batch('sym', { map: sym });
   yield;
   const cityG = { value: 1 }; K.batch('city', { noFog: true, glowU: cityG }).batch('mech1').batch('mech2');
   const uMt = { value: 0 }, mat0 = K.material; K.material = b => { const m = mat0.call(K, b); if (/^mech/.test(b.name)) { m.uniforms.uMt = uMt; m.vertexShader = S.mech(m.vertexShader); } return m; };
@@ -82,7 +82,7 @@ export default function* showboat(K, sym) {
   // ================================================================ walls between zones, outer bounds
   const wall = (x0, z0, x1, z1, y = 0) => { const w = x1 - x0, d = z1 - z0, x = (x0 + x1) / 2, z = (z0 + z1) / 2; K.solid(x, y, z, w, 6.9 - y, d); K.solid(x, 6.9, z, w, 6, d, { wall: true }); };
   const gapWall = (a, b, g, at, ax) => { const f = (p, q, y) => ax === 'x' ? wall(p, at - .5, q, at + .5, y) : wall(at - .5, p, at + .5, q, y); f(a, g - 2.5, 0); f(g + 2.5, b, 0); f(g - 2.5, g + 2.5, GH); };
-  yield;
+  yield 'big';
   gapWall(-BX - 1, .5, -20, -.5, 'x'); gapWall(-.5, BX + 1, 20, -.5, 'x'); gapWall(-BZ - 1, 0, -12, 0, 'z'); wall(-.5, 0, .5, BZ + 1);
   K.solid(0, 0, -BZ - .5, 64, 12, 1, { wall: true }).solid(0, 0, BZ + .5, 64, 12, 1, { wall: true }).solid(-BX - .5, 0, 0, 1, 12, 46, { wall: true }).solid(BX + .5, 0, 0, 1, 12, 46, { wall: true });
   const ZL = 30.5, CX = 15.75;
@@ -124,7 +124,7 @@ export default function* showboat(K, sym) {
     // string lights from the stores to the ship
     for (const [a, b, c, d] of [[-23, BZ - .4, -16.4, 2], [-10, BZ - .4, -8, 1.2], [-15.4, BZ - .4, -23.6, 2]]) { const pt = []; for (let k = 0; k <= 10; k++) { const t = k / 10; pt.push([a + (c - a) * t, 5.1 + t * 1.4 - Math.sin(t * Math.PI) * 1.2, b + (d - b) * t]); } K.tube(pt, .015, WDD, { seg: 3, n: 14 }); K.bulbLine(pt, .8, .085, ['#ffc65a', '#ff7fa5', '#ffe9b8', '#7fe8dc'], { mode: 2, off: a * .1 }); }
     P.pad(K, -12.6, 11, .8); P.machine(K, -1.15, 6.2, -HP, 0, sym); }
-  yield;
+  yield 'big';
 
   // ================================================================ zone 1: the gaming deck
   zone(1); { const zc = -11.5, dz = 21;
@@ -204,7 +204,7 @@ export default function* showboat(K, sym) {
     lampAt(5, 4.4, -13.5, 7.5, '#ffb45a', 1.25, true); lampAt(5.5, 4.2, -4.4, 7.5, '#ffb45a', 1.3, true); lampAt(20, 4.2, -4.4, 8, '#ffb45a', 1.4, true); lampAt(13, 4.2, -3.2, 6, '#ffb45a', .9); lampAt(22.5, 4.4, -17.4, 8, '#ffb45a', 1.35, true); lampAt(28, 4.2, -20.4, 6, '#ffb45a', 1); lampAt(28, 4.2, -3.4, 6, '#ffb45a', 1);
     for (const [x, z] of [[5, -13.5], [22.5, -17.4], [20, -4.4]]) { P.pendant(K, x, 4.4, z, 6.6, PAL.mustard, .48); }
     frame(2, 'x', '#c8702e', [-1, 1]); P.pad(K, 7.0, -7.0, .8, 11, PAL.orange); P.machine(K, 1.15, -19.2, HP, 2, sym); }
-  yield;
+  yield 'big';
 
   // ================================================================ zone 3: the open top deck
   zone(3); { const NC = CR;

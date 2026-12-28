@@ -17,7 +17,7 @@ export default function* vault(K, sym) {
     { id: 'num', text: '21,000,000', bg: '#1d0f0c', fg: '#ffb347', w: 1024, h: 190, num: true, size: .7 },
   ]); K.rects = sheet.rects; K.track(sheet.t);
   yield;
-  const terr = (yield, K.track(T.terrazzoGreen())), wal = (yield, K.track(T.walnut())), dep = (yield, K.track(T.depositBoxes())), cash = (yield, K.track(T.cash())), belt = (yield, K.track(T.belt())), cd = (yield, K.track(T.chipDisc())), red = (yield, K.track(T.carpetWaves()));
+  const terr = (yield 'big', K.track(T.terrazzoGreen())), wal = (yield 'big', K.track(T.walnut())), dep = (yield 'big', K.track(T.depositBoxes())), cash = (yield 'big', K.track(T.cash())), belt = (yield 'big', K.track(T.belt())), cd = (yield 'big', K.track(T.chipDisc())), red = (yield 'big', K.track(T.carpetWaves()));
   const beltScroll = { value: new THREE.Vector2() };
   K.batch('terr', { map: terr, floor: true }).batch('chipdisc', { map: cd, floor: true }).batch('runner', { map: red, floor: true }).batch('walnut', { map: wal }).batch('dep', { map: dep }).batch('cash', { map: cash }).batch('belt', { map: belt, scroll: beltScroll })
     .batch('sign', { map: sheet.t }).batch('sym', { map: sym }).batch('leaf', { side: THREE.DoubleSide });
@@ -27,7 +27,7 @@ export default function* vault(K, sym) {
   const wall = (p, u, f) => K.at(p[0], 0, p[1], u, () => { K.use('walnut', () => { K.quad([-18, 0, 0], [36, 0, 0], [0, 2.6, 0], 24, 3, '#ffffff', { uvr: [0, 0, 12, 1], gloss: .08 }); K.quad([-18, 6.2, 0], [36, 0, 0], [0, H - 6.2, 0], 24, 2, '#d8c8c0', { uvr: [0, 0, 12, 1], gloss: .05 }); });
     K.use('dep', () => K.quad([-18, 2.6, .02], [36, 0, 0], [0, 3.6, 0], 24, 3, '#ffffff', { uvr: [0, 0, 13, 1.75], gloss: .22 }));
     K.box(0, 0, .05, 36, .34, .12, WDD, { b: .03 }); for (const y of [2.5, 6.12]) K.box(0, y, .08, 36, .2, .2, BR, { b: .05, gloss: .85 }); f && f(); });
-  yield;
+  yield 'big';
   const rib = x => { K.box(x, 0, .22, .7, H, .46, [WDD, '#8a4420'], { b: .1, gloss: .15 }); K.box(x, .5, .47, .16, H - 1.4, .06, BR, { b: .025, gloss: .85 }); for (const y of [2.35, 6.0]) K.box(x, y, .26, .84, .5, .56, BR, { b: .08, gloss: .85 }); P.globe(K, x, 4.4, .78, .2); K.box(x, 4.05, .55, .14, .2, .3, BR, { b: .04, gloss: .8 }); };
   wall([0, -18], 0, () => { for (const x of [-16.5, -10.4, 10.4, 16.5]) rib(x); }); wall([0, 18], Math.PI, () => { for (const x of [-16.5, -10.5, -5, 5, 10.5, 16.5]) rib(x); });
   yield;
@@ -78,7 +78,7 @@ export default function* vault(K, sym) {
     K.halo(0, 2.4, 0, 3.4, '#ffb040', .35); K.lamp(0, 5.0, 0, 9, '#ffcf80', 1.35, { shadow: false }); for (const [x, z] of [[-3, -3], [3, 3], [-3, 3], [3, -3]]) K.shaft(x, H - .2, z, x * .25, 1.4, z * .25, .2, 1.1, '#ffe0a8', .32);
     // ring lamp overhead
     K.torus(0, 7.2, 0, 3.4, .16, PAL.orange, { seg: 48, gloss: .15 }); K.torus(0, 7.08, 0, 3.4, .09, '#ffe2a8', { seg: 48, glow: 1 }); for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + TAU / 8; K.cyl(Math.cos(a) * 3.4, 7.3, Math.sin(a) * 3.4, .025, H - 7.3, BR, { seg: 5, gloss: .8 }); } for (let i = 0; i < 36; i++) { const a = i / 36 * TAU; K.bulb(Math.cos(a) * 3.58, 7.2, Math.sin(a) * 3.58, .07, '#ffc65a', { phase: i / 6 % 1 }); } }
-  yield;
+  yield 'big';
 
   // ---------------------------------------------------------------- chip-stack pillars
   const pal = [[PAL.red, PAL.cream, PAL.teal], [PAL.teal, PAL.orange, PAL.cream], [PAL.orange, PAL.cream, PAL.red], [PAL.cream, PAL.teal, PAL.red]];
@@ -93,7 +93,7 @@ export default function* vault(K, sym) {
     K.use('cash', () => { const u = w / .8, v = d / .8, k = hh / .8; K.quad([-w / 2, y, d / 2], [w, 0, 0], [0, hh, 0], 2, 2, '#ffffff', { uvr: [0, 0, u, k] }); K.quad([w / 2, y, -d / 2], [-w, 0, 0], [0, hh, 0], 2, 2, '#ffffff', { uvr: [0, 0, u, k] }); K.quad([w / 2, y, d / 2], [0, 0, -d], [0, hh, 0], 2, 2, '#e0e0e0', { uvr: [0, 0, v, k] }); K.quad([-w / 2, y, -d / 2], [0, 0, d], [0, hh, 0], 2, 2, '#e0e0e0', { uvr: [0, 0, v, k] }); });
     for (let i = 0; i < Math.round(w / .4); i++) for (let j = 0; j < Math.round(d / .8); j++) { const cx = -w / 2 + (i + .5) * w / Math.round(w / .4), cz = -d / 2 + (j + .5) * d / Math.round(d / .8), q = r() < .15 ? .06 : 0; K.box(cx, h - .06, cz, w / Math.round(w / .4) - .03, .07 + q, d / Math.round(d / .8) - .03, i + j & 1 ? '#7fa870' : '#8db67c', { b: .02 }); K.box(cx, h - .055, cz, w / Math.round(w / .4) - .02, .08 + q, .2, i & 1 ? PAL.red : PAL.cream, { b: .015 }); }
     K.solid(0, 0, 0, w, h + .02, d); }); };
-  yield;
+  yield 'big';
   pallet(-5.6, 12.9, 1.6, 1.6, 1.05, 1); pallet(5.4, 11.4, 1.6, 2.4, 1.05, 2); pallet(7.3, 11.4, 1.6, 1.6, 2.0, 3); pallet(-6.8, -1.6, 1.6, 2.4, 1.05, 4); pallet(-3.6, -10.2, 2.4, 1.6, 1.05, 5); pallet(-10.8, -13.6, 1.6, 2.4, 2.0, 6); pallet(-12.5, -13.2, 1.6, 1.6, 1.05, 7); pallet(6.8, -.2, 1.6, 2.4, 1.05, 8);
 
   // ---------------------------------------------------------------- west catwalk over the deposit drawers, stairs both ends
@@ -101,7 +101,7 @@ export default function* vault(K, sym) {
     K.use('dep', () => K.quad([x1 + .015, .06, 5.55], [0, 0, -11.1], [0, 1.24, 0], 8, 1, '#ffffff', { uvr: [0, 0, 5, .667], gloss: .25 }));
     for (const z of [-4.6, 0, 4.6]) { K.solid(x1 - .15, 1.4, z, .24, 1.0, 2); K.box(x1 - .15, 1.4, z, .16, .9, 1.9, ['#0a4a4c', PAL.teal], { b: .05 }); K.box(x1 - .15, 2.28, z, .24, .12, 2, BR, { b: .05, gloss: .85 }); K.torus(x1 - .055, 1.85, z, .26, .05, GOLD, { stand: true, ry: Math.PI / 2, seg: 18, gloss: .8 }); }
     for (const z of [-3, 3]) { P.pendant(K, -16, 4.2, z, H - .6, PAL.orange, .55); K.lamp(-16, 4.2, z, 6, '#ffd090', 1.3); } P.sign(K, 'smile', -17.45, 4.6, 0, 5.2, .66, Math.PI / 2, { bulbs: .3 }); }
-  yield;
+  yield 'big';
 
   // ---------------------------------------------------------------- east: conveyor line with counting machines
   { const x = 12.0; const counter = (z, f) => K.at(x, 0, z, 0, () => { K.box(0, 0, 0, 1.7, 2.0, 1.5, [mul(PAL.orange, .45), PAL.orange], { b: .16, gloss: .15 }); K.box(0, 1.95, 0, 1.4, .3, 1.2, PAL.cream, { b: .1 }); K.box(0, .66, f * .72, 1.16, .66, .14, '#241009', { b: .04 }); for (const s of [-1, 1]) { K.add(three(new THREE.CylinderGeometry(.34, .34, .08, 24)), s * .88, 1.45, 0, PAL.cream, { rz: Math.PI / 2, glow: .5 }); K.torus(s * .9, 1.45, 0, .36, .05, BR, { stand: true, ry: Math.PI / 2, seg: 22, gloss: .85 }); K.box(s * .94, 1.45, .06, .03, .03, .28, PAL.red, { rx: .6, b: .01 }); K.box(s * .87, .35, 0, .06, .3, 1.1, BR, { b: .03, gloss: .8 }); } for (let i = 0; i < 4; i++) K.bulb(-.5 + i * .33, 2.1, f * .63, .07, ['#ff6a4a', '#ffc65a', '#7fe0c8', '#ff7fa5'][i], { mode: 1, phase: i / 4 }); K.lathe(0, 2.2, 0, [[.3, 0], [.3, .2], [.75, .7], [.78, .8]], [BRD, BR], { seg: 18, gloss: .8 }); K.lathe(0, 2.2, 0, [[.74, .78], [.4, .3], [0, .3]].reverse(), BRD, { seg: 18 }); K.solid(0, 0, 0, 1.75, 2.9, 1.5); });
@@ -113,7 +113,7 @@ export default function* vault(K, sym) {
   yield;
   // cashier cage in the far east lane: counter with brass bars against the wall
   K.at(17.4, 0, 0, -Math.PI / 2, () => { K.box(0, 0, 0, 7.4, 1.1, 1.0, [WDD, WD], { b: .06, gloss: .15 }); for (let i = 0; i < 6; i++) K.box(-3.05 + i * 1.22, .2, .5, 1.0, .7, .06, i & 1 ? '#8f2a18' : '#a8441f', { b: .04 }); K.box(0, 1.08, .04, 7.6, .1, 1.2, '#5a2412', { b: .04, gloss: .4 }); K.box(0, 3.1, .1, 7.6, .24, .7, BR, { b: .08, gloss: .8 }); for (let i = 0; i <= 28; i++) { if (i % 7 === 3 || i % 7 === 4) { K.cyl(-3.6 + i * .257, 1.9, .3, .03, 1.24, BR, { seg: 6, gloss: .85 }); continue; } K.cyl(-3.6 + i * .257, 1.16, .3, .03, 1.98, BR, { seg: 6, gloss: .85 }); } for (const s of [-1, 0, 1]) K.box(s * 1.8 - .9, 1.84, .3, .5, .09, .1, BR, { b: .03, gloss: .85 }); K.quad([-3.7, 1.15, -.02], [7.4, 0, 0], [0, 2, 0], 6, 2, ['#ffb85a', '#e07a2a'], { glow: .75 }); for (const s of [-3.72, 0, 3.72]) K.box(s, 0, .3, .24, 3.3, .3, [WDD, WD], { b: .06 }); const r = rng(3); for (let i = 0; i < 22; i++) K.box(-3.4 + i * .32, 1.17, .13, .26, .1 + (r() * 4 | 0) * .1, .2, i % 3 ? '#4f7f4a' : PAL.red, { b: .02 }); K.solid(0, 0, .05, 7.6, 3.35, 1.1); P.sign(K, 'cashier', 0, 4.1, .3, 3.2, .9, 0, { bulbs: .24 }); K.lamp(0, 3.2, 1.8, 6, '#ffbf70', 1.2, { shadow: false }); });
-  yield;
+  yield 'big';
 
   // ---------------------------------------------------------------- count tables, south
   for (const [x, z] of [[-11.4, 9.8]]) K.at(x, 0, z, 0, () => { K.box(0, .82, 0, 1.7, .12, 3.2, '#8f2a18', { b: .05, gloss: .25 }); K.box(0, .93, 0, 1.5, .03, 3, PAL.felt, { b: .01 }); for (const s of [-1, 1]) K.box(0, 0, s * 1.2, 1.2, .84, .3, [WDD, WD], { b: .06 }); for (let i = 0; i < 3; i++) { K.box(-.1, .95, -1.05 + i * 1.05, .5, .34, .4, PAL.cream, { b: .07 }); K.box(-.1, 1.22, -1.05 + i * 1.05, .3, .1, .3, PAL.orange, { b: .03 }); K.box(.38, .95, -1.05 + i * 1.05, .3, .12 + i * .06, .5, '#7fa870', { b: .02 }); P.miniChips(K, .3, .95, -.55 + i * 1.05, i + 70); } K.solid(0, 0, 0, 1.7, .98, 3.2); P.pendant(K, 0, 3.2, 0, H - .6, PAL.teal, .62); K.lamp(0, 3.2, 0, 6, '#ffd9a0', 1.35); });

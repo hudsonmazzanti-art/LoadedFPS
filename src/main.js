@@ -93,7 +93,7 @@ function title() {
   ui.title({ bank: save.bank, best: save.best, weapon: { id: save.heroes[save.hero].weapon, name: WEAPONS[save.heroes[save.hero].weapon].name }, settings: S, hero: save.hero, rank: heroRank(save, save.hero), stake: save.heroes[save.hero].stake, first: save.runs === 0, canContinue: false, on: { play, shop, heroes, jobs, settings: () => settings(title), how: () => { screen = 'how'; ui.how({ hero: save.hero, on: { back: title } }); } } });
 }
 async function play() {
-  audio.unlock(); await ui.fade(true); setCast(false); ui.hideAll(); screen = 'game'; paused = false; try { game.start(); } catch (e) { console.error(e); throw e; } input.lock(); ui.fade(false);
+  audio.unlock(); await ui.fade(true); setCast(false); ui.hideAll(); screen = 'game'; paused = false; try { game.start(); } catch (e) { console.error(e); throw e; } for (const t = performance.now(); warm.busy && performance.now() - t < 1100;) { warm.run(24, true); await new Promise(r => setTimeout(r, 0)); } input.lock(); ui.fade(false);
 }
 game.onEnd = async r => { if (r === 'again') play(); else { await ui.fade(true); title(); ui.fade(false); } };
 game.onPause = () => { if (paused || !game.running) return; paused = true; input.setActive(false); audio.setMusic('off'); audio.setLowHealth(0); pauseMenu(); };
@@ -150,7 +150,7 @@ function frame(now) {
   }
   step(dt);
 }
-function step(dt) { const t0 = performance.now(); play1(dt); if (warm.busy) { const used = performance.now() - t0; warm.run(screen !== 'game' || paused || game.state === 'between' ? 8 : Math.max(1.5, Math.min(5, 12 - used))); } }
+let warmN = 0; function step(dt) { const t0 = performance.now(); play1(dt); if (warm.busy) { const used = performance.now() - t0; const calm = screen !== 'game' || paused || game.state === 'between' || !game.running; if (calm) warm.run(9, true); else if (++warmN % 3 === 0) warm.run(Math.max(1, Math.min(4, 11 - used))); } }
 function play1(dt) {
   if (paused) { draw(!!game.vm); return; }
   if (screen === 'shop') { renderer.clear(); drawPreview(T); }
@@ -168,7 +168,7 @@ function first() { warm.add((function* () {
   for (const f of [['drink', 'heart', 'die'].map(k => () => createPickup(k)), ['die', 'ball', 'chip', 'card', 'laser', 'shoe'].map(k => () => createProjectile(k))].flat()) { let o = null; try { o = f(); } catch {} yield; if (o) yield* warm.touch([o], F); }
   yield* warm.touch([fx.group || scene, game.chipMesh, ...game.ringPool], F);
 })()); }
-let gunsFor = ''; game.onRun = () => { const k = save.hero + save.skin; if (k === gunsFor) return; gunsFor = k; const ids = weaponsOf(save.hero); warm.add((function* () { for (const id of ids) { const key = id + '|' + save.skin; if (!game.models[key]) { const m = createWeaponModel(id, save.skin); yield; game.models[key] ||= m; } yield* warm.touch([game.models[key].root]); } })()); };
+let gunsFor = ''; game.onRun = () => { warm.add((function* () { ui.wheelReady(PROG.modsFor(save, save.hero)); yield; })()); const k = save.hero + save.skin; if (k === gunsFor) return; gunsFor = k; const ids = weaponsOf(save.hero); warm.add((function* () { for (const id of ids) { const key = id + '|' + save.skin; if (!game.models[key]) { const m = createWeaponModel(id, save.skin); yield; game.models[key] ||= m; } yield* warm.touch([game.models[key].root]); } })()); };
 const boot = () => { prewarmEnemies(); title(); first(); prewarmProps(scene, () => renderer.compile(scene, camera)); const b = document.getElementById('boot'); b.dataset.done = 1; b.style.opacity = 0; setTimeout(() => b.remove(), 400); requestAnimationFrame(t => { clock = t; frame(t); }); };
 (document.fonts?.load ? Promise.race([Promise.all(['italic 40px Spicy Rice', '40px Spicy Rice', '40px "Bowlby One"', '600 20px "Grandstander"'].map(f => document.fonts.load(f, 'Loaded 0123'))).catch(() => {}), new Promise(r => setTimeout(r, 2500))]) : Promise.resolve()).then(() => setTimeout(boot, 30));
 if (__DEV__) Object.assign(window, { WARM: warm, NEXT: () => next, PR: () => pr, PROG, CARDS, CHARMSX, FILM: filmSet, G: game, UI: ui, R: renderer, SV: save, step, IN: input, AU: audio, CAM: camera, SCN: scene });

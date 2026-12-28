@@ -43,7 +43,7 @@ export default function* hotel(K, sym) {
     ...[101, 102, 103, 104].map(num), ...[105, 106, 107, 108].map(num),
   ]); K.rects = sheet.rects; K.track(sheet.t);
   yield;
-  const mar = (yield, K.track(marble())), rug = (yield, K.track(hallRug())), parq = (yield, K.track(T.parquet())), pav = (yield, K.track(paving())), str = (yield, K.track(stripes())), dam = (yield, K.track(damask())), sky = (yield, K.track(night())), sun = K.track(T.sunDisc(['#33203c', '#8a5a2a', '#24365c', '#6a3440', '#a87a34'], 32));
+  const mar = (yield 'big', K.track(marble())), rug = (yield 'big', K.track(hallRug())), parq = (yield 'big', K.track(T.parquet())), pav = (yield 'big', K.track(paving())), str = (yield 'big', K.track(stripes())), dam = (yield 'big', K.track(damask())), sky = (yield 'big', K.track(night())), sun = K.track(T.sunDisc(['#33203c', '#8a5a2a', '#24365c', '#6a3440', '#a87a34'], 32));
   K.batch('marble', { map: mar, floor: true }).batch('rug', { map: rug, floor: true }).batch('parquet', { map: parq, floor: true }).batch('paving', { map: pav, floor: true }).batch('sun', { map: sun, floor: true })
     .batch('stripe', { map: str }).batch('damask', { map: dam }).batch('sky', { map: sky, noFog: true, zone: 3, side: THREE.BackSide }).batch('sign', { map: sheet.t }).batch('sym', { map: sym }).batch('leaf', { side: THREE.DoubleSide });
   yield;
@@ -102,7 +102,7 @@ export default function* hotel(K, sym) {
   const lob = { dado: 2.7, low: JADE, sc: 3.4, tex: 'stripe', tint: '#c9d8b8', crown: JADE, base: '#16302a' };
   wall(LX, -2.7, 0, 30, HL, { ...lob, gaps: [[-2.5, 2.5, 3.4]] }); wall(LX, 21, Math.PI, 30, HL, lob); wall(-30, 9, HP, 24, HL, lob); wall(-.3, 9, -HP, 24, HL, lob);
   ceil(-30, -3, 0, 21, HL, ['#1a4a40', '#235a4a'], 3.75); beams(-30, -3, 0, 21, HL, 4, 3, IVORY); for (const [x, z] of [[-26.2, 1], [-3.8, 1], [-26.2, 17], [-3.8, 17]]) { K.cyl(x, HL - .1, z, 1.1, .08, PAL.mustard, { seg: 22 }); K.cyl(x, HL - .14, z, .9, .06, '#ffe2a8', { seg: 22, glow: .92 }); K.halo(x, HL - .5, z, 2.2, '#ffc46a', .3); K.lamp(x, 7.2, z, 11, '#ffdca4', 1.15); }
-  yield;
+  yield 'big';
   for (const x of [-26.4, -21, -9, -3.6]) { K.at(x, 0, 20.98, Math.PI, () => { K.box(0, 0, .1, .6, HL - .8, .24, [mul(IVORY, .6), IVORY], { b: .06, gloss: .15 }); K.box(0, .3, .1, .74, .3, .34, BR, { b: .05, gloss: .8 }); }); sconce(x, 3.6, 20.72, Math.PI); }
   // the grand double staircase. Up either side to a landing you can stand on, then on to the gallery over the door
   for (const s of [-1, 1]) { const X = v => LX + s * v, st = (a, b, z0, z1, y, tex = 'rug') => step(Math.min(X(a), X(b)), z0, Math.max(X(a), X(b)), z1, y, tex, 2.6, [mul(IVORY, .5), IVORY], GOLD, '#e8c8c0');
@@ -165,7 +165,7 @@ export default function* hotel(K, sym) {
   divide(-24, S1 + .2, -3.3, -6.0, 2, 3); divide(-18, S1 + .2, -3.3, -6.0, 3, 0); divide(-12, S1 + .2, -3.3, -6.0, 0, 0); divide(-6, S1 + .2, -3.3, -6.0, 0, 1);
   yield;
   const door = (x, z, n, f, i) => { frame(x, z, GAP * 2, DH); K.at(x, 0, z + f * .2, f > 0 ? 0 : Math.PI, () => { P.sign(K, 'n' + n, 0, 3.55, .1, .95, .42, 0, { glow: .8, depth: .1 }); const s = i & 1 ? 1 : -1; K.box(s * 2.32, .05, .09, 1.62, DH - .1, .1, i & 1 ? ['#0e3a32', JADE] : ['#5a1a10', '#a8482a'], { b: .04, gloss: .2 }); for (const y of [.25, 1.5]) K.box(s * 2.32, y, .15, 1.16, 1.05, .05, i & 1 ? '#2a7f68' : '#c25a34', { b: .03 }); K.ball(s * 1.68, 1.35, .2, .07, GOLD, { gloss: .9 }); }); };
-  yield;
+  yield 'big';
   NX.forEach((x, i) => door(x, N0, 101 + i, 1, i)); SX.forEach((x, i) => door(x, S1, 105 + i, -1, i + (i < 2 ? 0 : 1))); frame(-15, S1, 6, 4.2);
   for (const x of [-22.6, -15, -7.6]) if (x !== -15) sconce(x, 2.6, N0 + .22, 0); for (const x of [-24, -18.7, -11.3, -6.1]) sconce(x, 2.6, S1 - .22, Math.PI);
   for (const x of [-27, -21, -15, -9, -3]) { K.lathe(x, HH - .62, -12, [[.14, 0], [.44, .16], [.5, .42], [.2, .52], [.1, .62]], '#ffd894', { seg: 16, glow: .92 }); K.torus(x, HH - .22, -12, .5, .04, BR, { seg: 18, gloss: .85 }); K.halo(x, HH - .6, -12, 1.7, '#ffb860', .45); K.lamp(x, 4.0, -12, 7.6, '#ffc48a', 1.35); }
@@ -177,7 +177,7 @@ export default function* hotel(K, sym) {
   for (const z of [-14.3, -9.7]) { K.drum(-27.75, .7, z, .28, .5, BR, { seg: 14, gloss: .8 }); P.snakePlant(K, -27.75, 1.2, z, 9, .4, .4, 3, .9); K.solid(-27.75, .7, z, .5, .9, .5); }
   // room service trolleys and a bench for cover
   const trolley = (x, z, ry) => K.at(x, 0, z, ry, () => { K.box(0, .14, 0, 1.7, .08, .8, BR, { b: .03, gloss: .85 }); K.box(0, .2, 0, 1.6, .68, .74, (px, py, pz) => mix(mul(IVORY, .6), IVORY, .5 + .5 * Math.sin(px * 18)), { b: .02 }); K.box(0, .86, 0, 1.76, .06, .88, IVORY, { b: .025 }); for (const a of [-1, 1]) for (const b of [-1, 1]) K.ball(a * .7, .08, b * .32, .08, '#241412', { seg: 8, vseg: 5 }); K.torus(.92, .84, 0, .3, .03, BR, { ry: HP, stand: true, arc: Math.PI, seg: 10, gloss: .85 }); for (const [a, r] of [[-.45, .3], [.3, .24]]) { K.drum(a, .92, 0, r + .06, .03, '#e8e0d0', { seg: 18, gloss: .7 }); K.add(three(new THREE.SphereGeometry(r, 16, 8, 0, TAU, 0, HP)), a, .95, 0, '#f0e6d0', { gloss: .85 }); K.ball(a, .97 + r, 0, .045, GOLD, { gloss: .8 }); } K.lathe(.66, .92, .2, [[.07, 0], [.08, .2], [.03, .3], [.03, .4], [0, .4]], ['#0c4a2c', '#2f8a4c'], { seg: 8, gloss: .4 }); K.solid(0, 0, 0, 1.8, 1.0, .9); });
-  yield;
+  yield 'big';
   trolley(-21.8, -13.4, 0); trolley(-8.6, -10.6, 0); cart(-23.6, -10.4, 0, 2); trolley(-3.4, -14.2, 0);
   P.machine(K, -15, -14.62, 0, 1, sym); K.box(-18.6, 0, -9.35, 1.8, .42, .7, ['#4a1420', '#a8324a'], { b: .1 }); K.solid(-18.6, 0, -9.35, 1.8, .42, .75);
   // what is inside the rooms
@@ -255,7 +255,7 @@ export default function* hotel(K, sym) {
   K.solid(15, 0, 20.75, 30, 1.2, .5); K.solid(29.75, 0, 12, .5, 1.2, 18);
   // fountain: a gold champagne coupe that never runs dry
   K.lathe(GX, 0, GZ, [[2.5, 0], [2.55, .1], [2.4, .18], [2.4, .42], [2.6, .52], [2.6, .66], [2.3, .68], [2.2, .5]], IVORY, { seg: 36, gloss: .12 }); K.cyl(GX, .3, GZ, 2.25, .2, '#1f8a90', { seg: 36, gloss: .7, glow: .25 }); K.torus(GX, .58, GZ, 2.6, .05, GOLD, { seg: 36, gloss: .8 });
-  yield;
+  yield 'big';
   K.lathe(GX, .4, GZ, [[.62, 0], [.5, .2], [.16, .45], [.14, 1.3], [.3, 1.5], [1.25, 2.0], [1.32, 2.12], [1.2, 2.1]], GOLD, { seg: 28, gloss: .85 }); K.lathe(GX, 2.5, GZ, [[1.2, 0], [.5, .06], [.16, .12], [.14, .5], [.6, .85], [.62, .92]].reverse(), GOLD, { seg: 22, gloss: .85 }); K.cyl(GX, 2.44, GZ, 1.18, .04, '#6fd8d0', { seg: 24, glow: .5 }); for (let i = 0; i < 22; i++) { const a = i / 22 * TAU; K.tube([[GX + Math.cos(a) * 1.28, 2.5, GZ + Math.sin(a) * 1.28], [GX + Math.cos(a) * 1.52, 2.1, GZ + Math.sin(a) * 1.52], [GX + Math.cos(a) * 1.66, .5, GZ + Math.sin(a) * 1.66]], .035, '#bff2ec', { seg: 4, n: 4, glow: .55 }); K.bulb(GX + Math.cos(a) * 2.62, .4, GZ + Math.sin(a) * 2.62, .055, i & 1 ? '#ffc65a' : '#7fe0d0', { phase: i / 4 % 1 }); } K.ball(GX, 3.6, GZ, .22, '#ffe8b0', { glow: .9 }); K.halo(GX, 3.4, GZ, 2.4, '#ffd080', .5); K.round(GX, 0, GZ, 2.55, .7); K.round(GX, 0, GZ, .8, 2.6); K.lamp(GX, 3.6, GZ, 9, '#ffdca0', 1.4, { shadow: false });
   yield;
   // garden bar in a bandstand, up two steps
@@ -269,7 +269,7 @@ export default function* hotel(K, sym) {
   yield;
   // hedges and trees
   const hedge = (x, z, w, d) => { K.box(x, 0, z, w + .1, .26, d + .1, ['#5a4a42', '#8a7868'], { b: .04 }); K.box(x, .2, z, w, .82, d, [mul(HEDGE, .4), '#2f8248'], { b: .16 }); const L = Math.max(w, d), n = Math.max(2, Math.round(L / .52)); for (let i = 0; i < n; i++) { const u = (i + .5) / n * L - L / 2; bush(x + (w > d ? u : 0), 1.0, z + (w > d ? 0 : u), .3 + (i % 2) * .05, i & 1 ? '#2f8a4a' : HEDGE); if (i % 2) K.ball(x + (w > d ? u : .18), 1.24, z + (w > d ? .18 : u), .09, [PAL.pink, PAL.mustard, PAL.cream][i % 3], { seg: 7, vseg: 5, glow: .15 }); } K.solid(x, 0, z, w, 1.12, d); };
-  yield;
+  yield 'big';
   hedge(10.6, 7.6, 3.4, .8); hedge(19.4, 7.6, 3.4, .8); hedge(20.6, 17.2, 3.4, .8); hedge(12.0, 18.0, 3.0, .8); hedge(24.2, 10.0, .8, 3.0); hedge(25.0, 17.4, .8, 2.6);
   topiary(8.0, 0, 5.0, 1.25); topiary(22, 0, 5.0, 1.25, 1); topiary(28.4, 0, 6.6, 1.1); topiary(17.4, 0, 19.6, 1.1, 1); P.palm(K, 2.4, 0, 7.4, 4.4, 5, { fr: 2.1, n: 10, lean: .5 }); K.solid(2.4, 0, 7.4, .6, 4, .6); P.palm(K, 28.2, 0, 18.4, 4.6, 9, { fr: 2.1, n: 10, lean: .5 }); K.solid(28.2, 0, 18.4, .6, 4, .6); bush(2.4, .1, 7.4, .5); bush(28.2, .1, 18.4, .5);
   yield;

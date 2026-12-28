@@ -34,11 +34,13 @@ function icon(x, svg, fg, bg) {
   };
   walk(t, { fill: '#000', stroke: null, w: 1 });
 }
+// the painted disc is the same all run: made once, ahead of time
+let kept = null, keptFor = ''; export const wheelDisc = mods => { const k = mods.map(m => m.id).join(); if (k !== keptFor) { keptFor = k; kept = paint(mods); } return kept; };
 export function spinWheel(root, play, { mods, index, wave }, onState) {
   return new Promise(res => {
     const m = mods[index], n = mods.length, w = TAU / n, T = 2400, HOLD = 700;
     const node = el(`<div class="wheel"><div class="w-disc"></div><svg class="w-face" viewBox="-60 -60 120 120" aria-hidden="true">${pieEye(-15, -8, 13, 20)}${pieEye(15, -8, 13, 20)}<ellipse cy="13" rx="6" ry="4.5" fill="#211510"/><path d="M-22 22Q0 44 22 22" fill="none" stroke="#211510" stroke-width="5" stroke-linecap="round"/></svg><div class="w-orbit"><i></i></div><div class="w-plate" style="--c:${FADE[m.color] || m.color}"><b>Wave ${wave | 0}</b><span>Spinning for a house rule</span></div></div>`);
-    const cv = paint(mods), disc = $(node, '.w-disc'), orb = $(node, '.w-orbit'), ball = $(node, '.w-orbit i'), plate = $(node, '.w-plate'); disc.append(cv); root.append(node); onState?.(true, plate.getBoundingClientRect().bottom + 12);
+    const cv = wheelDisc(mods), disc = $(node, '.w-disc'), orb = $(node, '.w-orbit'), ball = $(node, '.w-orbit i'), plate = $(node, '.w-plate'); disc.append(cv); root.append(node); onState?.(true, plate.getBoundingClientRect().bottom + 12);
     anim(node, [{ transform: 'translateY(-60%)', opacity: 0 }, { transform: 'none', opacity: 1 }], 480, { easing: SPRING });
     // Final state: pocket `index` straight down, ball straight down. Both decelerate into it.
     const wheelEnd = -index * w, W0 = wheelEnd - TAU * 1.6, B0 = TAU * 5; let lastP = null, id = 0, done = false; const t0 = performance.now();

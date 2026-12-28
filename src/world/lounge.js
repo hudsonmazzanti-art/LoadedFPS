@@ -17,7 +17,7 @@ export default function* lounge(K, sym) {
     { id: 'exit', text: 'Leave a winner', bg: '#f3b63a', fg: '#5a1420', w: 1024, h: 170 },
   ]); K.rects = sheet.rects; K.track(sheet.t);
   yield;
-  const carpet = (yield, K.track(T.carpetOrbs())), wave = (yield, K.track(T.carpetWaves())), parq = (yield, K.track(T.parquet())), wal = (yield, K.track(T.walnut())), wp = (yield, K.track(T.wallpaper())), rou = (yield, K.track(T.rouletteTop())), sun = K.track(T.sunDisc(['#3b1012', '#8f2a18', '#a8652a', '#6a1c18', '#9c6a2c'], 32));
+  const carpet = (yield 'big', K.track(T.carpetOrbs())), wave = (yield 'big', K.track(T.carpetWaves())), parq = (yield 'big', K.track(T.parquet())), wal = (yield 'big', K.track(T.walnut())), wp = (yield 'big', K.track(T.wallpaper())), rou = (yield 'big', K.track(T.rouletteTop())), sun = K.track(T.sunDisc(['#3b1012', '#8f2a18', '#a8652a', '#6a1c18', '#9c6a2c'], 32));
   K.batch('carpet', { map: carpet, floor: true }).batch('wave', { map: wave, floor: true }).batch('parquet', { map: parq, floor: true }).batch('sun', { map: sun, floor: true })
     .batch('walnut', { map: wal }).batch('paper', { map: wp }).batch('sign', { map: sheet.t }).batch('sym', { map: sym }).batch('leaf', { side: THREE.DoubleSide });
   yield;

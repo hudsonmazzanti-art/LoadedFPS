@@ -2,7 +2,7 @@
 import { installInk } from './ui/ink.js';
 import { el, anim, calm, wait } from './ui/dom.js';
 import { createHud, createTouch, createPops } from './ui/hud.js';
-import { spinWheel } from './ui/wheel.js';
+import { spinWheel, wheelDisc } from './ui/wheel.js';
 import { between } from './ui/between.js';
 import { cardTable } from './ui/table.js';
 import * as S from './ui/screens.js';
@@ -51,7 +51,7 @@ export function createUI(rootEl, { play: rawPlay } = {}) {
     hideAll() { if (cur) ctx.close(cur.node); },
     showHud: hud.show, hideHud() { hud.hide(); pops.clear(); }, hud: hud.update, hit: hud.hit, hurtFrom: hud.hurt,
     toast: pops.toast, announce: pops.announce, jackpot: pops.jackpot, machine: pops.machine, countdown: pops.countdown,
-    wheel: d => spinWheel(pops.layer, play, d, pops.wheel),
+    wheelReady: m => wheelDisc(m), wheel: d => spinWheel(pops.layer, play, d, pops.wheel),
     setTouchScale: n => ctx.setting('buttonSize', n), setFireButton: v => ctx.setting('fireButton', v),
     setLeftHanded: v => ctx.setting('leftHanded', v),
     async fade(v) {

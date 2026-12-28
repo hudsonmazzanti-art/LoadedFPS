@@ -27,7 +27,7 @@ const KEYS = ['amb', 'key', 'fog', 'tint'], NUMS = ['glow', 'bulb', 'chase', 'he
 export function createWorld(id, o) { const g = worldSteps(id, o); let r; do r = g.next(); while (!r.done); return r.value; }
 /** a room, a few ms at a time: call next() until done */
 export function* worldSteps(mapId, { quality = 'high' } = {}) {
-  const K = new Kit({ quality }), sym = K.track(symbolStrip());
+  yield 'big'; const K = new Kit({ quality }), sym = K.track(symbolStrip());
   let def = (BUILD[mapId] || lounge)(K, sym); if (def.next) def = yield* def; yield;
   const bounds = def.bounds || { minX: -18, maxX: 18, minZ: -18, maxZ: 18 }, zones = def.zones || null; let gates = [];
   if (def.bounds) K.area = def.bounds;

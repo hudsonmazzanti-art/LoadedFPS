@@ -4,7 +4,7 @@ export class Space {
   constructor(world, later) {
     this.c = world.colliders; this.b = world.bounds;
     this.hit = { t: 0, x: 0, y: 0, z: 0, nx: 0, ny: 1, nz: 0, solid: false };
-    this.index(); if (!later) for (const _ of this.nav()) ;
+    this.index(); if (!later) this.initNav();
   }
   // colliders by 3 m cell, each list reaching 2 m past its cell: enough for every body and short ray that starts in it. Order is kept, so results match the full list
   index() {
@@ -91,6 +91,7 @@ export class Space {
     return this.ray(ax, ay, az, dx / d, dy / d, dz / d, d - .05).solid === false;
   }
   // -------------------------------------------------------------- navigation
+  initNav() { for (const _ of this.nav()) ; }
   *nav() {
     const C = this.cell = .6, b = this.b;
     const W = this.W = Math.ceil((b.maxX - b.minX) / C), H = this.H = Math.ceil((b.maxZ - b.minZ) / C);
