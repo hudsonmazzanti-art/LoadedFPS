@@ -10,10 +10,11 @@ import hotel from './world/hotel.js';
 import { wheelroom, slotroom, cardroom, bankroom, stage } from './world/bossrooms.js';
 import { paddock } from './alts/lou-room.js';
 import { playfield } from './alts/jack-room.js';
+import { midnight } from './alts/nine-room.js';
 
 // two levels that may not be here yet: a missing file only means that room is never picked
 const showboat = (() => { try { return require('./world/showboat.js').default; } catch { return null; } })(), backhouse = (() => { try { return require('./world/backhouse.js').default; } catch { return null; } })();
-const BUILD = { lounge, vault, rooftop, wheelroom, slotroom, cardroom, bankroom, stage, paddock, playfield, hotel, showboat, backhouse };
+const BUILD = { lounge, vault, rooftop, wheelroom, slotroom, cardroom, bankroom, stage, paddock, playfield, midnight, hotel, showboat, backhouse };
 export const hasMap = id => !!BUILD[id];
 // amb/key multiply the baked ambient and lamp light. hemi/dir drive the lights that the characters and gun see.
 const MOODS = {
