@@ -46,7 +46,7 @@ export class Live {
   hit(g, r) {
     const k = KINDS[r.kind] || KINDS.glass, col = r.col || k.col; p.set(r.x, r.y, r.z); this.broke++;
     if (this.t - this.last > .03 || k.tune) { this.last = this.t; g.sfx(k.sfx, p, r.vol || .8, k.tune ? TUNE[this.note++ % TUNE.length] : r.pitch || rnd(.92, 1.12)); }
-    g.fx.sparkle(p, col); if (k.spark) g.fx.smoke(p, .35); if (k.bits) g.fx.confetti(p, g.lowEnd ? k.bits >> 1 : k.bits); if (k.pay && !r.paid && g.state === 'fight') { r.paid = true; g.dumpChips(p, k.pay, 1 + g.wave * .25); }
+    g.fx.sparkle(p, col); if (k.spark) g.fx.smoke(p, .35); const bits = r.bits ?? k.bits, pay = r.pay ?? k.pay; if (bits) g.fx.confetti(p, g.lowEnd ? bits >> 1 : bits); if (pay && !r.paid && g.state === 'fight') { r.paid = true; g.dumpChips(p, pay, 1 + g.wave * .25); }
     r.on?.(g, r, this); if (k.how === 'flash') { this.glow(r, 1); r.off = k.cool; this.wait.push(r); return; }
     this.hide(r, k.how === 'dark'); const back = r.back ?? k.back; if (back) { r.off = back; this.wait.push(r); } else r.off = -1;
   }
