@@ -10,7 +10,7 @@ window.THREE = THREE; window.ENEMIES = ENEMIES; window.createEnemyModel = create
 const base = { t: 0, speed: 0, mode: 'idle', p: 0, hp: 1, hurt: 0, spawn: 1, burn: 0, shock: 0, air: false };
 // run a model to a pose the way the game would: ramps p through the mode
 const pose = window.pose = (m, o = {}) => {
-  m.reset(); const s = { ...base, ...o }, dt = 1 / 15;
+  m.reset(); const D = o.data, s = { ...base, ...o }, dt = 1 / 15;
   const run = (n, fn) => { for (let i = 1; i <= n; i++) { fn && fn(i / n); m.animate(dt, s); } };
   if (o.mode === 'windup' || o.mode === 'attack' || o.mode === 'dead') {
     if (o.mode === 'attack') { s.mode = 'windup'; run(12, (k) => { s.p = k; }); s.mode = 'attack'; }
@@ -24,7 +24,7 @@ window.sheet = (cells, cols, opt = {}) => {
   const rows = Math.ceil(cells.length / cols), w = Math.floor(W / cols), h = Math.floor(H / rows); let ctx = null; document.getElementById('film')?.remove();
   if (opt.film) { const cv = document.createElement('canvas'); cv.id = 'film'; cv.width = W; cv.height = H; cv.style.cssText = 'position:fixed;left:0;top:0;z-index:9'; document.body.append(cv); ctx = cv.getContext('2d'); } ren.setScissorTest(true); ren.info.autoReset = false; ren.info.reset(); ren.setScissorTest(false); ren.setViewport(0, 0, W, H); ren.clear(); ren.setScissorTest(true);
   cells.forEach((c, i) => {
-    const sc = mkScene(), m = createEnemyModel(c.type), e = ENEMIES[c.type]; if (c.reels) m.setReels(c.reels); pose(m, c.o); m.root.rotation.y = c.yaw || 0; sc.add(m.root); const fl = e.flying && c.far ? 3 : 0; m.root.position.y = fl; if (e.flying) sc.fl.position.y = c.far ? 0 : -0.35;
+    const sc = mkScene(), m = createEnemyModel(c.type, c.look ?? 0), e = ENEMIES[c.type]; if (c.reels) m.setReels(c.reels); pose(m, c.o); m.root.rotation.y = c.yaw || 0; sc.add(m.root); const fl = e.flying && c.far ? 3 : 0; m.root.position.y = fl; if (e.flying) sc.fl.position.y = c.far ? 0 : -0.35;
     if (c.spheres) { const q = new THREE.Mesh(new THREE.SphereGeometry(e.head.r, 16, 10), new THREE.MeshBasicMaterial({ color: '#00ff66', wireframe: true, transparent: true, opacity: .35, depthTest: false })); q.position.y = e.head.y; sc.add(q); const b = new THREE.Mesh(new THREE.CylinderGeometry(e.radius, e.radius, e.height, 24, 1, true), new THREE.MeshBasicMaterial({ color: '#fff', wireframe: true, transparent: true, opacity: .25, depthTest: false })); b.position.y = e.height / 2; sc.add(b); }
     const zoom = opt.zoom || 1; const big = e.height * (c.pad || 1.35);
     if (c.far) { cam.fov = 70 / 1; cam.aspect = w / h; cam.position.set(0, 1.65, 25); cam.lookAt(0, 1.65, 0); if (c.crop) { cam.fov = 2 * Math.atan(c.crop / 25) * 180 / Math.PI; } }

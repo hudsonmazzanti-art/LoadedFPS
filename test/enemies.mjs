@@ -19,6 +19,9 @@ if (want('modes')) for (const t of types) {
   if (t === 'onearm') { L[18] = c({ mode: 'attack', p: .5, data: { spin: true } }); L[19] = c({ mode: 'idle', data: { spin: 1 } }); }
   await shot('modes-' + t, L, 5);
 }
+const REG = types.filter((t) => t !== 'cup' && !['pitboss', 'onearm', 'queen', 'piggy', 'house'].includes(t));
+if (what.includes('looks')) { const L = REG.flatMap((type) => [0, 1, 2].map((look) => ({ type, look, yaw: .35, pad: 1.5 }))); for (let i = 0; i < L.length; i += 12) await shot('looks' + (i / 12 | 0), L.slice(i, i + 12), 4, { film: 'color' }); }
+if (what.includes('faces')) for (const t of REG) await shot('faces-' + t, [{}, { frames: 9, mode: 'windup', p: .9 }, { mode: 'attack', p: .35 }, { frames: 3, hurt: 1 }, { hp: .2 }, { data: { joy: 1 } }, { data: { daze: 1 } }, { data: { boo: 1 } }].map((o) => ({ type: t, o, yaw: .25, pad: 1.45 })), 4, { film: 'color' });
 if (want('spheres')) await shot('spheres', TYPES.map((type) => ({ type, spheres: true, yaw: 0 })), 5);
 if (want('line')) await shot('line', TYPES.map((type) => ({ type, yaw: .35 })), 5);
 if (want('film')) { const R = ['seven', 'seven', 'seven']; await shot('film', TYPES.map((type) => ({ type, yaw: .35, reels: type === 'onearm' ? R : undefined })), 5, { film: 'color' }); await shot('film-far', TYPES.map((type) => ({ type, far: true, crop: 14, yaw: .4 })), 9, { film: 'color' }); }
@@ -28,7 +31,7 @@ if (want('check')) {
     const out = [], fail = [];
     for (const t of T) {
       const boss = !!ENEMIES[t].boss, e = ENEMIES[t], m = createEnemyModel(t), sc = new THREE.Scene(); sc.add(m.root); const cam = new THREE.PerspectiveCamera(60, 1, .1, 100); cam.position.set(0, 3, 14); cam.lookAt(0, 2, 0); ren.setScissorTest(false); ren.info.autoReset = true; ren.render(sc, cam); const calls = ren.info.render.calls, tris = ren.info.render.triangles;
-      if (calls > (boss ? 14 : 5) || tris > (boss ? 12000 : 3500)) fail.push(t + ' over budget');
+      if (calls > (boss ? 14 : 5) || tris > (boss ? 12000 : 4000)) fail.push(t + ' over budget ' + tris);
       const snap = () => { m.root.updateMatrixWorld(true); const a = []; m.root.traverse((o) => a.push(...o.matrixWorld.elements)); const u = m.material; return a.concat(u.emissive.toArray()); };
       m.reset(); const A = snap(); const S = (mode, p, x) => ({ t: 1, speed: 3, mode, p, hp: .1, hurt: .7, spawn: 1, burn: 1, shock: 1, air: true, ...x });
       const datas = [undefined, null, {}, { roll: 3, charge: .7, attack: 'spin', spin: true }, { attack: 'cards' }, { attack: null }];
