@@ -161,7 +161,7 @@ const hud = {
   css: `.bb{position:absolute;left:max(var(--gx,50%),64px);bottom:var(--gb,14px);transform:translateX(-50%);width:104px;height:50px;pointer-events:none}
 .bb-p{position:absolute;left:0;top:0;width:50px;height:50px;border-radius:50%;background:var(--ink);color:var(--cream);box-shadow:inset 0 0 0 3px var(--cream),0 0 0 3px var(--ink),0 5px 0 2px var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
 .bb-p small{font-size:11px;font-weight:800;line-height:1}.bb-p b{font:400 23px/1 var(--disp)}.bb.on .bb-p{background:var(--cream);color:var(--ink);box-shadow:inset 0 0 0 3px var(--red),0 0 0 3px var(--ink),0 5px 0 2px var(--ink)}.bb.busy .bb-p{background:var(--red);color:var(--cream)}
-.bb-d{position:absolute;left:57px;top:1px;display:flex;gap:2px}.bb-d svg{display:block;width:23px;height:23px;stroke:#211510;stroke-width:2.6}.bb-s{position:absolute;left:57px;top:28px;font:400 16px/1 var(--disp);color:var(--mus);-webkit-text-stroke:3.5px var(--ink);paint-order:stroke fill;white-space:nowrap}
+.bb-d{position:absolute;left:57px;top:1px;display:flex;gap:2px}.bb-d svg{display:block;width:23px;height:23px;stroke:#211510;stroke-width:2.6}.bb-s{transform-origin:0 50%;position:absolute;left:57px;top:28px;font:400 16px/1 var(--disp);color:var(--mus);-webkit-text-stroke:3.5px var(--ink);paint-order:stroke fill;white-space:nowrap}
 .lefty .bb{right:auto}.ui:not(.touching) .bb{left:var(--dx,50%);bottom:24px;scale:1.25}`,
   update(el, d, set) {
     const r = el.firstElementChild?.tagName === 'STYLE' ? el.children[1] : el.firstElementChild; if (!r) return; const [P, D, S] = r.children;

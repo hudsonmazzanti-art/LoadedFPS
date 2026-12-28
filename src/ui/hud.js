@@ -124,9 +124,10 @@ export function createTouch(root) {
   // Only the reload button moves (boss fights shrink the gun); thumbs keep their other buttons where they were.
   o.reels = r => { const s = o.reload.style, P = 14; o.small = r; s.left = Math.round(r.x - P) + 'px'; s.top = Math.round(r.y - P) + 'px'; s.width = Math.round(r.w + P * 2) + 'px'; s.height = Math.round(r.h + P * 2) + 'px'; };
   o.layout = r => {
-    if (r) rect = { x: r.x, y: r.y, w: r.w, h: r.h, W: innerWidth, H: innerHeight };
+    if (r) rect = { x: r.x, y: r.y, w: r.w, h: r.h, W: innerWidth, H: innerHeight, prop: !!r.prop };
     const W = innerWidth, H = innerHeight, land = W > H, cs = getComputedStyle(probe), sr = parseFloat(cs.paddingRight) || 0, sb = parseFloat(cs.paddingBottom) || 0, sl = parseFloat(cs.paddingLeft) || 0;
-    const R = rect && rect.W === W && rect.H === H ? rect : land ? { x: W * .62, y: H * .7, w: H * .44, h: H * .26 } : { x: W * .33, y: H * .68, w: W * .48, h: H * .166 };
+    let R = rect && rect.W === W && rect.H === H ? rect : land ? { x: W * .62, y: H * .7, w: H * .44, h: H * .26 } : { x: W * .33, y: H * .68, w: W * .48, h: H * .166 };
+    if (!land && rect?.prop) { const w = Math.min(R.w, W * .5), b = Math.min(R.y + R.h, H * .775), y = Math.min(R.y, b - 100); R = { x: R.x + (R.w - w) / 2, y, w, h: b - y }; } // big props in the hands may reach under the buttons: thumbs come first
     const L = root.classList.contains('lefty'), P = 14, M = 16, GAP = 18, k = o.scale, rl = o.reload.style, setv = (a, b) => root.style.setProperty(a, Math.round(b) + 'px');
     // work as if right-handed, mirror at the end
     const D = { x: L ? W - R.x - R.w : R.x, y: R.y, w: R.w, h: R.h }, mr = L ? sl : sr, ml = L ? sr : sl, toRect = (x, y) => Math.hypot(x - Math.max(D.x, Math.min(D.x + D.w, x)), y - Math.max(D.y, Math.min(D.y + D.h, y)));

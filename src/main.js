@@ -50,7 +50,7 @@ function resize() {
 const onMount = () => { vmCam.fov = W < H ? 70 : 62; vmCam.updateProjectionMatrix(); let r = game.reelRect(vmCam, W, H);
   // wide touch screens: slide the gun left until the thumb buttons no longer cover the drums
   if (r && input.st.device === 'touch' && W > H) for (let i = 0; i < 3; i++) { const over = r.x + r.w - (W - 130); if (over <= 1) break; game.vmBase.x -= over / W * 2 * Math.tan(vmCam.fov * Math.PI / 360) * vmCam.aspect * .42; r = game.reelRect(vmCam, W, H); }
-  if (r) ui.setReelRect?.(r); (rest ||= {}).r = r; rest.x = game.vmBase.x; rest.y = game.vmBase.y; rest.k = 0; };
+  if (r) { r.prop = game.hero.def.id !== 'lucky'; ui.setReelRect?.(r); } (rest ||= {}).r = r; rest.x = game.vmBase.x; rest.y = game.vmBase.y; rest.k = 0; };
 // Boss fights: the gun shrinks toward its own corner so the floor stays clear. The buttons hold still and the reload button follows the drums.
 let rest = null;
 function bossGun() {

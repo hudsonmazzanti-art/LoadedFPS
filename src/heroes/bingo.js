@@ -9,7 +9,7 @@ const LINES = [['row', 0, 1, 2], ['row', 3, 4, 5], ['row', 6, 7, 8], ['col', 0, 
 const NAME = { row: 'Rollers', col: 'Daubers', dia: 'Tea break', all: 'Everything' }, POW = [0, 1, 1.7, 2.3, 2.8, 3.2, 3.5, 3.8, 4, 4.2];
 
 class Bingo extends Hero {
-  start() { this.balls = []; this.pool = []; this.fxs = []; this.rackT = 0; this.shot = 0; this.shield = 0; this.calls = 0; this.best = 0; this.gold = 0; this.deal(); Object.assign(HAND, { rack: 0, line: 0, call: 0 }); const w = this.g._sw; if (w) { w.removeFromParent(); this.g._sw = null; } }
+  start() { this.teaT = 0; this.balls = []; this.pool = []; this.fxs = []; this.rackT = 0; this.shot = 0; this.shield = 0; this.calls = 0; this.best = 0; this.gold = 0; this.deal(); Object.assign(HAND, { rack: 0, line: 0, call: 0 }); const w = this.g._sw; if (w) { w.removeFromParent(); this.g._sw = null; } }
   recalc(st) { st.maxHp += 8 * this.perk('cardigan'); }
   mount(gun) {
     this.rackT = 0; const vm = this.g.vm, dau = gun.id === 'dauber'; this.g.gun.max = this.cap(); HAND.rack = 0;
@@ -59,7 +59,7 @@ class Bingo extends Hero {
   drop(e, d, R = 1.1) { // something heavy from the ceiling
     const g = this.g, w = g.world.bounds, x = e ? e.pos.x : rnd(w.minX + 2, w.maxX - 2), z = e ? e.pos.z : rnd(w.minZ + 2, w.maxZ - 2), m = R > 1.15 ? dress(ballMesh(), 1 + (Math.random() * 30 | 0), COLS[Math.random() * 3 | 0]) : stamper(); if (R > 1.15) m.scale.setScalar(R * .8); this.put(m, { k: 'drop', e, x, z, y: g.space.groundAt(x, z, .3, e ? e.pos.y + .5 : .5), d, R, big: R > 1.15 });
   }
-  tea(n, k) { const g = this.g; g.heal(g.stat.maxHp * Math.min(.3, .10 * k)); this.shield = Math.min(3, this.shield + n); g.sfx('drink'); g.fx.ring(a.copy(g.player.pos).setY(g.player.pos.y + .2), 3, PAL.teal, .5); }
+  tea(n, k) { const g = this.g; g.heal(g.stat.maxHp * Math.min(.18, .05 * k)); if (g.time > (this.teaT || 0)) { this.shield = Math.min(2, this.shield + 1); this.teaT = g.time + 9; } g.sfx('drink'); g.fx.ring(a.copy(g.player.pos).setY(g.player.pos.y + .2), 3, PAL.teal, .5); }
   quack(s, k) { const p = this.g.player, m = duck(); m.scale.setScalar(1.2); this.put(m, { k: 'duck', x: p.pos.x + Math.cos(p.yaw) * s, z: p.pos.z - Math.sin(p.yaw) * s, d: 90 * k, yaw: p.yaw + Math.PI }); this.g.sfx('b_duck', null, .7, 1 + s * .08); }
   onHurt(dm) { if (this.shield <= 0) return; this.shield--; const g = this.g, p = g.player; p.hp += dm; g.sfx('pad', null, 1, .8); g.fx.ring(a.copy(p.pos).setY(p.pos.y + .3), 2.6, PAL.teal, .4); g.fx.text3d(g.front(a, 2.4), 'Blocked!', PAL.teal); }
   modDamage(e, dm) { return e.inkT > this.g.time ? dm * 1.25 : dm; }
