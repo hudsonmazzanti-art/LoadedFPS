@@ -1,4 +1,4 @@
-// A level from end to end: doors, spawns, stuck spots, pathing, a bot that walks the four rounds, leaks. usage: node test/levels.cjs [hotel|showboat|backhouse] [shots 0/1]
+// A level from end to end: doors, spawns, stuck spots, pathing, a bot that walks the four rounds, leaks. usage: node test/levels.cjs [hotel|showboat|backhouse|express|deepend|midway] [shots 0/1]
 const { chromium } = require('playwright'), path = require('path'), id = process.argv[2] || 'hotel', SHOTS = +(process.argv[3] ?? 0);
 (async () => { const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), errs = [], bad = [], p = await b.newPage({ viewport: { width: 390, height: 844 } }); p.on('pageerror', e => errs.push(e.stack.slice(0, 500))); p.on('console', m => m.type() === 'error' && errs.push(m.text().slice(0, 300)));
   await p.goto('file://' + path.resolve(__dirname, '../dist/dev.html')); await p.waitForFunction(() => window.G && !document.getElementById('boot'), null, { timeout: 60000 });
