@@ -389,7 +389,9 @@ export function createFX(scene, camera, { quality = 'high' } = {}) {
     }
   }
 
+  let dnT = 0, dnN = 0;
   function damageNumber(pos, amount, kind = 'normal') {
+    { const t = performance.now(); if (t - dnT > 260) { dnT = t; dnN = 0; } if (++dnN > 4) return; } // a big blast shows a few numbers, not a wall of them
     if (!ok(pos) || !Number.isFinite(amount)) return;
     let v = Math.min(Math.max(Math.round(Math.abs(amount)), 0), 9999999), nd = 0, n = 0;
     do { digits[nd++] = v % 10; v = (v / 10) | 0; } while (v > 0);

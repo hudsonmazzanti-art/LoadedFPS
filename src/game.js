@@ -278,7 +278,7 @@ export class Game {
     let crit = Math.random() < .04 + [0, .14, .3, .55][Math.min(3, this.eff('crit'))]; if (crit) dm *= 2;
     this.damage(e, dm, crit ? 'crit' : head ? 'head' : 'normal', pt); const cl = SYMBOLS;
     this.fx.impact(pt, v2.copy(d).negate(), head || crit ? PAL.pink : PAL.cream); if (!e.cfg.boss && !e.ballistic) { const k = (e.type === 'bouncer' ? .25 : 1) * (c.pellets > 1 ? .9 : c.kick * 1.6); e.vel.x += d.x * k; e.vel.z += d.z * k; }
-    if (this.procs-- > 0) this.proc(e, dm * (c.pellets > 1 ? 2.2 : 1), pt); this.kit.onHit(e, pt); if (head && !this.boss && this.time > (this.wordT || 0)) { this.wordT = this.time + .7; this.fx.text3d(v1.set(e.pos.x + rnd(-.5, .5), e.pos.y + e.h + .75, e.pos.z), pick(['Bonk!', 'Pow!', 'Smack!', 'Zing!', 'Bop!']), PAL.pink); }
+    if (this.procs-- > 0) this.proc(e, dm * (c.pellets > 1 ? 2.2 : 1), pt); this.kit.onHit(e, pt); if (head && !this.boss && this.hero.def.id === 'lucky' && this.time > (this.wordT || 0)) { this.wordT = this.time + .7; this.fx.text3d(v1.set(e.pos.x + rnd(-.5, .5), e.pos.y + e.h + .75, e.pos.z), pick(['Bonk!', 'Pow!', 'Smack!', 'Zing!', 'Bop!']), PAL.pink); }
   }
   proc(e, dm, pt) {
     const b = Math.min(3, this.eff('burn')), s = Math.min(3, this.eff('shock')), r = Math.min(3, this.eff('ricochet')), x = Math.min(3, this.eff('blast'));
@@ -423,6 +423,8 @@ export class Game {
     if (this.state === 'intro') { this.introT -= dt; if (this.introT <= 0) { this.state = 'fight'; if (this.pendingMod && !this.mod) this.applyMod(this.pendingMod); } return; }
     if (this.state !== 'fight') { if (this.state === 'clear') { this.clearT -= dt; if (this.beat && (this.fxT -= dt) <= 0) { this.fxT = .4; const q = Math.random() * 6.28, r = rnd(3, 11); v4.set(Math.sin(q) * r, rnd(3, 7), Math.cos(q) * r); this.fx.explosion(v4, rnd(2, 3.5), pick([PAL.red, PAL.mustard, PAL.pink, PAL.teal])); this.fx.confetti(v4, 50); this.fx.coinFountain(v4.setY(0), 1.5); this.sfx('explode', v4, .5, rnd(1, 1.5)); this.world.pulse(1); } if (this.clearT <= 0 && (this.beat || !this.reloading)) { if (this.beat) { this.ride += 1; this.finish(true); } else this.betweenWaves(); } } return; }
     let alive = 0; for (const e of this.enemies) if (!e.dead) alive++;
+    // nobody hides at the end of a round: the last few come to you
+    if (!this.queue.length && alive && alive <= 3 && !this.boss) for (const e of this.enemies) { if (e.dead || e.type === 'bandit') continue; const near = e.seen && e.d < 16; e.lost = near ? 0 : (e.lost || 0) + dt; if (e.lost > 6) { e.lost = 0; if (this.teleport(e)) this.sfx('enemy_tp', e.pos); } }
     this.spawnT -= dt; if (this.queue.length && alive < this.maxAlive && this.spawnT <= 0 && !this.show?.game?.quiet) { const t = this.queue.shift(); this.spawn(t); this.spawnT = ENEMIES[t].boss ? 6 : this.boss ? 3.2 : Math.max(.3, 1.1 - this.wave * .05) * (alive < 3 ? .4 : 1); }
     else if (!this.queue.length && !alive) { this.state = 'clear'; this.clearT = this.beat ? 7 : 2.1; this.magnet = 3; if (this.beat) { this.fxT = 0; this.sfx('mega'); this.magnet = 8; for (const s of this.shots) s.life = 0; return; } this.slow(.35, .7); this.kit.onClear(); this.sfx('wave_clear'); this.ui.announce('Wave ' + this.wave + ' cleared', '', 'good'); this.audio.setIntensity(.2); for (const s of this.shots) s.life = 0; }
   }
