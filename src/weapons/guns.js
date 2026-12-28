@@ -130,7 +130,7 @@ export const GUNS = {
     },
     anim(p, s, st, dt) {
       const r = s.recoil; p.bolt.position.z = .045 * r; if (s.reload >= 0) p.bolt.position.z = .05 * st.open;
-      st.lvl += ((s.reload >= 0 ? .1 + .9 * s.reload : s.ammo) - st.lvl) * Math.min(1, dt * 12); p.coins.scale.y = Math.max(.02, st.lvl); p.coins.position.y = st.home.coins.y + .003 * r * Math.abs(Math.sin(s.t * 71)); pigAct(p, s, st, dt);
+      st.lvl += ((s.reload >= 0 ? .1 + .9 * s.reload : Math.min(1.08, s.ammo)) - st.lvl) * Math.min(1, dt * 12); p.coins.scale.y = Math.max(.02, st.lvl); p.coins.position.y = st.home.coins.y + .003 * r * Math.abs(Math.sin(s.t * 71)); pigAct(p, s, st, dt);
     },
   },
 
@@ -291,7 +291,7 @@ Object.assign(GUNS, {
       K.add('body', xf(box(.128, .036, .010, .005), 0, .100, -.438, .2), 'engrave'); K.add('body', xf(torus(.020, .0045, 6, 16, PI), 0, .112, -.440), 'engrave');
       K.add('body', at(tube(.036, .025, -.43, -.485, 20), 0, .040, 0), 'metal'); K.add('body', at(lathe([[.036, -.445], [.043, -.449], [.043, -.462], [.036, -.466]], 20), 0, .040, 0), 'accent'); K.add('body', at(bore(.026, -.470), 0, .040, 0), 'ink');
       K.part('ball', 0, 0, 0); K.add('ball', top(ball(.0150, 14, 9), .34, .010), 'steel', { em: .35, metal: .9 });
-      K.part('plunger', 0, 0, 0); K.add('plunger', xf(cylZ(.0055, .0055, .085, -.02, 10), .046, .054, -.060), 'steel'); K.add('plunger', xf(ball(.015, 12, 8), .046, .054, .030), 'red'); for (let i = 0; i < 5; i++) K.add('plunger', xf(torus(.0095, .0022, 5, 12), .046, .054, -.045 + i * .012), 'brass');
+      K.part('plunger', 0, 0, 0); K.add('body', hose([[-.040, .070, -.150], [-.080, .088, -.150], [-.098, .100, -.135]], [.011, .011, .013], 8, 3), 'steel'); K.add('body', xf(torus(.0125, .0050, 6, 16), -.098, .100, -.118), 'engrave'); K.add('plunger', xf(cylZ(.0055, .0055, .085, -.135, 10), -.098, .100, 0), 'steel'); K.add('plunger', xf(ball(.016, 12, 8), -.098, .100, -.062), 'red'); for (let i = 0; i < 4; i++) K.add('plunger', xf(torus(.0098, .0024, 5, 12), -.098, .100, -.112 + i * .012), 'brass'); // the plunger hangs off the left, where you can see it being pulled
       K.spot('barrel', 'body', .064, .050, -.370); K.spot('top', 'b1', .026, .126, -.205); K.spot('eject', 'body', .050, .090, -.200);
       if (hands) handLeft(K, 'body', 0, .012, -.285, { r: .046, sq: .75, elbow: [-.2, -.28, .1] });
     },

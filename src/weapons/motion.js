@@ -8,7 +8,7 @@ const clamp = (x, a, b) => x < a ? a : x > b ? b : x, ball = new THREE.Vector3()
 const band = (x, a, b, c, d) => ease((x - a) / (b - a)) * (1 - ease((x - c) / (d - c)));
 
 export function rigMotion({ rig, p, home, st, def, id, bits, hands }) {
-  const fid = def.fid || [1.5, 1.9, 1.2], calm = def.calm ?? 1, slot = !def.plain, L = home.lever, H = home.rh; let idle = 0, next = 0, joyT = 0, joyD = 1, winT = 0, was = -1, land = 0, air = false, cheer = 0, wave = 0, eject = bits.eject || null, swap = 0;
+  const fid = def.fid || [1.5, 1.9, 1.2], calm = def.calm ?? 1, slot = !def.plain, L = home.lever, H = home.rh; let idle = 0, next = 0, joyT = 0, joyD = 1, winT = 0, was = -1, land = 0, air = false, cheer = 0, wave = 0, eject = bits.eject || null, clearT = 0;
   return {
     fidget(i) { st.fi = i; st.fk = 0; }, cheer() { cheer = 2.4; },
     read(S, dt) {
@@ -17,7 +17,7 @@ export function rigMotion({ rig, p, home, st, def, id, bits, hands }) {
       if (g && g.gun.cfg.melee) st.side = g.swS || 1; const sp = P ? Math.hypot(P.vel.x, P.vel.z) : 0; st.run += ((P?.grounded && sp > 4 && S.recoil <= 0 ? Math.min(1, sp / 6.3) : 0) - st.run) * Math.min(1, dt * 9);
       st.dry = S.ammo <= 0 ? 1 : 0; st.lowK += ((slot && S.reload < 0 && S.ammo > 0 && S.ammo <= .25 ? 1 : 0) - st.lowK) * Math.min(1, dt * 9);
       if (was >= 0 && S.reload < 0 && g && (g.gun.tier === 'jackpot' || g.gun.tier === 'mega')) joyT = joyD = g.gun.tier === 'mega' ? 2.4 : 1.25; was = S.reload; joyT = Math.max(0, joyT - dt); st.joy = joyT / joyD * (S.recoil > 0 ? .45 : 1);
-      cheer = Math.max(0, cheer - dt); const won = cheer > 0 || (g?.state === 'clear' && !P.dead); winT = won ? winT + dt : 0; st.win += ((won ? 1 : 0) - st.win) * Math.min(1, dt * (won ? 9 : 16));
+      cheer = Math.max(0, cheer - dt); clearT = g?.state === 'clear' ? clearT + dt : 0; const won = cheer > 0 || (clearT > 0 && clearT < 2.8 && !P.dead); winT = won ? winT + dt : 0; st.win += ((won ? 1 : 0) - st.win) * Math.min(1, dt * (won ? 9 : 16));
       // restless hands: three different things to do, one at a time
       idle = S.recoil > 0 || S.reload >= 0 || won || sp > 1.2 || (g && g.swapT > 0) ? 0 : idle + dt; if (idle > 5.5 && st.fi < 0) { st.fi = next; st.fk = 0; next = (next + 1) % 3; idle = 0; }
       if (st.fi >= 0) { st.fk += dt / fid[st.fi]; if (st.fk >= 1 || S.recoil > 0 || S.reload >= 0) { st.fi = -1; st.fk = 0; } }
@@ -29,10 +29,10 @@ export function rigMotion({ rig, p, home, st, def, id, bits, hands }) {
       const tall = g ? clamp((g.camera.aspect - .5) / .9, 0, 1) : 1, kr = .070 + .058 * tall; // a phone held upright has no room for muzzle climb: the kick goes backward instead
       const k = kick * (st.last ? 1.45 : 1) * (r > .34 ? ((r - .34) / .66) ** 1.7 : r > 0 ? -.17 * Math.sin(r / .34 * Math.PI) : 0), side = r > .34 ? st.side * (r - .34) / .66 : 0;
       let q = 0; if (P) { const up = !P.grounded; if (up && !air && P.vel.y > 3) q += 1.1; air = up; if (P.land > land + .05) q -= Math.min(2.4, 1 + P.land); land = P.land; } const sq = spr(st, 'squash', 0, 330, 13, dt, q), fall = air ? clamp(-P.vel.y * .012, -.09, .10) : 0, fl = spr(st, 'fall', fall, 150, 13, dt), dash = spr(st, 'dash', P && P.dashT > 0 ? 1 : 0, 420, 24, dt);
-      const beat = Math.sin(t * 12), hop = Math.abs(beat), lift = win * (.030 + .022 * hop) + joy * .020 * hop, pump = win * ease(winT * 5) * (1 - ease((winT - .16) / .3)), fun = f2 && !slot ? hump(f2) * calm : 0; wave += (Math.min(1, win * 1.1) - wave) * Math.min(1, dt * 10);
+      const room = .35 + .65 * tall, beat = Math.sin(t * 12), hop = Math.abs(beat), lift = win * room * (.030 + .022 * hop) + joy * .020 * hop, pump = win * ease(winT * 5) * (1 - ease((winT - .16) / .3)), fun = f2 && !slot ? hump(f2) * calm : 0; wave += (Math.min(1, win * 1.1) - wave) * Math.min(1, dt * 10);
       const bob = Math.sin(t * 1.7), near = st.lowK * Math.sin(t * 46) * .0009;
-      rig.position.set(clamp(S.bobX || 0, -1, 1) * .012 + side * .005 * kick - .014 * o - .030 * f0 + near + dash * .010, bob * .0016 + (-.012 + .017 * tall) * k + .022 * o - .10 * st.tick + .012 * f0 + lift + .07 * pump + .035 * fun - .10 * fl - .012 * dash - (st.dry && slot && S.reload < 0 && r <= 0 ? .008 : 0), .058 * k + .020 * o + .040 * dash + .030 * f0 - .03 * pump);
-      rig.rotation.set(kr * k + .05 * o + Math.sin(t * 1.3) * .004 + .35 * st.tick + .10 * f0 + .22 * pump + fl * .9 + .06 * dash - .05 * joy * beat, side * .03 * kick + Math.sin(t * .9) * .003 + (def.plain ? .30 : .46) * f0, side * .060 * kick + .05 * o - .55 * st.tick * (st.tilt || 0) - .34 * f0 + .10 * beat * joy + .055 * win * Math.sin(t * 6) - .10 * dash);
+      rig.position.set(clamp(S.bobX || 0, -1, 1) * .012 + side * .005 * kick - .014 * o - .030 * f0 + near + dash * .010, bob * .0016 + (-.012 + .017 * tall) * k + .022 * o - .10 * st.tick + .012 * f0 + lift + .07 * room * pump + .035 * fun - .10 * fl - .012 * dash - (st.dry && slot && S.reload < 0 && r <= 0 ? .008 : 0), .058 * k + .020 * o + .040 * dash + .030 * f0 - .03 * pump);
+      rig.rotation.set(kr * k + .05 * o + Math.sin(t * 1.3) * .004 + .35 * st.tick + .10 * f0 + .22 * room * pump + fl * .9 + .06 * dash - .05 * joy * beat, side * .03 * kick + Math.sin(t * .9) * .003 + (def.plain ? .30 : .46) * f0, side * .060 * kick + .05 * o - .55 * st.tick * (st.tilt || 0) - .34 * f0 + .10 * beat * joy + .055 * win * Math.sin(t * 6) - .10 * dash);
       rig.scale.set(1 - .045 * sq, 1 + .07 * sq, 1 - .02 * sq + .05 * dash);
       if (S.reload >= 0) { const w = band(S.reload, .012, .06, .065, .17); rig.position.y -= .020 * w; rig.rotation.x -= .07 * w; rig.rotation.z -= .05 * w; } // the pull
       if (g?.fx.look) g.fx.look(id, g.vm);
