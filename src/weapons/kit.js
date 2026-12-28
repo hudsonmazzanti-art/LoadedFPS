@@ -9,7 +9,7 @@ export const TILE = .17; // metres covered by one skin tile
 export const shared = { uTime: { value: 0 }, uHot: { value: 0 } }; // global clocks: bulb chase, lava, LOADED mode
 
 // ------------------------------------------------------------------ material
-// aFin = (gloss 0..1, metal 0..1, texture 0 none / 1 skin / 2 decals / 3 engraved scrollwork / 4 mother of pearl / 5 enamel over a cut sunburst, emissive; >1 = marquee bulb with phase)
+// aFin = (gloss 0..1, metal 0..1, texture 0 none / 1 skin / 2 decals / 4 mother of pearl / 6 glove / 7 paper / 8 sculpted paint with inked folds, emissive; >1 = marquee bulb with phase)
 const mats = new Map();
 export function loungeMaterial(skinId = 'house', { fog = false, side = THREE.FrontSide, live = false } = {}) {
   const key = skinId + fog + side + live; if (mats.has(key)) return mats.get(key);
@@ -33,32 +33,34 @@ export function loungeMaterial(skinId = 'house', { fog = false, side = THREE.Fro
         vec3 sk = texture2D(uSkin, vSk).rgb, dc = texture2D(uDecal, vSk).rgb;
         float isSkin = step(.5, vFin.z) * step(vFin.z, 1.5);
         diffuseColor.rgb *= mix(mix(vec3(1.), sk, isSkin), dc, step(1.5, vFin.z) * step(vFin.z, 2.5));
-        float isEng = step(2.5, vFin.z) * step(vFin.z, 3.5), isPrl = step(3.5, vFin.z) * step(vFin.z, 4.5), cut = 0.;
-        if (vFin.z > 2.5) { vec2 q = vSk * TILE_; // metres
-          if (isEng > .5) { vec2 c = (fract(q / .036) - .5) * vec2(1., mod(floor(q.x / .036) + floor(q.y / .036), 2.) * 2. - 1.); float a = atan(c.y, c.x), r = length(c), w = max(fwidth(q.x) + fwidth(q.y), 1e-5) / .036; float l = abs(fract(r * 3.2 - a / 6.2832) - .5); cut = (1. - smoothstep(.07, .13 + w * 3.2, l)) * smoothstep(.52, .40, r) * (1. - smoothstep(.10, .24, w)); }
-          diffuseColor.rgb *= 1. - cut * .34; }`)
-      .replace('TILE_', '.17')
+        float isPrl = step(3.5, vFin.z) * step(vFin.z, 4.5);`)
       .replace('#include <opaque_fragment>', `
         vec3 V = normalize(vViewPosition), N = normal;
         if (uMirror * isSkin > .5) { vec2 q = floor(vSk * 16.); vec3 h = fract(sin(vec3(dot(q, vec2(12.98,78.2)), dot(q, vec2(39.3,11.1)), dot(q, vec2(73.1,52.2)))) * 43758.5) - .5; N = normalize(N + h * .75); }
         vec3 R = reflect(-V, N); float nv = clamp(dot(N, V), 0., 1.);
         float lit = clamp(dot(outgoingLight, vec3(.33)) / max(dot(diffuseColor.rgb, vec3(.33)), .04), 0., 1.15);
-        // two flat tones with one clean edge, never a gradient
-        float tw2 = max(fwidth(lit), .012), tone = smoothstep(.57 - tw2, .57 + tw2, lit); vec3 shade = mix(vec3(.50, .40, .43), vec3(1.0), tone); outgoingLight = diffuseColor.rgb * shade * .98; lit = mix(.55, 1., tone);
-        vec3 E = loungeEnv(R); float eb = dot(E, vec3(.33)), ew = max(fwidth(eb), .01); E = mix(mix(vec3(.30,.14,.07), vec3(.74,.52,.30), smoothstep(.20 - ew, .20 + ew, eb)), vec3(1.55,1.38,1.08), smoothstep(.95 - ew, .95 + ew, eb));
+        vec3 E = loungeEnv(R);
         float gl = vFin.x, me = vFin.y;
         if (isPrl > .5) { vec3 ir = .5 + .5 * cos(6.2832 * (nv * 1.3 + vSk.x * 1.1 + sin(vSk.y * 9.) * .12) + vec3(0., 2.1, 4.2)); outgoingLight = mix(outgoingLight, outgoingLight * (.72 + .62 * ir), .55); }
         outgoingLight = mix(outgoingLight, outgoingLight * .30 + diffuseColor.rgb * E * 1.5 * lit, me);
-        outgoingLight += (1. - me) * gl * tone * vec3(1.,.93,.8) * .40 * smoothstep(.44,.47,R.y) * smoothstep(.70,.67,R.y) * smoothstep(.55,.51,abs(R.x+.18));
+        outgoingLight += (1. - me) * gl * lit * vec3(1.,.93,.8) * .40 * smoothstep(.44,.47,R.y) * smoothstep(.70,.67,R.y) * smoothstep(.55,.51,abs(R.x+.18));
         if (uMirror * isSkin > .5) { vec2 q = floor(vSk * 16.); float tw = fract(sin(dot(q, vec2(27.1, 91.7))) * 4358.5); outgoingLight += vec3(1.,.95,.85) * smoothstep(.93, 1., sin(uTime * 2.2 + tw * 40.) ) * .8 * step(.55, tw); }
         if (uLava * isSkin > .5) { float hot = smoothstep(.45, .95, sk.r) ; outgoingLight += sk * hot * (.75 + .45 * sin(uTime * 2.4 + vSk.x * 7. + vSk.y * 5.) + uHot * .5); }
         float em = vFin.w;
         if (em > 1.) { float ph = em - 1.; float chase = step(.34, fract(uTime * mix(1.3, 5., uHot) + ph * 2.7333)); outgoingLight = mix(vec3(.80,.27,.03), vec3(1.,.70,.24), chase) * mix(.72, 1., nv); outgoingLight += vec3(.5,.5,.4) * chase * smoothstep(.62, .95, nv); }
         else outgoingLight = mix(outgoingLight, diffuseColor.rgb * (1.05 + .25 * uHot) + .12 * E * gl, em);
-        if (em < 1.) { float ring = nv / max(fwidth(nv), 1e-4); outgoingLight = mix(vec3(.0123,.0047,.0037), outgoingLight, smoothstep(1.1, 2.1, ring)); } // ink where a round form turns away, so touching shapes never run together
+        if (em < .5) { // cut paper: one light tone, one shade tone, a hard edge between them, ink where shapes meet
+          float d = dot(N, normalize(vec3(-.42, .72, .55))), w = max(fwidth(d), .012), b = smoothstep(.10 - w, .10 + w, d), isGl = step(5.5, vFin.z) * step(vFin.z, 6.5), isPap = step(5.5, vFin.z), sun = clamp(.42 + lit * .72, .5, 1.12); vec3 paint = diffuseColor.rgb;
+          if (isPrl > .5) paint *= .86 + .2 * cos(6.2832 * (nv * 1.2 + vSk.x) + vec3(0., 2.1, 4.2));
+          vec3 dim = paint * mix(vec3(.60, .42, .40), vec3(.80, .62, .52), isGl); vec3 flat_ = mix(dim, paint, b);
+          if (me > .5) { float bandM = R.y + R.x * .35; float wm = max(fwidth(bandM), .02); flat_ = mix(paint * vec3(.62, .38, .28), paint, smoothstep(.05 - wm, .05 + wm, bandM)); flat_ = mix(flat_, mix(paint, vec3(1., .90, .56), .45), smoothstep(.52 - wm, .52 + wm, bandM) * (1. - smoothstep(.70 - wm, .70 + wm, bandM))); }
+          else if (gl > .6 && isPap < .5) { float hs = dot(R, normalize(vec3(-.38, .74, .55))), wh = max(fwidth(hs), .012); flat_ = mix(flat_, mix(paint, vec3(1., .97, .88), .7), smoothstep(.955 - wh, .955 + wh, hs)); }
+          vec3 pap = flat_ * sun; outgoingLight = uMirror * isSkin > .5 || uLava * isSkin > .5 ? outgoingLight : pap;
+          if (isGl + step(7.5, vFin.z) > .5) { float q = abs(vSk.x), aw = fwidth(vSk.x), th = vSk.y * 1.25; outgoingLight = mix(outgoingLight, vec3(.075, .04, .032), step(.12, vSk.y) * (1. - smoothstep(th, th + max(aw, .05), q))); } }
+        if (em < .5 && (vFin.z < 5.5 || vFin.z > 6.5)) { float ring = nv / max(fwidth(nv), 1e-4); outgoingLight = mix(vec3(.0123,.0047,.0037), outgoingLight, smoothstep(1.1, 2.1, ring)); } // ink where a round form turns away, so touching shapes never run together
         #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => 'lounge4';
+  m.customProgramCacheKey = () => 'lounge7';
   mats.set(key, m); return m;
 }
 let glassM = {};
@@ -142,9 +144,9 @@ export class Kit {
     const gold = k.pattern === 'gold', mir = k.pattern === 'mirror';
     this.F = { // finishes: [colour, gloss, metal, tex, emissive]
       skin: ['#ffffff', .9, gold ? .8 : mir ? .8 : 0, 1, 0], metal: [k.metal, 1, .72, 0, 0], accent: [k.accent, .9, 0, 0, 0], grip: [k.grip, .45, 0, 0, 0],
-      brass: ['#e0a03a', 1, .8, 0, 0], copper: ['#e07a3c', 1, .78, 0, 0], steel: ['#d9cdb8', 1, .8, 0, 0], ink: ['#1d0f0c', .35, 0, 0, 0], ivory: ['#fff0d2', .9, 0, 0, 0], engrave: ['#eab04a', 1, .8, 3, 0], silver: [k.metal, 1, .72, 3, 0], pearl: ['#fff4e4', 1, .15, 4, 0], jade: ['#1f9a63', 1, 0, 5, 0], belly: ['#f6dfa0', .7, 0, 0, 0], hogpink: ['#ff93ad', 1, 0, 0, 0], ruby: ['#c8162c', 1, .25, 5, 0], sky: ['#1d86b8', 1, 0, 5, 0], royal: ['#5b2a86', 1, 0, 5, 0], tan: ['#c98246', .5, 0, 0, 0], white: ['#fffaf0', .5, 0, 0, .35], pupil: ['#160b09', .9, 0, 0, 0], red: ['#d8321f', .9, 0, 0, 0],
-      walnut: ['#8a441f', .8, 0, 0, 0], dark: ['#4a2010', .6, 0, 0, 0], glove: ['#fff6e6', .2, 0, 0, .10], gloveD: ['#3a211a', .1, 0, 0, 0], sleeve: ['#5a1420', .25, 0, 0, 0], teal: ['#0fa3a0', .9, 0, 0, 0], pink: ['#ff7fa5', .9, 0, 0, 0], felt: ['#0c6b52', .1, 0, 0, 0],
-      mustard: ['#f3b63a', .9, 0, 0, 0], decal: ['#ffffff', .5, 0, 2, 0], bulb: ['#ffd98a', .5, 0, 0, 1.01], glow: ['#ffb347', 0, 0, 0, 1], glowPink: ['#ff5a8c', 0, 0, 0, 1], glowTeal: ['#2ff0e0', 0, 0, 0, 1],
+      brass: ['#e2961f', 1, .8, 0, 0], copper: ['#d9702c', 1, .78, 0, 0], steel: ['#d9cdb8', 1, .8, 0, 0], ink: ['#1d0f0c', .35, 0, 0, 0], ivory: ['#fff0d2', .9, 0, 0, 0], engrave: ['#e2961f', 1, .8, 0, 0], silver: [k.metal, 1, .72, 0, 0], pearl: ['#fff4e4', 1, .15, 4, 0], jade: ['#1f9a63', 1, 0, 0, 0], belly: ['#f6dfa0', .7, 0, 0, 0], hogpink: ['#ff93ad', 1, 0, 0, 0], ruby: ['#c8162c', 1, 0, 0, 0], sky: ['#1d86b8', 1, 0, 0, 0], royal: ['#5b2a86', 1, 0, 0, 0], tan: ['#c98246', .5, 0, 0, 0], white: ['#fffaf0', .5, 0, 0, .35], pupil: ['#160b09', .9, 0, 0, 0], red: ['#d8321f', .9, 0, 0, 0],
+      walnut: ['#8a441f', .8, 0, 0, 0], dark: ['#4a2010', .6, 0, 0, 0], glove: ['#fff3dc', 0, 0, 6, 0], gloveD: ['#3a211a', .1, 0, 0, 0], sleeve: ['#5a1420', 0, 0, 7, 0], teal: ['#0fa3a0', .9, 0, 0, 0], pink: ['#ff7fa5', .9, 0, 0, 0], felt: ['#0c6b52', .1, 0, 0, 0],
+      mustard: ['#efa52b', .9, 0, 0, 0], decal: ['#ffffff', .5, 0, 2, 0], bulb: ['#ffd98a', .5, 0, 0, 1.01], glow: ['#ffb347', 0, 0, 0, 1], glowPink: ['#ff5a8c', 0, 0, 0, 1], glowTeal: ['#2ff0e0', 0, 0, 0, 1],
     };
     this.parts = {}; this.pivots = {}; this.up = {}; this.ids = []; this.spots = {}; this.post = null; // post: matrix applied to everything added while it is set
   }
@@ -154,16 +156,16 @@ export class Kit {
   spot(name, part, x, y, z) { const v = new THREE.Vector3(x, y, z); if (this.post) v.applyMatrix4(this.post); this.spots[name] = { part, v }; return this; }
   /** opts: tint, ao (0..1 darkening toward the underside), em, cyl [cx, cy, r] cylindrical skin mapping around Z, chain [parts] bend a hose over them */
   add(part, geo, fin = 'skin', o = {}) {
-    let g = geo.index ? geo.toNonIndexed() : geo; if (this.post) g.applyMatrix4(this.post); const F = this.F[fin] || [fin, .8, 0, 0, 0];
+    let g = geo.index ? geo.toNonIndexed() : geo; if (this.post) g.applyMatrix4(this.post); const F = this.F[fin] ? this.F[fin] : [fin, .8, 0, o.paper ? 7 : 0, 0], X3 = o.ink ? 8 : F[3];
     const n = g.attributes.position.count, P = g.attributes.position, N = g.attributes.normal, col = new Float32Array(n * 3), f = new Float32Array(n * 4);
-    let uv = g.attributes.uv; if (!uv) { uv = new THREE.BufferAttribute(new Float32Array(n * 2), 2); g.setAttribute('uv', uv); }
+    let uv = g.attributes.uv; if (!uv || (X3 === 6 || X3 === 8) && !geo.userData.sculpt) { uv = new THREE.BufferAttribute(new Float32Array(n * 2), 2); g.setAttribute('uv', uv); }
     C.set(F[0]); if (o.tint) C.multiplyScalar(o.tint);
     const ao = o.ao ?? .3, em = o.em ?? F[4];
     for (let i = 0; i < n; i++) {
-      const s = 1 - ao * (.5 - .5 * N.getY(i)); col[i * 3] = C.r * s; col[i * 3 + 1] = C.g * s; col[i * 3 + 2] = C.b * s;
-      f[i * 4] = o.gloss ?? F[1]; f[i * 4 + 1] = o.metal ?? F[2]; f[i * 4 + 2] = F[3]; f[i * 4 + 3] = em;
+      const s = X3 > 5 ? 1 : 1 - ao * (.5 - .5 * N.getY(i)); col[i * 3] = C.r * s; col[i * 3 + 1] = C.g * s; col[i * 3 + 2] = C.b * s;
+      f[i * 4] = o.gloss ?? F[1]; f[i * 4 + 1] = o.metal ?? F[2]; f[i * 4 + 2] = X3; f[i * 4 + 3] = em;
     }
-    if (F[3] === 1 || F[3] > 2) for (let i = 0; i < n; i += 3) {
+    if (F[3] === 1 || F[3] > 2 && F[3] < 6) for (let i = 0; i < n; i += 3) {
       if (o.cyl) {
         const [cx, cy, r] = o.cyl, rep = Math.max(1, Math.round(Math.PI * 2 * r / TILE * 2) / 2); let a0 = 0;
         for (let k = 0; k < 3; k++) { let a = Math.atan2(P.getY(i + k) - cy, P.getX(i + k) - cx) / (Math.PI * 2) + .25; if (k && a - a0 > .5) a--; else if (k && a - a0 < -.5) a++; if (!k) a0 = a; uv.setXY(i + k, P.getZ(i + k) / TILE, a * rep); }
