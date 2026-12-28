@@ -30,7 +30,16 @@ export const I = {
   rush: S(`<path d="M3 14h14M3 24h9M3 34h14" ${st} stroke-width="5"/><path d="M22 6l22 18-22 18 5-18z" fill="currentColor"/>`),
   gold: S('<path d="M17 4h14l-3 9c10 5 15 13 15 21 0 8-6 11-19 11S5 42 5 34c0-8 5-16 15-21z" fill="currentColor"/><path d="M24 20v18M29 24c-6-4-12 1-5 4.500s1 9-5.5 5" fill="none" stroke="var(--k)" stroke-width="3.5" stroke-linecap="round"/>'),
   blackout: S('<path d="M24 3a15 15 0 00-8 27.500V36h16v-5.500A15 15 0 0024 3z" fill="currentColor"/><rect x="17" y="38" width="14" height="7" rx="3" fill="currentColor"/><path d="M6 6l36 36" stroke="var(--k)" stroke-width="5"/>'),
+  purse: S('<path d="M10 20h28l5 20c.6 3-1 5-4 5H9c-3 0-4.600-2-4-5z" fill="currentColor"/><path d="M14 20C14 4 34 4 34 20" fill="none" stroke="currentColor" stroke-width="5"/><circle cx="24" cy="22" r="5" fill="var(--k)"/>'),
+  shoe: S('<path d="M5 12l15 0 4 11c12 1 19 5 19 13v4H5z" fill="currentColor"/><path d="M5 36h38" stroke="var(--k)" stroke-width="3.500"/><path d="M22 18l7-2M25 24l6-3" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>'),
+  eye: S('<path d="M2 24C10 8 38 8 46 24 38 40 10 40 2 24z" fill="currentColor"/><circle cx="24" cy="24" r="9" fill="var(--k)"/><circle cx="24" cy="24" r="4" fill="currentColor"/>'),
+  shield: S('<path d="M24 3c6 4 12 6 18 6 0 18-5 29-18 36C11 38 6 27 6 9c6 0 12-2 18-6z" fill="currentColor"/><path d="M24 13v20M14 23h20" stroke="var(--k)" stroke-width="5" stroke-linecap="round"/>'),
+  cheers: S('<path d="M5 8h18l-2 14c-.6 4-3 6-5 7v10h5v5H7v-5h5V29c-3-1-4.500-3-5-7z" fill="currentColor"/><path d="M27 8h17l-2 14c-.6 4-3 6-5 7v10h5v5H28v-5h5V29c-2-1-4-3-4.500-7z" fill="currentColor"/><path d="M9 15h10M31 15h9" stroke="var(--k)" stroke-width="3.500"/>'),
+  crown: S('<path d="M5 12l10 9 9-16 9 16 10-9-4 25H9z" fill="currentColor"/><path d="M10 42h28" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><circle cx="24" cy="28" r="4" fill="var(--k)"/>'),
+  works: S(`<path d="M24 20V4M24 28v16M20 24H4M28 24h16M21 21L10 10M27 27l11 11M27 21l11-11M21 27L10 38" ${st} stroke-width="5"/><circle cx="24" cy="24" r="5" fill="currentColor"/>`),
+  cup: S('<path d="M6 16h28v14c0 7-5 11-14 11S6 37 6 30z" fill="currentColor"/><path d="M34 20h4c6 0 6 11 0 11h-5" fill="none" stroke="currentColor" stroke-width="5"/><path d="M14 11c-3-3 2-5 0-8M24 11c-3-3 2-5 0-8" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>'),
+  how: S('<path d="M13 16C13 3 36 3 36 16c0 8-10 8-11 16" fill="none" stroke="currentColor" stroke-width="7.500" stroke-linecap="round"/><circle cx="25" cy="41.500" r="4.500" fill="currentColor"/>'),
   crack: S('<path d="M5 6h38v36H5z" fill="currentColor"/><path d="M27 6l-6 13 9 5-9 6 5 12M21 19L5 15M30 24l13-4M21 30L8 42" fill="none" stroke="var(--k)" stroke-width="3.5"/>'),
 };
-export const COMP_IC = { room: 'bed', chef: 'glass', valet: 'key', tip: 'tip', edge: 'edge', luck: 'paw' };
-export const MOD_IC = { double: 'double', hot: 'hot', heads: 'heads', moon: 'moon', rush: 'rush', gold: 'gold', blackout: 'blackout', glass: 'crack' };
+export const COMP_IC = { room: 'bed', chef: 'glass', valet: 'key', tip: 'tip', edge: 'edge', luck: 'paw', purse: 'purse', shoes: 'shoe', secrets: 'eye', skin: 'shield' };
+export const MOD_IC = { double: 'double', hot: 'hot', heads: 'heads', moon: 'moon', rush: 'rush', gold: 'gold', blackout: 'blackout', glass: 'crack', happy: 'cheers', vip: 'crown', fireworks: 'works', espresso: 'cup' };

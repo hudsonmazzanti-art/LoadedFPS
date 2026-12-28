@@ -35,7 +35,7 @@ export function between(ctx, d) {
       s.textContent = sel < 0 ? (hand.length ? 'Your hand multiplies all damage' : 'Matching cards multiply all damage') : full ? `Was ${before.name} ${mult(before.mult)}. Tap a card to drop it instead` : up ? `Up from ${before.name === 'No cards yet' ? 'no cards' : before.name} ${mult(before.mult)}` : 'Same damage, plus the card’s own perk';
       if (sel >= 0) anim(m, [{ transform: up ? 'scale(1.5)' : 'scale(1.15)' }, { transform: 'none' }], 320, { easing: SPRING });
       take.disabled = sel < 0; take.firstElementChild.textContent = 'Take card';
-      const r = q('.b-reroll'); r.hidden = rerollCost == null || !d.on?.reroll; r.disabled = !canReroll; r.lastElementChild.textContent = `Redeal ${fmt(rerollCost)}`;
+      const r = q('.b-reroll'); r.hidden = rerollCost == null || !d.on?.reroll; r.disabled = !canReroll; r.lastElementChild.textContent = rerollCost ? `Redeal ${fmt(rerollCost)}` : 'Free redeal';
     }
     function choose(i) {
       if (busy || step !== 1 || !choices[i]) return; if (sel === i) return; sel = i; play('card_pick', { pitch: .95 + i * .06 });

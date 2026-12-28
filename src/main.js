@@ -9,6 +9,9 @@ import { createInput } from './input.js';
 import { createWeaponModel } from './weapons-art.js';
 import { createEnemyModel, prewarmEnemies } from './enemies-art.js';
 import { Game } from './game.js';
+import { HEROES } from './heroes/index.js';
+import { heroRank, perkCost, perkOpen, stakeOpen, weaponOpen, compOpen } from './progress.js';
+import * as PROG from './progress.js';
 import { prewarmProps } from './charm-kit.js';
 import * as CARDS from './cards.js';
 import * as CHARMSX from './charms.js';
@@ -72,7 +75,7 @@ function setCast(on) {
 }
 function title() {
   screen = 'title'; paused = false; game.running = false; game.clearAll(); game.updChipsHide?.(); if (game.vm) vmRoot.remove(game.vm.root); setWorld('lounge'); world.setMood('fight'); audio.setLoaded(false); audio.setLowHealth(0); audio.setMusic('menu'); setCast(true); input.setActive(false); ui.hideHud();
-  ui.title({ bank: save.bank, best: save.best, weapon: { id: save.heroes[save.hero].weapon, name: WEAPONS[save.heroes[save.hero].weapon].name }, settings: S, first: save.runs === 0, canContinue: false, on: { play, shop, settings: () => settings(title), how: () => { screen = 'how'; ui.how({ on: { back: title } }); } } });
+  ui.title({ bank: save.bank, best: save.best, weapon: { id: save.heroes[save.hero].weapon, name: WEAPONS[save.heroes[save.hero].weapon].name }, settings: S, hero: save.hero, rank: heroRank(save, save.hero), stake: save.heroes[save.hero].stake, first: save.runs === 0, canContinue: false, on: { play, shop, heroes, jobs, settings: () => settings(title), how: () => { screen = 'how'; ui.how({ hero: save.hero, on: { back: title } }); } } });
 }
 async function play() {
   audio.unlock(); await ui.fade(true); setCast(false); ui.hideAll(); screen = 'game'; paused = false; try { game.start(); } catch (e) { console.error(e); throw e; } input.lock(); ui.fade(false);
@@ -80,20 +83,30 @@ async function play() {
 game.onEnd = async r => { if (r === 'again') play(); else { await ui.fade(true); title(); ui.fade(false); } };
 game.onPause = () => { if (paused || !game.running) return; paused = true; input.setActive(false); audio.setMusic('off'); audio.setLowHealth(0); pauseMenu(); };
 const resume = () => { ui.hideAll(); paused = false; audio.setMusic(game.state === 'between' ? 'shop' : game.wave >= 25 ? (game.show?.allIn ? 'allin' : 'final') : game.boss || game.wave % 5 === 0 ? 'boss' : 'fight'); input.setActive(true); input.lock(); clock = performance.now(); };
-const pauseMenu = () => { screen = 'pause'; ui.pause({ pot: Math.round(game.pot), wave: game.wave, hand: game.hand, charms: game.kit.owned, on: { resume: () => { screen = 'game'; resume(); }, settings: () => settings(pauseMenu), quit: () => { ui.hideAll(); paused = false; screen = 'game'; game.finish(false); } } }); };
+const pauseMenu = () => { screen = 'pause'; ui.pause({ hero: save.hero, pot: Math.round(game.pot), wave: game.wave, hand: game.hand, charms: game.kit.owned, on: { resume: () => { screen = 'game'; resume(); }, settings: () => settings(pauseMenu), quit: () => { ui.hideAll(); paused = false; screen = 'game'; game.finish(false); } } }); };
 function settings(back) {
   screen = 'settings'; ui.settings({ values: S, on: { change: (k, v) => { S[k] = v; if (k === 'sfx' || k === 'music') vols(); if (k === 'quality') applyQuality(); if (k === 'fov') fov(0); if (k === 'reduceFlash') { fx.setReduceFlash(v); filmSet(); } if (k === 'film') filmSet(); if (k === 'buttonSize' || k === 'fireButton' || k === 'autoFire') touchSet(); persist(); }, reset: () => { Object.assign(S, DEFAULT_SETTINGS); vols(); applyQuality(); filmSet(); touchSet(); fx.setReduceFlash(S.reduceFlash); persist(); settings(back); }, back } });
 }
-const view = () => ({ bank: save.bank, save: { weapons: save.weapons, weapon: save.weapon, skins: save.skins, skin: save.skin, comps: save.comps } });
+const view = () => ({ bank: save.bank, save: { hero: save.hero, heroes: save.heroes, jobs: save.jobs, counts: save.counts, best: save.best, totals: save.totals, weapons: save.weapons, weapon: save.heroes[save.hero].weapon, skins: save.skins, skin: save.skin, comps: save.comps } });
 const pay = n => { if (save.bank < n) return false; save.bank -= n; return true; };
+const wield = id => { save.heroes[save.hero].weapon = id; if (save.hero === 'lucky') save.weapon = id; persist(); preview(id, save.skin); return view(); }, held = () => save.heroes[save.hero].weapon;
+function heroes() {
+  screen = 'heroes'; audio.setMusic('shop'); ui.heroes({ ...view(), on: {
+    buy: id => { const h = save.heroes[id]; if (h.owned || !pay(HEROES[id].price)) return null; h.owned = true; save.hero = id; persist(); return view(); },
+    pick: id => { if (!save.heroes[id]?.owned) return null; save.hero = id; persist(); return view(); },
+    stake: k => { save.heroes[save.hero].stake = Math.max(0, Math.min(stakeOpen(save, save.hero), k)); persist(); return view(); },
+    play, back: title } });
+}
+const jobs = () => { screen = 'jobs'; ui.jobs({ ...view(), on: { back: title } }); };
 function shop() {
-  screen = 'shop'; audio.setMusic('shop'); preview(save.weapon, save.skin);
+  screen = 'shop'; audio.setMusic('shop'); preview(held(), save.skin);
   ui.shop({ ...view(), on: {
-    buyWeapon: id => { if (save.weapons[id] || !pay(WEAPONS[id].price)) return null; save.weapons[id] = true; save.weapon = save.heroes.lucky.weapon = id; persist(); preview(id, save.skin); return view(); },
-    equipWeapon: id => { if (!save.weapons[id]) return null; save.weapon = save.heroes.lucky.weapon = id; persist(); preview(id, save.skin); return view(); },
-    buyComp: id => { const l = save.comps[id] || 0; if (l >= COMPS[id].max || !pay(compCost(id, l))) return null; save.comps[id] = l + 1; persist(); return view(); },
+    buyWeapon: id => { if (save.weapons[id] || !weaponOpen(save, id) || !pay(WEAPONS[id].price)) return null; save.weapons[id] = true; return wield(id); },
+    equipWeapon: id => save.weapons[id] ? wield(id) : null,
+    buyPerk: id => { const p = HEROES[save.hero].perks[id], q = save.heroes[save.hero].perks, l = q[id] || 0; if (!p || l >= p.max || !perkOpen(save, save.hero, id) || !pay(perkCost(p, l))) return null; q[id] = l + 1; persist(); return view(); },
+    buyComp: id => { const l = save.comps[id] || 0; if (l >= COMPS[id].max || !compOpen(save, id) || !pay(compCost(id, l))) return null; save.comps[id] = l + 1; persist(); return view(); },
     dip: () => { if (!pay(DIP_COST)) return null; let r = Math.random(), rar = 'common'; for (const k in RARITY) { rar = k; if ((r -= RARITY[k].odds) < 0) break; } const pool = Object.keys(SK).filter(k => SK[k].rarity === rar), id = pool[Math.random() * pool.length | 0], dupe = !!save.skins[id], refund = dupe ? 150 : 0; save.skins[id] = true; save.bank += refund; persist(); return { result: id, dupe, refund, data: view() }; },
-    equipSkin: id => { if (!save.skins[id]) return null; save.skin = id; persist(); preview(save.weapon, id); return view(); },
+    equipSkin: id => { if (!save.skins[id]) return null; save.skin = id; persist(); preview(held(), id); return view(); },
     preview, back: () => { if (prev) { vmRoot.remove(prev.root); prev = null; } title(); } } });
 }
 const previews = {};
@@ -125,4 +138,4 @@ canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (game.
 vols(); applyQuality(); fx.setReduceFlash(S.reduceFlash); filmSet(); touchSet();
 const boot = () => { prewarmEnemies(); title(); prewarmProps(scene, () => renderer.compile(scene, camera)); const b = document.getElementById('boot'); b.dataset.done = 1; b.style.opacity = 0; setTimeout(() => b.remove(), 400); requestAnimationFrame(t => { clock = t; frame(t); }); };
 (document.fonts?.load ? Promise.race([Promise.all(['italic 40px Spicy Rice', '40px Spicy Rice', '40px "Bowlby One"', '600 20px "Grandstander"'].map(f => document.fonts.load(f, 'Loaded 0123'))).catch(() => {}), new Promise(r => setTimeout(r, 2500))]) : Promise.resolve()).then(() => setTimeout(boot, 30));
-if (__DEV__) Object.assign(window, { CARDS, CHARMSX, FILM: filmSet, G: game, UI: ui, R: renderer, SV: save, step, IN: input, AU: audio, CAM: camera, SCN: scene });
+if (__DEV__) Object.assign(window, { PROG, CARDS, CHARMSX, FILM: filmSet, G: game, UI: ui, R: renderer, SV: save, step, IN: input, AU: audio, CAM: camera, SCN: scene });

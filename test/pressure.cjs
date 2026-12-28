@@ -1,0 +1,17 @@
+// How much a careless player is hurt in single waves. node test/pressure.cjs "4,8,12,17,22" trials [stake]
+const { chromium } = require('playwright'), path = require('path');
+const waves = (process.argv[2] || '4,8,12,17,22').split(',').map(Number), trials = +(process.argv[3] || 6), stake = +(process.argv[4] || 0);
+(async () => {
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await (await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })).newPage(), errs = [];
+  p.on('pageerror', e => errs.push(e.stack)); await p.goto('file://' + path.resolve(__dirname, '../dist/dev.html')); await p.waitForFunction(() => window.G && !document.getElementById('boot'), null, { timeout: 90000 });
+  await p.evaluate(s => { SV.tutorial = true; if (SV.heroes.lucky && s) { SV.heroes.lucky.stake = s; SV.heroes.lucky.stakes = 8; } const raf = requestAnimationFrame.bind(window); window.requestAnimationFrame = f => /^frame/.test(f.name) ? 0 : raf(f); document.querySelector('.play').click(); }, stake); await p.waitForFunction(() => G.running, null, { timeout: 20000 });
+  await p.evaluate(() => { G.applyMod = () => {}; const oh = G.hurtPlayer; window.hurt = 0; G.hurtPlayer = function (...a) { const h = G.player.hp; oh.apply(G, a); hurt += Math.max(0, h - G.player.hp); }; });
+  for (const w of waves) { const r = await p.evaluate(([w, trials]) => { const out = []; for (let q = 0; q < trials; q++) {
+      for (const e of [...G.enemies]) G.freeEnemy(e); G.enemies.length = 0; for (const s of G.shots) s.life = 0; const all = ['bounce', 'glove', 'susan', 'anvil', 'domino', 'kernels', 'knuckles']; G.kit.reset(); all.slice(0, w / 3 | 0).forEach(id => G.kit.add(id));
+      const C = CARDS.newDeck ? CARDS.newDeck() : null; G.hand = [[7, 'S'], [7, 'H'], [9, 'C'], [9, 'D'], [5, 'S']].slice(0, Math.min(5, w - 1)).map(([r, s]) => CARDS.makeCard(r, s)); G.recalc(); G.state = 'intro'; G.timers = null; G.wave = w - 1; G.nextWave(); G.pendingMod = null; hurt = 0; const t0 = G.stats.time; let n = 0;
+      while (G.state !== 'clear' && G.state !== 'between' && n++ < 60 * 150) { const st = IN.st, P = G.player; P.hp = Math.max(P.hp, 400); const t = G.enemies.filter(e => !e.dead && e.spawnT > .5).sort((a, b) => a.d - b.d)[0];
+        if (t) { const dx = t.pos.x - P.pos.x, dz = t.pos.z - P.pos.z, y = Math.atan2(-dx, -dz), dd = Math.atan2(Math.sin(y - P.yaw), Math.cos(y - P.yaw)); P.yaw += dd * .16; P.pitch += (Math.atan2(t.pos.y + t.h * .6 - P.pos.y - 1.65, Math.hypot(dx, dz)) - P.pitch) * .16; st.fire = st.firePressed = Math.abs(dd) < .12; st.mz = t.d < 7 ? 1 : t.d > 14 ? -1 : 0; st.mx = Math.sin(G.time * .7); } else { st.fire = false; st.mx = .5; st.mz = -1; }
+        if (Math.random() < .006) st.jump = true; if (Math.random() < .004) st.dash = true; if (G.reloading && Math.random() < .03) st.reload = true; G.update(1 / 60); }
+      out.push([Math.round(hurt), Math.round(G.stats.time - t0)]); } return out; }, [w, trials]); const m = i => r.map(x => x[i]).sort((a, b) => a - b), av = i => r.reduce((s, x) => s + x[i], 0) / r.length; console.log('wave', w, 'damage avg', av(0).toFixed(0), 'median', m(0)[trials >> 1], 'secs', av(1).toFixed(0), JSON.stringify(m(0))); }
+  console.log('ERRORS', errs.length, errs.slice(0, 3).join('\n')); await b.close();
+})();
