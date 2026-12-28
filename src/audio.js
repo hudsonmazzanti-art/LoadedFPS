@@ -211,6 +211,17 @@ const SFX = {
 
   // ---------------- guns: crack, bark (400-1800Hz for phones), falling body, sub, action, tail
   shot_sword: { d: 0.62, n: 4, lv: -12, max: 2, f(s) { s.n('bandpass', 230, 0.01, 0.46, 2.8, { to: 1150, tt: 0.17, a: 0.14, q: 0.9 }); s.n('lowpass', 460, 0.01, 0.44, 1.7, { to: 150, a: 0.13 }); s.n('highpass', 3600, 0.12, 0.18, 0.3, { a: 0.05 }); s.o('sine', 105, 0.02, 0.4, 1.1, { to: 55 }); s.o('triangle', 990, 0.14, 0.4, 0.1); } },
+  // ---------------- The Sharp: paper, snap, table thump
+  shot_flick: { d: 0.22, n: 4, lv: -15, max: 4, f(s) { s.n('bandpass', 1500, 0, 0.12, 2.2, { to: 4200, tt: 0.08, q: 1.1 }); s.clack(1500, 0, 0.7, { d: 0.03 }); s.n('highpass', 5000, 0.02, 0.08, 0.6); s.o('triangle', 520, 0, 0.07, 0.5, { to: 240 }); } },
+  shot_riffle: { d: 0.34, n: 4, lv: -13.5, max: 3, f(s) { for (let i = 0; i < 4; i++) { s.n('bandpass', 1700 + i * 380, i * 0.022, 0.09, 1.9, { to: 3800, tt: 0.07, q: 1.2 }); s.clack(1300 + i * 160, i * 0.022, 0.6, { d: 0.03 }); } s.sub(150, 70, 0, 0.1, 0.7); } },
+  shot_stud: { d: 0.5, n: 3, lv: -13, max: 3, f(s) { s.n('bandpass', 700, 0, 0.34, 2.4, { to: 2400, tt: 0.16, a: 0.03, q: 1.3 }); s.clack(1000, 0, 0.8, { d: 0.04 }); s.o('sine', 820, 0.02, 0.3, 0.25, { to: 1240, vib: 40, vr: 24 }); } },
+  cards_deal: { d: 0.42, n: 3, lv: -16, max: 2, f(s) { for (let i = 0; i < 6; i++) { s.n('bandpass', 1500 + i * 220, i * 0.045, 0.05, 1.9, { q: 1.6, a: 0.004 }); s.clack(1100 + i * 110, i * 0.045, 0.5, { d: 0.025 }); } } },
+  cards_play: { d: 0.6, lv: -11, max: 2, duck: 0.12, f(s) { s.n('bandpass', 500, 0, 0.2, 2, { to: 2600, tt: 0.14, a: 0.05, q: 1 }); s.clack(620, 0.05, 1, { d: 0.06 }); s.sub(140, 60, 0.05, 0.18, 1.2); [67, 74, 79].forEach((m, i) => s.o('triangle', mtof(m), 0.06 + i * 0.035, 0.3, 0.4)); } },
+  cards_made: { d: 0.4, lv: -18, max: 2, f(s) { s.bell(mtof(81), 0, 0.34, 0.6); s.bell(mtof(86), 0.05, 0.32, 0.5); s.clack(1400, 0, 0.4, { d: 0.025 }); } },
+  cards_hit: { d: 0.16, n: 4, lv: -18, max: 4, f(s) { s.n('bandpass', 2600, 0, 0.05, 2, { q: 1.2 }); s.o('triangle', 420, 0, 0.09, 0.8, { to: 180 }); } },
+  cards_catch: { d: 0.16, n: 2, lv: -19, max: 2, f(s) { s.clack(900, 0, 0.8, { d: 0.04 }); s.n('bandpass', 1300, 0, 0.05, 1.5, { q: 1.4 }); } },
+  cards_slam: { d: 0.6, n: 3, lv: -10, max: 3, duck: 0.15, f(s) { s.sub(130, 38, 0, 0.32, 1.5); s.n('bandpass', 900, 0, 0.1, 2.2, { to: 300, q: 0.8 }); s.n('highpass', 3000, 0, 0.04, 1); s.clack(480, 0, 1, { d: 0.07 }); } },
+  // ---------------- end The Sharp
   sword_hit: { d: 0.7, n: 3, lv: -9, max: 3, duck: 0.1, f(s) { s.sub(165, 42, 0, 0.3, 1.5); s.n('lowpass', 1100, 0, 0.18, 2.4, { to: 200 }); s.n('bandpass', 2100, 0, 0.06, 2, { q: 1.1 }); s.clack(430, 0, 0.8, { d: 0.09 }); s.o('triangle', 587, 0.004, 0.5, 0.42, { to: 570 }); s.o('sine', 1433, 0.004, 0.36, 0.2); } },
   shot_snake: { d: 0.75, n: 3, lv: -10, max: 3, wet: 1, dr: 2.2, duck: 0.12, f(s) {
     for (const [t, v] of [[0, 1], [0.013, 0.8]]) { s.n('highpass', 3200, t, 0.018, 1.1 * v); s.n('bandpass', 1500, t, 0.09, 2.2 * v, { to: 520, q: 0.9 }); }

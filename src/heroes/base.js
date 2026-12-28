@@ -1,7 +1,8 @@
 // A hero is a different casino game in your hands. The definition says what they own, this class is their half of the run.
 // Every hook is optional. Return true from beginReload/tap/volley to say "handled, skip the slot-machine version".
+import { CARD_TEXT } from '../cards.js';
 export class Hero {
-  constructor(g, def) { this.g = g; this.def = def; }
+  constructor(g, def) { this.g = g; this.def = def; CARD_TEXT.by = def.cardText || {}; } // def.cardText: { C11: [name, desc] } rewords suit cards that talk about reels
   perk(id) { return this.g.save.heroes[this.def.id]?.perks?.[id] || 0; }  // level of a permanent upgrade bought for this hero
   charm(id) { return this.g.kit.has(id); }                                // run-long upgrade won at the tables
   start() {}                 // new run, after stats are reset

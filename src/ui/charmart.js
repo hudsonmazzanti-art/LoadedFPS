@@ -1,5 +1,6 @@
 // Inked emblems for the charms, on a 100 grid.
 import { CHARMS, TIERS } from '../charms.js';
+import { HEROES } from '../heroes/index.js';
 import { pieEye, glove } from './mascot.js';
 const K = '#211510', C = '#f3e3bf', R = '#c4412f', M = '#e2ad45', T = '#3d948c', P = '#e08a8c', W = '#fffaf0', G = '#6b625c', F = '#3c6b4f', N = '#7b4a2a';
 const g = (b, w = 4) => `<g stroke="${K}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round">${b}</g>`;
@@ -35,4 +36,5 @@ const ART = {
   overtime: g(`${flame(50, 88, 1.35)}<circle cx="50" cy="66" r="19" fill="${C}"/>`) + `<text x="50" y="75" text-anchor="middle" font-family="'Spicy Rice',serif" font-size="25" fill="${R}">10</text>`,
   haunted: g(`<path d="M20 86V44c0-40 60-40 60 0v42l-10-8-10 8-10-8-10 8-10-8z" fill="${W}"/><rect x="29" y="58" width="42" height="17" rx="4" fill="${R}"/><path d="M43 58v17M57 58v17" fill="none" stroke-width="3"/>`) + eyes(50, 40, 1.15),
 };
+for (const h in HEROES) Object.assign(ART, HEROES[h].charmArt || {});
 export const charmSVG = id => `<svg class="charm-i" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="${TIERS[CHARMS[id].tier].color}" stroke="${K}" stroke-width="4"/><circle cx="50" cy="50" r="41" fill="${C}" opacity=".55"/><g transform="translate(50 50) scale(.78) translate(-50 -50)">${ART[id]}</g></svg>`;

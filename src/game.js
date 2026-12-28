@@ -189,7 +189,7 @@ export class Game {
   volley(c, g) {
     const p = this.player, cam = this.camera; cam.getWorldPosition(v3); const o = this._o ||= V(), d = this._d ||= V(), r = this._r ||= V(), u = this._u ||= V(); o.copy(v3); d.set(0, 0, -1).applyQuaternion(cam.quaternion); this.assistDir(o, d);
     r.crossVectors(d, UP).normalize(); u.crossVectors(r, d); this.procs = c.pellets > 1 ? 3 : 2; const mz = this._mz ||= V(); this.muzzleWorld(mz);
-    const col = this.effColor(); if (!c.melee) this.fx.muzzle(mz, d, col, c.kick > 1.3 ? 1.35 : .8 + c.kick * .2);
+    const col = this.effColor(); if (!c.melee && !c.silent) this.fx.muzzle(mz, d, col, c.kick > 1.3 ? 1.35 : .8 + c.kick * .2);
     this.volleyId = (this.volleyId || 0) + 1; if (this.hero.volley(c, g, o, d, mz)) return; if (c.melee) return this.slashes(c, g);
     if (c.projectile) { this.throwDie(mz, d); if (this.kit.has('triple')) for (const s of [-1, 1]) this.throwDie(mz, v2.copy(d).addScaledVector(r, s * .16).normalize(), .6); return; }
     const sp = c.spread * (1 + (this.spread || 0) * .7) * (Math.hypot(p.vel.x, p.vel.z) > 3 ? 1.15 : 1); let any = 0;
@@ -272,8 +272,8 @@ export class Game {
     const s = this.stat, p = this.player; let k = s.dmg * s.hand.mult * this.compMul.dmg * this.gun.magDmg; if (this.buffs.dmg > 0) k *= 2; if (this.buffs.loaded > 0) k *= 1.5; if (this.modIs('glass')) k *= 2;
     if (this.has('H13') && p.hp < s.maxHp * .4) k *= 2; if (this.has('D13')) k *= 1 + Math.min(.75, this.pot / 4000); return k;
   }
-  bulletHit(e, c, g, head, t, pt, d) {
-    let dm = c.dmg * this.dmgMul(e) * (t > c.falloff ? Math.max(.35, 1 - (t - c.falloff) / c.falloff) : 1); if (head) dm *= (c.kick >= 1 && c.pellets === 1 ? 2 : 1.6) * (this.has('S11') ? 1.6 : 1); if (g.first && this.has('S14')) dm *= 5; if (g.id === 'black' && g.last) dm *= 3;
+  bulletHit(e, c, g, head, t, pt, d, k0 = 1) {
+    let dm = k0 * c.dmg * this.dmgMul(e) * (t > c.falloff ? Math.max(.35, 1 - (t - c.falloff) / c.falloff) : 1); if (head) dm *= (c.kick >= 1 && c.pellets === 1 ? 2 : 1.6) * (this.has('S11') ? 1.6 : 1); if (g.first && this.has('S14')) dm *= 5; if (g.id === 'black' && g.last) dm *= 3;
     if (this.has('S10') && e.hp >= e.maxHp * .99) dm *= 1.5; if (head && this.has('D10')) this.dumpChips(pt, 1, 4 + this.wave * .8);
     let crit = Math.random() < .04 + [0, .14, .3, .55][Math.min(3, this.eff('crit'))]; if (crit) dm *= 2;
     this.damage(e, dm, crit ? 'crit' : head ? 'head' : 'normal', pt); const cl = SYMBOLS;

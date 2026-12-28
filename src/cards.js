@@ -30,8 +30,9 @@ const FACE = {
   D13: ['Money shot', '+1% damage per 40 chips in the pot, up to 75%'],
   D14: ['Wild card', 'Your first reel always lands on a seven'],
 };
+export const CARD_TEXT = { by: {} }; // the current hero's wording
 export function makeCard(rank, suit) {
-  const id = suit + rank, f = FACE[id];
+  const id = suit + rank, f = CARD_TEXT.by[id] || FACE[id];
   if (f) return { id, rank, suit, name: f[0], desc: f[1], face: true };
   const t = {
     S: ['Sharp edge', `+${6 + rank * 2}% damage`],

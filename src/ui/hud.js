@@ -78,7 +78,7 @@ export function createHud(root, play) {
       const col = on && r.symbol ? r.symbol : ''; if (set('rc' + i, col)) E.rl[i].style.setProperty('--c', col ? SYMBOLS[col].color : 'transparent');
     }
     if (set('rel', !!s.reloading)) { E.reels.classList.toggle('reloading', !!s.reloading); touch?.classList.toggle('spinning', !!s.reloading); }
-    const tg = s.reloading ? 'Tap to stop' : s.ammo < s.mag && !(s.loaded > 0) && s.weapon?.id !== 'sword' ? 'Tap to spin' : ''; if (touch && set('tag', tg)) { const n = $(touch, '.t-reload span'); n.classList.toggle('on', !!tg); if (tg) n.textContent = tg; }
+    const tg = s.heroId && s.heroId !== 'lucky' ? s.hero?.tag || '' : s.reloading ? 'Tap to stop' : s.ammo < s.mag && !(s.loaded > 0) && s.weapon?.id !== 'sword' ? 'Tap to spin' : ''; if (touch && set('tag', tg)) { const n = $(touch, '.t-reload span'); n.classList.toggle('on', !!tg); if (tg) n.textContent = tg; }
     if (set('ammo', s.ammo)) { E.am.textContent = s.ammo; E.am.classList.toggle('low', s.ammo <= Math.max(1, s.mag * .25)); }
     if (set('mag', s.mag)) E.mag.textContent = '/' + s.mag;
     sx(E.amF, 'amf', s.ammo / s.mag);
