@@ -10,7 +10,8 @@ const INK = '#1d0f0c', WHITE = '#fff6df';
 let mat; const badge = new THREE.MeshBasicMaterial({ vertexColors: true }), material = () => mat ||= new THREE.MeshLambertMaterial({ vertexColors: true });
 const part = (g, col, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv'); g.rotateX(rx).rotateY(ry).rotateZ(rz).translate(x, y, z); const k = new THREE.Color(col), n = g.attributes.position.count, d = new Float32Array(n * 3); for (let i = 0; i < n; i++) k.toArray(d, i * 3); g.setAttribute('color', new THREE.BufferAttribute(d, 3)); return g; };
 const box = (w, h, d) => new THREE.BoxGeometry(w, h, d), ball = (r, s = 14) => new THREE.SphereGeometry(r, s, s * .7 | 0), cyl = (r, R, h, s = 16) => new THREE.CylinderGeometry(r, R, h, s), H = Math.PI / 2;
-const geos = {}, GEO = {
+export const PARTS = { part, box, ball, cyl, H, INK, WHITE };
+const geos = {}; export const GEO = { // item packs add their own props here
   anvil: () => [part(box(1.5, .34, .62), '#4a4441', 0, .95), part(cyl(.02, .2, .6, 10), '#4a4441', -1.02, .97, 0, 0, 0, H), part(box(.62, .42, .46), '#36302e', 0, .6), part(box(1.05, .26, .7), '#4a4441', 0, .28), part(box(1.52, .05, .64), '#a39a8c', 0, 1.13)],
   eight: () => [part(ball(.42, 20), INK), part(cyl(.2, .2, .05), WHITE, 0, .1, .385, H - .25), part(new THREE.TorusGeometry(.052, .022, 6, 14), INK, 0, .165, .42, -.25), part(new THREE.TorusGeometry(.062, .022, 6, 14), INK, 0, .048, .437, -.25)],
   // a white cartoon glove making a finger gun, pointing down -Z
@@ -45,13 +46,13 @@ export class CharmKit {
     this.g = game; this.owned = []; this.set = new Set(); this.pool = {}; this.live = []; this.seek = []; this.fires = []; this.cards = null;
   }
   has(id) { return this.set.has(id); }
-  reset() { this.clear(); this.owned.length = 0; this.set.clear(); this.spins = this.kills = 0; this.anvilT = 0; this.umbT = 0; this.rollT = 3; this.biteT = 0; this.otCd = 0; this.air = false; this.count = 0; this.dances = 0; this.mirT = 4; this.chanT = 5; this.cuT = 8; this.saved = false; this.flip = 1; this.showCompanions(false); }
-  add(id) { if (!CHARMS[id] || this.has(id)) return; this.owned.push(id); this.set.add(id); if (id === 'anvil') this.anvilT = 0; }
+  reset() { this.clear(); this.owned.length = 0; this.set.clear(); this.spins = this.kills = 0; this.anvilT = 0; this.umbT = 0; this.rollT = 3; this.biteT = 0; this.otCd = 0; this.air = false; this.count = 0; this.dances = 0; this.mirT = 4; this.chanT = 5; this.cuT = 8; this.saved = false; this.flip = 1; this.showCompanions(false); this.g.items.reset(); }
+  add(id) { if (!CHARMS[id] || this.has(id)) return; this.owned.push(id); this.set.add(id); if (id === 'anvil') this.anvilT = 0; this.g.items.gained(id); }
   // the floating glove and the circling cards stay in the scene; everything else is pooled
   prop(k) { const m = this.pool[k]?.pop() || mesh(k); if (k === 'crown' || k === 'bolt') m.material = badge; // never lost in the dark
     this.g.scene.add(m); m.visible = true; m.scale.setScalar(1); m.rotation.set(0, 0, 0); return m; }
   free(k, m) { m.visible = false; m.removeFromParent(); (this.pool[k] ||= []).push(m); }
-  clear() { for (const o of this.live) this.free(o.k, o.m); this.live.length = 0; for (const s of this.seek) this.free(s.k, s.m); this.seek.length = 0; this.fires.length = 0; }
+  clear() { for (const o of this.live) this.free(o.k, o.m); this.live.length = 0; for (const s of this.seek) this.free(s.k, s.m); this.seek.length = 0; this.fires.length = 0; this.g.items.clear(); }
   showCompanions(v) { if (this.gl) this.gl.visible = v; if (this.cards) for (const m of this.cards) m.visible = v; }
   dmg(n) { return n * this.g.dmgMul(); }
   ok(e) { return !e.dead && e.spawnT > .3; }
