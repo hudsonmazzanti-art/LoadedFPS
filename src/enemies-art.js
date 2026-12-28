@@ -69,7 +69,7 @@ export function createEnemyModel(type, look) {
     const burn = clamp(s.burn || 0), shock = clamp(s.shock || 0), hurt = st.hurt;
 
     // reactions every face shares. s.data: joy, daze, boo are 0..1 from the game
-    const dt0 = s.data || EMPTY, near = (a, b, k) => a + (b - a) * (1 - Math.exp(-k * dt)); if (hurt > st.was + .2 || (hurt > .55 && st.wait <= 0)) { st.ow = 1.5; if (st.wait <= 0) { st.flash = 1; st.wait = .13; } } st.was = hurt; st.wait -= dt; st.ow = Math.max(0, st.ow - dt * 4.6); st.flash = Math.max(0, st.flash - dt * (st.flash > .8 ? 5 : 11));
+    const dt0 = s.data || EMPTY, near = (a, b, k) => a + (b - a) * (1 - Math.exp(-k * dt)); if (hurt > st.was + .2 || (hurt > .55 && st.wait <= 0)) { st.ow = 1.5; if (st.wait <= 0) { st.flash = 1; st.wait = .26; } } st.was = hurt; st.wait -= dt; st.ow = Math.max(0, st.ow - dt * 4.6); st.flash = Math.max(0, st.flash - dt * (st.flash > .8 ? 5 : 11));
     st.scare = near(st.scare, (s.hp ?? 1) < .34 && !st.dead ? 1 : 0, 8); st.joy = near(st.joy, dt0.joy > 0 ? 1 : 0, 16); st.daze = near(st.daze, dt0.daze > 0 ? 1 : 0, 16); st.boo = near(st.boo, dt0.boo > 0 ? 1 : 0, 22);
 
     // knees dip on every beat; hoses answer a moment later
@@ -93,7 +93,7 @@ export function createEnemyModel(type, look) {
     rig.end(dt); st.snap = st.fresh = false;
 
     // tints, all through emissive: white-hot hurt > flickering burn > cyan shock > windup heat
-    const fb = burn * (0.26 + 0.12 * Math.sin(t * 19) + 0.08 * Math.sin(t * 31)), fs = shock * (Math.sin(t * 47) > 0 ? 0.42 : 0.12), f = Math.min(1, st.flash * st.flash * 1.15) * (cfg.boss ? .55 : 1), g = st.glow * (0.55 + 0.25 * Math.sin(t * 26));
+    const fb = burn * (0.26 + 0.12 * Math.sin(t * 19) + 0.08 * Math.sin(t * 31)), fs = shock * (Math.sin(t * 47) > 0 ? 0.42 : 0.12), f = Math.min(1, st.flash * st.flash * 1.15) * (cfg.boss ? .5 : .62), g = st.glow * (0.55 + 0.25 * Math.sin(t * 26));
     const r = f + fb * 1.0 + fs * 0.15 + g * 0.8, gg = f + fb * 0.30 + fs * 0.75 + g * 0.16, b = f * 0.94 + fs * 0.9;
     for (let i = 0; i < model.materials.length; i++) { const m = model.materials[i]; m.emissive.setRGB(r, gg, b); m.userData.u.charge.value = st.charge; m.userData.u.time.value = (m.userData.u.time.value + dt * st.chase) % 1; }
   };

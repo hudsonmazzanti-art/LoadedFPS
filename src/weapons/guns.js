@@ -4,7 +4,7 @@ import { box, hardBox, ball, torus, lathe, profile, plate, decal, decalDisc, xf,
 import { rng } from './skins.js';
 import { buildHousing, buildLever } from './reels.js';
 import { handLeft, handRight, limb, mirrored } from './hands.js';
-import { cobra, cobraAct, pig, pigAct, bull, bullAct, jack, jackAct, nag, nagAct, flamingo, flamingoAct, king, kingAct, spr, ease, hump } from './critters.js';
+import { cobra, cobraAct, pig, pigAct, bull, bullAct, jack, jackAct, nag, nagAct, flamingo, flamingoAct, king, kingAct, spr, ease, hump, small } from './critters.js';
 
 const PI = Math.PI, TAU = PI * 2;
 const cylZ = (r0, r1, z0, z1, seg = 16) => lathe([[0, z0], [r0, z0], [r1, z1], [0, z1]], seg, .5);
@@ -95,7 +95,7 @@ export const GUNS = {
         K.add('body', at(bore(.0148, -.4637), x, .070, 0), 'ink');
       }
       K.add('body', profile([[.20, .046, .004], [.39, .046, .004], [.375, .018, .012], [.21, .012, .01]], .046, .006), 'skin');
-      K.add('body', xf(plate(suit('diamond', .012), .006, .001), 0, .110, -.432), 'red', { em: .4 }); cobra(K); K.spot('barrel', 'body', .054, .062, -.345); K.spot('top', 'hood', 0, .160, -.150); K.spot('eject', 'body', .050, .080, -.142);
+      K.add('body', xf(plate(suit('diamond', .012), .006, .001), 0, .110, -.432), 'red', { em: .4 }); cobra(K); K.spot('barrel', 'body', .054, .062, -.345); K.spot('top', 'hood', 0, .134, -.150); K.spot('eject', 'body', .050, .080, -.142);
       if (hands) handLeft(K, 'body', 0, .030, -.285, { r: .026 });
     },
     fid: [1.5, 2.2, 1.3], draw: 'twirl',
@@ -118,10 +118,10 @@ export const GUNS = {
       K.add('body', at(lathe([[.022, -.29], [.026, -.30], [.026, -.312], [.021, -.316], [.026, -.324], [.026, -.334], [.021, -.338], [.026, -.346], [.026, -.356], [.021, -.36], [.023, -.385], [.035, -.425], [.035, -.432], [.028, -.434], [.018, -.41]], 20, .55), 0, .052, 0), 'copper');
       K.add('body', at(bore(.0185, -.411), 0, .052, 0), 'ink'); K.add('body', xf(box(.007, .042, .004, .0015), 0, .052, -.420), 'mustard', { em: .5 });
       // the pig stands on a copper turntable; the tray beside it holds what is left in the magazine
-      K.add('body', xf(lathe([[0, .010], [.046, .010], [.050, .005], [.050, -.004], [0, -.006]], 22, .5), 0, .080, -.170, PI / 2), 'copper'); pig(K);
+      K.add('body', xf(lathe([[0, .010], [.046, .010], [.050, .005], [.050, -.004], [0, -.006]], 22, .5), 0, .080, -.170, PI / 2), 'copper'); small(K, .84, 0, .074, -.170, pig);
       K.add('body', xf(box(.042, .010, .042, .004), .054, .070, -.150), 'copper');
       K.part('coins', .054, .0755, -.150); for (let i = 0; i < 6; i++) K.add('coins', xf(new THREE.CylinderGeometry(.0185, .0185, .0086, 16), .054 + (i % 3 - 1) * .0016, .0800 + i * .0094, -.150 + (i % 2) * .0014), i & 1 ? 'mustard' : 'copper');
-      K.spot('barrel', 'body', .028, .040, -.335); K.spot('top', 'pig', 0, .150, -.170); K.spot('eject', 'pig', .010, .150, -.166);
+      K.spot('barrel', 'body', .028, .040, -.335); K.spot('top', 'pig', 0, .138, -.170); K.spot('eject', 'pig', .010, .150, -.166);
       // paper-wrapped penny roll as the foregrip
       K.add('body', xf(new THREE.CylinderGeometry(.0205, .0205, .105, 14), 0, -.048, -.262, .12), 'ivory');
       K.add('body', xf(new THREE.CylinderGeometry(.0212, .0212, .030, 14), 0, -.050, -.262, .12), 'red'); K.add('body', xf(new THREE.CylinderGeometry(.017, .017, .012, 14), 0, -.104, -.269, .12), 'copper');
@@ -306,13 +306,13 @@ Object.assign(GUNS, {
   shoe: {
     muzzle: [0, .080, -.46], kick: 1.1,
     build(K, hands) {
-      const put = buildHousing(K, 'body', { bezel: 'walnut', cheek: 'sky', pointer: 'red' }); buildLever(K, put); grip(K, hands); nag(K);
+      const put = buildHousing(K, 'body', { bezel: 'walnut', cheek: 'sky', pointer: 'red' }); buildLever(K, put); grip(K, hands); small(K, .78, 0, .078, -.100, nag);
       K.add('body', profile([[.03, .004, .01], [.03, .080, .012], [.16, .092, .014], [.24, .070, .012], [.33, .064, .01], [.33, .024, .012], [.20, .004, .015]], .066, .010), 'skin');
       sideBadge(K, 'body', 'diamond', .020, .034, .050, -.115, 'red');
       for (const s of [-1, 1]) { K.add('body', limb([s * .020, .046, -.30], [s * .074, .062, -.375], .0125, 8), 'engrave'); K.add('body', limb([s * .074, .062, -.375], [s * .078, .070, -.475], .0115, 8), 'engrave'); K.add('body', xf(ball(.0175, 12, 8), s * .078, .070, -.480), 'accent'); }
       for (const z of [-.19, -.225, -.26]) K.add('body', xf(box(.074, .010, .013, .003), 0, .088 + (z + .19) * .25, z), 'brass');
       K.part('shoe', 0, .092, -.400); { const S = new THREE.Shape(); S.absarc(0, 0, .072, -.95, PI + .95, false); S.absarc(0, 0, .042, PI + .95, -.95, true); S.closePath(); const f = g => xf(g, 0, .092, -.400, -PI / 2 + .10); K.add('shoe', f(xf(plate(S, .014, .004, 8), 0, 0, -.007)), 'steel', { em: .12 }); for (let i = 0; i < 7; i++) { const a = -.55 + i * (PI + 1.1) / 6; K.add('shoe', f(xf(new THREE.CircleGeometry(.0052, 8), Math.cos(a) * .057, Math.sin(a) * .057, .0122)), 'ink'); } for (const s of [-1, 1]) K.add('shoe', f(xf(box(.030, .018, .020, .003), s * .034, -.048, 0)), 'mustard'); }
-      K.spot('barrel', 'body', .084, .058, -.420); K.spot('top', 'nag', 0, .162, -.150); K.spot('eject', 'body', .050, .085, -.140);
+      K.spot('barrel', 'body', .084, .058, -.420); K.spot('top', 'nag', 0, .144, -.140); K.spot('eject', 'body', .050, .085, -.140);
       if (hands) handLeft(K, 'body', 0, .020, -.245, { r: .033, elbow: [-.18, -.26, .08] });
     },
     anim(p, s, st, dt) {

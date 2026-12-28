@@ -725,3 +725,9 @@
 body::before,body::after{content:'';position:fixed;left:0;right:0;height:9vh;background:#120a08;z-index:40;pointer-events:none;transition:transform .35s cubic-bezier(.2,.8,.2,1)}body::before{top:0;transform:translateY(-101%)}body::after{bottom:0;transform:translateY(101%)}body.cine::before,body.cine::after{transform:none}
 .cine .hud>*:not(.versus):not(:has(.versus)),.cine .touch{opacity:0!important}
 .cine .announce:not(.versus),.cine .jack,.cine .toast,.cine .machine{display:none!important}
+
+/* ---- a calm screen while you fight. The cards, the table rule and a cold heat bar show at the start of a round and between rounds, then step aside */
+.h-hand,.h-mod{transition:opacity .5s}.compact .hush .h-hand,.compact .hush .h-mod{opacity:0}
+.h-hand.plain .hh-name,.touching .h-dash,.compact .h-heat[data-l="0"]{display:none}
+.hud:not([data-hero=lucky]) .h-eff,.compact .loaded .h-eff{display:none}
+.touch.own .t-reload i{display:none}

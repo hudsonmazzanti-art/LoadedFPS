@@ -213,7 +213,8 @@ export function createFX(scene, camera, { quality = 'high' } = {}) {
 
   function explosion(pos, radius, colorHex) {
     if (!ok(pos)) return;
-    const R = Math.min(Math.max(num(radius, 2), 0.3), 12), c = col(colorHex, PAL.orange), x = pos.x, y = pos.y, z = pos.z, d = sprites.data;
+    const R0 = Math.min(Math.max(num(radius, 2), 0.3), 12), R = R0 * Math.min(1, .22 + Math.hypot(pos.x - cam.x, pos.y - cam.y, pos.z - cam.z) / (R0 * 2.2 + 2)), // right on top of you it is drawn small: the floor ring still shows its true size
+      c = col(colorHex, PAL.orange), x = pos.x, y = pos.y, z = pos.z, d = sprites.data;
     // puffs first so the star prints over them
     let n = Math.ceil(7 * Q);
     for (let i = 0; i < n; i++) {
@@ -239,7 +240,7 @@ export function createFX(scene, camera, { quality = 'high' } = {}) {
       const a = Math.random() * TAU, v = rnd(1.2, 2.4) * Math.sqrt(R), s = rnd(.05, .11) * Math.min(1.4, .6 + R * .2);
       solid(chunks, x, y, z, Math.cos(a) * v, rnd(3, 6.5), Math.sin(a) * v, 0, rnd(.9, 1.4), s, s * .8, s * 1.4, i % 3 ? INK : c, INK, 15, .42, 0);
     }
-    if (y < R) { _r.x = x; _r.y = y < .5 ? y : 0; _r.z = z; ring(_r, R, c, .38); }   // honest radius on the floor
+    if (y < R) { _r.x = x; _r.y = y < .5 ? y : 0; _r.z = z; ring(_r, R0, c, .38); }   // honest radius on the floor
   }
 
   const _r = { x: 0, y: 0, z: 0 };
@@ -430,14 +431,15 @@ export function createFX(scene, camera, { quality = 'high' } = {}) {
     }
   }
 
+  const WORD = .8;
   let dnT = 0, dnN = 0;
   function damageNumber(pos, amount, kind = 'normal') {
-    { const t = performance.now(); if (t - dnT > 260) { dnT = t; dnN = 0; } if (++dnN > 4) return; } // a big blast shows a few numbers, not a wall of them
+    { const t = performance.now(); if (t - dnT > 300) { dnT = t; dnN = 0; } if (++dnN > (kind === 'crit' ? 3 : 2)) return; } // a big blast shows a few numbers, not a wall of them
     if (!ok(pos) || !Number.isFinite(amount)) return;
     let v = Math.min(Math.max(Math.round(Math.abs(amount)), 0), 9999999), nd = 0, n = 0;
     do { digits[nd++] = v % 10; v = (v / 10) | 0; } while (v > 0);
-    let top = CREAM, bot = BUTTER, size = .034, life = .62, k = 0;
-    if (kind === 'crit') { top = PINK; bot = HOTPINK; size = .054; life = .85; k = 1; }
+    let top = CREAM, bot = BUTTER, size = .031, life = .6, k = 0;
+    if (kind === 'crit') { top = PINK; bot = HOTPINK; size = .041; life = .7; k = 1; }
     else if (kind === 'burn') { top = BUTTER; bot = EMBER; size = .03; buf[n++] = ICON.flame; }
     else if (kind === 'shock') { top = BUTTER; bot = MUSTARD; size = .031; buf[n++] = ICON.bolt; }
     else if (kind === 'chips') { top = BUTTER; bot = MUSTARD; size = .037; life = 1; buf[n++] = ICON.chip; buf[n++] = 43; }
@@ -450,8 +452,12 @@ export function createFX(scene, camera, { quality = 'high' } = {}) {
     glyphRun(n, cl[hitC], cl[hitC + 1], cl[hitC + 2], lx + rnd(-.05, .05), lift + ly * 1.1, life, size, top, bot, k, k ? .5 : .45, k ? rnd(.03, .08) : 0, 0, 0);
   }
 
+  // One word at a time. A second one waits its turn; if a third comes, the second is old news.
+  let wordT = -9, held = null; const heldP = { x: 0, y: 0, z: 0 };
   function text3d(pos, string, colorHex) {
     if (!ok(pos) || string === undefined || string === null) return;
+    if (now - wordT < WORD && now >= wordT) { heldP.x = pos.x; heldP.y = pos.y; heldP.z = pos.z; held = { s: string, c: colorHex, t: now }; return; }
+    wordT = now; held = null;
     if (typeof string !== 'string') string = String(string);
     const n = Math.min(string.length, 28); let m = 0;
     for (let i = 0; i < n; i++) { const c = string.charCodeAt(i); if (c > 31 && c < 128) buf[m++] = c; }
@@ -459,8 +465,8 @@ export function createFX(scene, camera, { quality = 'high' } = {}) {
     // long strings shrink so they fit a portrait phone
     let w = 0; for (let i = 0; i < m; i++) w += atlas.table[buf[i] * 6 + 5];
     const aspect = camera.aspect || 1;
-    const size = Math.min(.055, .84 * aspect / Math.max(w, 1));
-    glyphRun(m, pos.x, pos.y, pos.z, 0, 0, 1.35, size, c, c, 2, .9, 0, Math.min(.022, .3 / Math.max(m, 1)), 0);
+    const size = Math.min(.042, .62 * aspect / Math.max(w, 1));
+    glyphRun(m, pos.x, pos.y, pos.z, 0, .8, 1, size, c, c, 2, .9, 0, Math.min(.022, .3 / Math.max(m, 1)), 0);
   }
 
   // ---------------------------------------------------------------- shadows, frame, lifecycle
@@ -478,15 +484,16 @@ export function createFX(scene, camera, { quality = 'high' } = {}) {
     if (c && c.isCamera) camera = c;
     readCam(camera);
     if (dt > 0 && dt < 10) now += dt;
+    if (held && now - wordT >= WORD) { const h = held; held = null; if (now - h.t < WORD) text3d(heldP, h.s, h.c); }
     let busy = false;
     for (let i = 0; i < timed.length; i++) { timed[i].update(now); if (timed[i].count) busy = true; }
-    if (!busy && now > 240) { now = 0; resetLanes(); }   // rebase the clock while nothing is alive: keeps float32 times exact
+    if (!busy && now > 240) { now = 0; wordT = -9; held = null; resetLanes(); }   // rebase the clock while nothing is alive: keeps float32 times exact
     time.value = now;
   }
 
   function clear() {
     for (let i = 0; i < all.length; i++) all[i].clear();
-    now = 0; time.value = 0; resetLanes();
+    now = 0; time.value = 0; wordT = -9; held = null; resetLanes();
   }
 
   return {

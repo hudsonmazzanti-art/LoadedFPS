@@ -7,6 +7,8 @@ const PI = Math.PI, TAU = PI * 2, cl = x => x < 0 ? 0 : x > 1 ? 1 : x;
 export const ease = x => { x = cl(x); return x * x * (3 - 2 * x); }, hump = x => x <= 0 || x >= 1 ? 0 : Math.sin(x * PI), hold = (k, a = .22, b = .78) => ease(k / a) * (1 - ease((k - b) / (1 - b)));
 /** a named spring kept on the weapon's own state: pull it toward a target, it overshoots and settles */
 export function spr(st, n, to, k, d, dt, kick = 0) { const S = st.S[n] ||= { x: to, v: 0 }; S.v += kick; const N = dt > .012 ? 3 : 1, h = dt / N; for (let i = 0; i < N; i++) { S.v += (to - S.x) * k * h; S.v *= Math.exp(-d * h); S.x += S.v * h; } if (!(Math.abs(S.x) < 50)) { S.x = to; S.v = 0; } return S.x; }
+/** everything built in f is drawn k times as big around x, y, z: passengers stay below the crosshair on a tall phone */
+export function small(K, k, x, y, z, f) { const was = K.post, q = new THREE.Matrix4().makeTranslation(x, y, z).multiply(new THREE.Matrix4().makeScale(k, k, k)).multiply(new THREE.Matrix4().makeTranslation(-x, -y, -z)); K.post = was ? was.clone().multiply(q) : q; f(K); K.post = was; }
 const M = new THREE.Matrix4(), E = new THREE.Euler();
 /** drawn facing +Z at the origin, then turned and put in place */
 const face = (x, y, z, ry = 0, rx = 0, k = 1) => { const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(E.set(rx, ry, 0, 'YXZ')), new THREE.Vector3(k, k, k)); return g => g.applyMatrix4(m); };
@@ -21,7 +23,7 @@ const blink = (e, s, st, seed) => { const t = (s.t * .37 + seed) % 1, shut = t <
 
 // ---------------------------------------------------------------- the cobra on Snake Eyes. Two pips on the back of the hood
 export function cobra(K) {
-  const X = [0, .090, -.146], coil = [], up0 = K.post; if (up0) K.post = up0.clone().multiply(new THREE.Matrix4().makeTranslation(0, .078, -.150)).multiply(new THREE.Matrix4().makeScale(.9, .9, .92)).multiply(new THREE.Matrix4().makeTranslation(0, -.082, .150));
+  const X = [0, .090, -.146], coil = [], up0 = K.post; if (up0) K.post = up0.clone().multiply(new THREE.Matrix4().makeTranslation(0, .078, -.150)).multiply(new THREE.Matrix4().makeScale(.68, .66, .74)).multiply(new THREE.Matrix4().makeTranslation(0, -.082, .150));
   for (let i = 0; i <= 9; i++) { const a = 1.9 + i * .74, z = -.350 + i * .0200; coil.push([Math.cos(a) * .062, .070 + Math.sin(a) * .045, z]); } coil.push([-.022, .108, -.158], [0, .096, -.144], [0, .106, -.147]);
   K.part('hood', ...X); K.add('body', hose(coil, [.007, .012, .0155, .0175, .018, .018, .018, .018, .018, .018, .017, .016, .015], 8, 2), 'jade', { chain: ['body', 'body', 'body', 'body', 'body', 'hood'] });
   K.part('tail', ...coil[0]); K.add('tail', hose([[coil[0][0], coil[0][1], coil[0][2]], [coil[0][0] + .006, coil[0][1] - .016, coil[0][2] - .014], [coil[0][0] + .012, coil[0][1] - .030, coil[0][2] - .020]], [.0095, .0110, .0020], 8, 2), 'mustard');

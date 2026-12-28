@@ -64,7 +64,8 @@ export function createHud(root, play) {
     const mk = s.mod?.name || ''; if (set('mod', mk)) { E.mod.hidden = !mk; if (mk) { E.mod.textContent = mk; E.mod.style.setProperty('--c', s.mod.color); } }
     const bk = s.boss?.name || ''; if (set('boss', bk)) { E.boss.hidden = !bk; lagBoss = 1; hud.classList.toggle('bossy', !!bk); root.classList.toggle('bossing', !!bk); if (bk) { E.bossN.textContent = bk; anim(E.boss, [{ opacity: 0, transform: 'scaleX(.3)' }, { opacity: 1, transform: 'none' }], 600, { easing: SPRING }); } }
     const say = s.boss?.cue || ''; if (set('cue', say)) { E.cue.classList.toggle('on', !!say); hud.classList.toggle('cueing', !!say); if (say) { E.cue.textContent = say; anim(E.cue, [{ transform: 'translate(-50%,0) scale(1.2)' }, { transform: 'translate(-50%,0)' }], 220, { easing: SPRING }); } }
-    if (set('heroId', s.heroId)) { const d = HEROES[s.heroId]?.hud, x = q('.h-hero'); x.innerHTML = (d?.css ? `<style>${d.css}</style>` : '') + (d?.html || ''); hud.dataset.hero = s.heroId; hud.classList.toggle('blade', s.heroId !== 'lucky' || s.weapon?.id === 'sword'); d?.mount?.(x); }
+    if (set('hush', !!s.hush)) hud.classList.toggle('hush', !!s.hush);
+    if (set('heroId', s.heroId)) { touch?.classList.toggle('own', s.heroId !== 'lucky'); const d = HEROES[s.heroId]?.hud, x = q('.h-hero'); x.innerHTML = (d?.css ? `<style>${d.css}</style>` : '') + (d?.html || ''); hud.dataset.hero = s.heroId; hud.classList.toggle('blade', s.heroId !== 'lucky' || s.weapon?.id === 'sword'); d?.mount?.(x); }
     if (s.hero) HEROES[s.heroId].hud?.update?.(q('.h-hero'), s.hero, set);
     if (s.boss) { if (set('bst', s.boss.text || '')) { E.bossT.textContent = s.boss.text || ''; E.bossT.hidden = !s.boss.text; if (s.boss.text) anim(E.bossT, [{ transform: 'scale(1.12)' }, { transform: 'none' }], 240, { easing: SPRING }); } if (set('bso', !!s.boss.open)) E.boss.classList.toggle('open', !!s.boss.open); if (set('bsg', !!s.boss.guard)) E.boss.classList.toggle('guard', !!s.boss.guard); sx(E.bossF, 'bf', s.boss.frac); lagBoss += (s.boss.frac - lagBoss) * Math.min(1, dt * 3); sx(E.bossL, 'bl', lagBoss); }
     const sp = Math.round(Math.max(4, s.spread || 0)); if (set('spr', sp)) for (let i = 0; i < 4; i++) E.ticks[i].style.transform = `rotate(${i * 90}deg) translateY(${-sp}px)`;
@@ -89,7 +90,7 @@ export function createHud(root, play) {
     for (const k in EFF) { const v = s.effects?.[k] | 0; if (set('e' + k, v)) { const n = effs[k]; n.hidden = !v; if (v) { n.lastChild.textContent = v; bump(n, 1.3); } } }
     // hand
     const hk = s.cards?.length ? s.cards.map(x => x.id).join() : ''; if (set('hand', hk)) { E.hand.classList.toggle('none', !hk); E.handC.innerHTML = (s.cards || []).map(x => `<div class="mc">${miniSVG(x)}</div>`).join(''); }
-    if (set('hname', s.hand?.name)) E.handN.textContent = s.hand?.name || '';
+    if (set('hplain', !(s.hand?.mult > 1))) E.hand.classList.toggle('plain', c.hplain); if (set('hname', s.hand?.name)) E.handN.textContent = s.hand?.name || '';
     if (set('hmult', s.hand?.mult)) E.handM.textContent = mult(s.hand?.mult || 1);
     // dash pips
     if (set('dm', s.dashMax | 0)) { const h = '<i><u></u></i>'.repeat(c.dm); E.dash.innerHTML = h; if (tDash) tDash.innerHTML = h; dashEls = [$$(E.dash, 'u'), tDash ? $$(tDash, 'u') : []]; for (let i = 0; i < 6; i++) delete c['d' + i]; }
@@ -187,7 +188,7 @@ export function createPops(root, play) {
       if (root.classList.contains('bossing')) return; // boss fights keep the screen clear
       if (wheeling) { heldT = heldT.filter(x => x[0] !== text).slice(-1); heldT.push([text, tone]); return; }
       for (const n of [...toasts.children]) if (n.textContent === text) { clearTimeout(n._t); live.delete(n); n.remove(); }
-      while (toasts.children.length > 1) { const n = toasts.firstElementChild; clearTimeout(n._t); live.delete(n); n.remove(); }
+      while (toasts.children.length) { const n = toasts.firstElementChild; clearTimeout(n._t); live.delete(n); n.remove(); }
       const n = kill(el(`<div class="toast ${tone}">${esc(text)}</div>`), 1900); toasts.append(n); inOut(n, { transform: 'translateY(14px) scale(.85)' }, 1900);
     },
     announce(title, sub = '', tone = 'info') {
@@ -205,7 +206,7 @@ export function createPops(root, play) {
     },
     countdown(v) { swap('count'); const n = kill(el(`<div class="count num">${v > 0 ? v : 'Go'}</div>`), 820); lay.append(n); anim(n, [{ transform: 'scale(2.1)', opacity: 0 }, { transform: 'scale(1)', opacity: 1, offset: .3 }, { transform: 'scale(.94)', opacity: 1, offset: .75 }, { transform: 'scale(.5)', opacity: 0 }], 800, { fill: 'both' }); },
     jackpot({ tier = 'pair', symbol = 'cherry', title = '', sub = '' }) {
-      swap('jack'); const col = SYMBOLS[symbol]?.color || '#f3b63a', big = tier !== 'pair', ms = tier === 'mega' ? 1400 : big ? 1300 : 1000, id = SYMBOLS[symbol] ? symbol : 'cherry';
+      swap('jack'); const col = SYMBOLS[symbol]?.color || '#f3b63a', big = tier !== 'pair'; if (big) swap('announce'); const ms = tier === 'mega' ? 1400 : big ? 1300 : 1000, id = SYMBOLS[symbol] ? symbol : 'cherry';
       const n = kill(el(`<div class="jack ${tier}" style="--c:${col}">${big ? `<div class="j-rays"></div>${bulbs(24, 9)}` : ''}<div class="j-t"><b>${esc(title)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</div></div>`), ms + 40);
       if (big) lay.append(n); else add(n);
       const t = $(n, '.j-t');
