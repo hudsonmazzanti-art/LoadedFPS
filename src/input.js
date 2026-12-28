@@ -1,9 +1,9 @@
 // Mouse + keyboard, touch and gamepad, reduced to one small state object.
 export function createInput(canvas, ui, settings) {
-  const st = { mx: 0, mz: 0, lookX: 0, lookY: 0, fire: false, firePressed: false, jump: false, dash: false, reload: false, swap: false, use: false, pause: false, device: matchMedia('(pointer:coarse)').matches ? 'touch' : 'mouse', active: false, locked: false };
+  const st = { mx: 0, mz: 0, lookX: 0, lookY: 0, fire: false, firePressed: false, jump: false, jumpHeld: false, dash: false, reload: false, swap: false, use: false, pause: false, device: matchMedia('(pointer:coarse)').matches ? 'touch' : 'mouse', active: false, locked: false };
   const keys = new Set(), T = ui.touch;
   const setDev = d => { if (st.device !== d) { st.device = d; ui.setDevice(d); ui.setTouch(d === 'touch' && st.active); } };
-  const clear = () => { keys.clear(); st.fire = false; st.mx = st.mz = 0; st.lookX = st.lookY = 0; mv = null; looks.clear(); held.clear(); drawStick(0, 0); };
+  const clear = () => { keys.clear(); st.jumpHeld = false; st.fire = false; st.mx = st.mz = 0; st.lookX = st.lookY = 0; mv = null; looks.clear(); held.clear(); drawStick(0, 0); };
   let mv = null, noLock = false; const looks = new Map(), held = new Set();
 
   // ---- mouse + keys
@@ -40,7 +40,7 @@ export function createInput(canvas, ui, settings) {
     if (!e.repeat) {
       setDev('mouse');
       switch (e.code) {
-        case 'Space': st.jump = true; break;
+        case 'Space': st.jump = st.jumpHeld = true; break;
         case 'ShiftLeft': case 'ShiftRight': st.dash = true; break;
         case 'KeyR': st.reload = true; break;
         case 'KeyQ': case 'Digit1': case 'Digit2': st.swap = true; break;
@@ -50,7 +50,7 @@ export function createInput(canvas, ui, settings) {
     }
     keys.add(e.code);
   });
-  addEventListener('keyup', e => keys.delete(e.code));
+  addEventListener('keyup', e => { keys.delete(e.code); if (e.code === 'Space') st.jumpHeld = false; });
   addEventListener('blur', () => { clear(); if (st.active) st.pause = true; });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { clear(); if (st.active) st.pause = true; } });
 
@@ -80,7 +80,7 @@ export function createInput(canvas, ui, settings) {
   T.move.addEventListener('pointerup', endMove); T.move.addEventListener('pointercancel', endMove); T.move.addEventListener('lostpointercapture', endMove);
 
   // One finger steers at a time. A finger may start anywhere on the right, even on a button: if it moves it steers, if it taps it presses.
-  const SLOP = 7, HOLD = 130; let steer = null;
+  const SLOP = 7, HOLD = 110; let steer = null;
   const lookOn = (el, press, release, opt = {}) => {
     el.addEventListener('pointerdown', e => {
       if (e.pointerType === 'mouse') return; e.preventDefault(); e.stopPropagation(); setDev('touch');
@@ -103,7 +103,7 @@ export function createInput(canvas, ui, settings) {
   };
   lookOn(T.look);
   lookOn(T.fire, () => { st.fire = true; st.firePressed = true; T.fire.classList.add('down'); }, () => { st.fire = false; T.fire.classList.remove('down'); }, { now: () => true });
-  for (const k of ['jump', 'dash', 'reload', 'swap', 'use']) lookOn(T[k], () => { st[k] = true; T[k].classList.add('down'); try { navigator.vibrate?.(8); } catch {} setTimeout(() => T[k].classList.remove('down'), 140); }, null, { now: () => k === 'reload' && !!st.spinning }); // stopping a reel is about timing, so that one is instant
+  for (const k of ['jump', 'dash', 'reload', 'swap', 'use']) lookOn(T[k], () => { st[k] = true; if (k === 'jump') st.jumpHeld = true; T[k].classList.add('down'); try { navigator.vibrate?.(8); } catch {} setTimeout(() => T[k].classList.remove('down'), 140); }, k === 'jump' ? () => { st.jumpHeld = false; } : null, { now: () => k === 'reload' && !!st.spinning }); // stopping a reel is about timing, so that one is instant
   T.pause.addEventListener('click', () => { if (st.active) st.pause = true; });
   addEventListener('touchmove', e => { if (st.active && e.cancelable) e.preventDefault(); }, { passive: false });
 
@@ -123,7 +123,7 @@ export function createInput(canvas, ui, settings) {
         if (ax || az) { st.mx = ax; st.mz = az; padMove = true; } else if (padMove) { padMove = false; st.mx = st.mz = 0; }
         const lx = dz(g.axes[2]), ly = dz(g.axes[3]); st.lookX += lx * Math.abs(lx) * 3.6 * dt * settings.sens; st.lookY += ly * Math.abs(ly) * 2.4 * dt * settings.sens;
         const p = i => g.buttons[i]?.pressed, e = i => p(i) && !pad.b[i];
-        if (e(0)) st.jump = true; if (e(1) || e(4)) st.dash = true; if (e(2)) st.reload = true; if (e(3)) st.swap = true; if (e(5)) st.use = true; if (e(9)) st.pause = true;
+        if (e(0)) st.jump = st.jumpHeld = true; if (pad.b[0] && !p(0)) st.jumpHeld = false; if (e(1) || e(4)) st.dash = true; if (e(2)) st.reload = true; if (e(3)) st.swap = true; if (e(5)) st.use = true; if (e(9)) st.pause = true;
         if (e(7)) { st.fire = st.firePressed = true; padFire = true; } if (!p(7) && padFire) { st.fire = false; padFire = false; }
         for (let i = 0; i < 16; i++) pad.b[i] = p(i);
       }

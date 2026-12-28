@@ -33,7 +33,7 @@ export function createWeaponModel(weaponId, skinId = 'house', { hands = true, fo
   const muzzle = new THREE.Object3D(); muzzle.position.set(...def.muzzle).applyMatrix4(FRONT); rig.add(muzzle);
 
   const U = dm.uniforms, pos = [0, 0, 0], last = [0, 0, 0], G = [U.uG0.value, U.uG1.value, U.uG2.value], glow = [0, 0, 0];
-  const st = { fired: false, a: 0, b: 0, c: 1, v: 0, lvl: 1, open: 0, home, prev: 0, lever: 0, side: 1, seen: false };
+  const st = { fired: false, a: 0, b: 0, c: 1, v: 0, lvl: 1, open: 0, home, prev: 0, lever: 0, lv: 0, side: 1, seen: false, idle: 0, tick: 0, tv: 0, spun: [0, 0, 0], fl: 0 };
   const S = { t: 0, recoil: 0, reload: -1, bobX: 0, bobY: 0, ammo: 1, loaded: false };
   const kick = def.kick;
   const api = {
@@ -48,17 +48,20 @@ export function createWeaponModel(weaponId, skinId = 'house', { hands = true, fo
       // reels: motion blur from real speed, glow easing
       for (let i = 0; i < 3; i++) {
         let d = Math.abs(pos[i] - last[i]); d = Math.min(d, N - d); last[i] = pos[i];
+        const sp = dt > 0 ? d / dt : 0; if (st.seen && st.spun[i] > 3 && sp < .4 && S.reload >= 0) { st.tv += 1.5; st.tilt = (i - 1); } st.spun[i] = sp < .4 ? 0 : Math.max(sp, st.spun[i] * .9);
         const b = st.seen && dt > 0 ? clamp(d / dt * .012 - .02, 0, .55) : 0; U.uBlur.value.setComponent(i, b);
         const ga = U.uGlowA.value.getComponent(i), tg = glow[i] * (.78 + .22 * Math.sin(S.t * 9 + i)); U.uGlowA.value.setComponent(i, ga + (tg - ga) * Math.min(1, dt * 14));
       }
       st.seen = true;
       // lever: yanked at the start of a reload, springs back
-      const lv = S.reload < 0 ? 0 : ss(0, .07, S.reload) * (1 - ss(.10, .30, S.reload)); st.lever += (lv - st.lever) * Math.min(1, dt * 30); if (p.lever) p.lever.rotation.x = st.lever * 1.25;
+      const lv = S.reload < 0 ? 0 : ss(0, .07, S.reload) * (1 - ss(.10, .30, S.reload)); { const h = dt / 2; for (let i = 0; i < 2; i++) { st.lv += (lv - st.lever) * (lv > .5 ? 1500 : 420) * h; st.lv *= Math.exp(-(lv > .5 ? 60 : 13) * h); st.lever = clamp(st.lever + st.lv * h, -.28, 1.1); } } if (p.lever) p.lever.rotation.x = st.lever * 1.25;
       def.anim(p, S, st, dt);
       // body: hard snap back + climb, small roll; reload tucks the gun up and in so the drums face you
+      { const h = dt / 2; for (let i = 0; i < 2; i++) { st.tv += -st.tick * 520 * h; st.tv *= Math.exp(-17 * h); st.tick = clamp(st.tick + st.tv * h, -.12, .12); } } // each reel that lands thumps the gun
+      st.idle = S.recoil > 0 || S.reload >= 0 ? 0 : st.idle + dt; const iq = st.idle > 6 ? (st.idle - 6) % 9 / 1.5 : 2, fl = iq < 1 ? Math.sin(iq * Math.PI) ** 2 : 0; st.fl += (fl - st.fl) * Math.min(1, dt * (S.recoil > 0 ? 40 : 14)); const F = st.fl, tl = st.tilt || 0;
       const r = S.recoil, k = kick * r * r, o = st.open, wob = r * r * r * st.side;
-      rig.position.set((s.bobX ? clamp(s.bobX, -1, 1) : 0) * .012 + wob * .004 * kick - .014 * o, (s.bobY ? clamp(s.bobY, -1, 1) : 0) * .012 + Math.sin(S.t * 1.7) * .0016 + .005 * k + .022 * o, .040 * k + .020 * o);
-      rig.rotation.set(.105 * k + .05 * o + Math.sin(S.t * 1.3) * .003, wob * .02 * kick, wob * .035 * kick + .05 * o);
+      rig.position.set((s.bobX ? clamp(s.bobX, -1, 1) : 0) * .012 + wob * .004 * kick - .014 * o - .012 * F, (s.bobY ? clamp(s.bobY, -1, 1) : 0) * .012 + Math.sin(S.t * 1.7) * .0016 + .005 * k + .022 * o - .10 * st.tick + .010 * F, .046 * k + .020 * o);
+      rig.rotation.set(.118 * k + .05 * o + Math.sin(S.t * 1.3) * .004 + .35 * st.tick + .10 * F, wob * .02 * kick + Math.sin(S.t * .9) * .003 + .22 * F, wob * .040 * kick + .05 * o - .55 * st.tick * tl - .26 * F);
       if (S.reload >= 0) { const q = ss(0, .06, S.reload) * (1 - ss(.06, .16, S.reload)); rig.position.y -= .016 * q; rig.rotation.x -= .06 * q; } // the pull
     },
     dispose() { geos.forEach(g => g.dispose()); dm.dispose(); root.removeFromParent(); },
