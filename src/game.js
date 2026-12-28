@@ -505,7 +505,7 @@ export class Game {
   /** you slipped through an attack at the last moment. from: where it came from. True when it counted */
   perfect(from) {
     const p = this.player; if (p.dead || this.time < (this.perfT || 0)) return false; this.perfT = this.time + .9; const X = from?.x, Z = from?.z, big = this.time > (this.perfBig || 0); if (big) { this.perfBig = this.time + 2.5; this.focusT = Math.max(this.focusT || 0, .5); this.zoom = Math.max(this.zoom || 0, .35); p.dashCd += .5; }
-    this.addHeat(big ? .6 : .35); this.sfx('perfect', null, big ? 1 : .6); this.buzz(18); this.fx.text3d(this.front(v1, 2.5), big ? 'Perfect' : 'Slick', PAL.teal); if (from) this.fx.sparkle(v1.copy(p.pos).setY(p.pos.y + 1).lerp(v2.set(X, p.pos.y + 1, Z), Math.min(1, 1.2 / (Math.hypot(X - p.pos.x, Z - p.pos.z) || 1))), PAL.teal); return true;
+    this.addHeat(big ? .6 : .35); this.sfx('perfect', null, big ? 1 : .6); this.buzz(18); this.front(v1, 2.5); v1.y += .8; this.fx.text3d(v1, big ? 'Perfect' : 'Slick', PAL.teal); if (from) this.fx.sparkle(v1.copy(p.pos).setY(p.pos.y + 1).lerp(v2.set(X, p.pos.y + 1, Z), Math.min(1, 1.2 / (Math.hypot(X - p.pos.x, Z - p.pos.z) || 1))), PAL.teal); return true;
   }
   // every kill lands. Bigger guests and quick strings land harder
   punch(e, head, kind) {
