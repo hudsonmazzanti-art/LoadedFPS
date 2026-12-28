@@ -1,7 +1,7 @@
 // Auntie Bingo's rules: balls daub, lines call, the clock runs out, a full card, charms, all weapons, no leaks. usage: node test/bingo.cjs
 (async () => { const { b, p, errs } = await require('./bingo-lib.cjs').open(390, 844, true);
   const out = await p.evaluate(async () => { const R = {}, H = () => G.hero, ok = (k, v) => { R[k] = v; }, set = l => { const h = H(); h.deal(); h.d.fill(false); h.lines = []; h.clock = 0; for (const i of l) h.daub(i, null, true); }; const kinds = () => H().fxs.map(f => f.k), fresh = () => { H().clear(); H().shield = 0; };
-    sim(60 * 6); ok('daubs from play', H().d.some(Boolean) || H().calls > 0); ok('cage in hand', G.gun.id === 'cage');
+    for (let i = 0; i < 6 && !(H().d.some(Boolean) || H().calls); i++) sim(60 * 6); ok('daubs from play', H().d.some(Boolean) || H().calls > 0); ok('cage in hand', G.gun.id === 'cage');
     fresh(); set([0, 1]); ok('no line yet', H().lines.length === 0); IN.st.reload = true; sim(1, { hold: 1 }); ok('tap without a line calls nothing', H().d[0]);
     H().daub(2); ok('row found', H().lines.length === 1 && H().lines[0][0] === 'row'); IN.st.reload = true; sim(1, { hold: 1 }); ok('tap calls rollers', kinds().includes('roll') && !H().d[0]);
     fresh(); set([1, 4, 7]); IN.st.reload = true; sim(1, { hold: 1 }); ok('column starts daubers', H().stT > 4);

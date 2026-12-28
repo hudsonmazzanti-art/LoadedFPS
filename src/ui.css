@@ -644,7 +644,7 @@
 .hc-pick{position:relative;display:grid;grid-template-columns:108px 1fr;gap:12px;align-items:center;text-align:left;width:100%;padding:9px 12px 6px 9px;color:inherit;flex:1}
 .hc-p{align-self:stretch;min-height:112px;border-radius:13px;background:var(--c);box-shadow:0 0 0 2.500px var(--ink);display:grid;place-items:center;overflow:hidden}.hc-p .hero-p{width:104px;height:112px}
 .hcard.lock .hero-p{filter:saturate(.35) brightness(.92)}
-.hc-t em{display:inline-block;font:400 15px/1 var(--disp);font-style:normal;background:var(--ink);color:var(--cream);border-radius:8px;padding:4px 10px 5px}.hc-t b{display:block;font:400 25px/1.05 var(--disp);margin:5px 0 3px}.hc-t span{display:block;font-size:15px;line-height:1.22;font-weight:600}
+.hc-t em{display:inline-block;font:400 15px/1 var(--disp);font-style:normal;background:var(--ink);color:var(--cream);border-radius:8px;padding:4px 10px 5px}.hc-t b{display:block;font:400 25px/1.05 var(--disp);margin:5px 0 3px}.hc-t{padding-right:6px}.hc-t span{display:block;font-size:15px;line-height:1.22;font-weight:600}
 .hc-on{position:absolute;right:9px;top:9px;width:34px;height:34px;border-radius:50%;background:var(--teal);color:var(--cream);display:grid;place-items:center;box-shadow:0 0 0 2.500px var(--ink)}.hc-on .ic{width:21px;height:21px}
 .hc-f{padding:4px 14px 11px;font-size:14px;line-height:1.25}.hc-f p{margin-top:6px!important}.hc-r{display:flex;align-items:center;gap:10px;font-size:14px}.hc-r b{font:400 17px/1 var(--disp)}
 .hc-f.buy{display:flex;align-items:center;gap:14px;padding-bottom:16px}.hc-f.buy p{margin:0!important}.hc-f.buy .btn{min-height:50px;font-size:19px!important;padding:0 18px 2px!important}

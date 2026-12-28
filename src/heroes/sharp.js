@@ -141,7 +141,7 @@ const c2 = V(), TRAIL = (() => { const g = new THREE.BufferGeometry(); g.setAttr
 
 const I = { K: '#211510', C: '#f3e3bf', R: '#c4412f', M: '#e2ad45', T: '#3d948c', P: '#e08a8c' }, art = b => `<g stroke="${I.K}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">${b}</g>`, cd = (x, y, r, s, f = I.K, w = 34, bg = '#fffaf0') => `<g transform="translate(${x} ${y}) rotate(${r})"><rect x="${-w / 2}" y="${-w * .7}" width="${w}" height="${w * 1.4}" rx="5" fill="${bg}"/><text y="${w * .28}" text-anchor="middle" font-size="${w * .8}" font-family="Spicy Rice" fill="${f}" stroke="none">${s}</text></g>`;
 export default {
-  id: 'sharp', name: 'The Sharp', game: 'Poker', tagline: 'Play the hand you are dealt', desc: 'Throw the cards you do not need, build a poker hand, then tap to play it.', color: '#0fa3a0', price: 3000, start: 'flick', weapons,
+  id: 'sharp', name: 'The Sharp', game: 'Poker', tagline: 'Play the hand you are dealt', desc: 'Throw the cards you do not need, build a poker hand, then tap to play it.', color: '#0fa3a0', price: 1500, start: 'flick', weapons,
   models: { flick: model('flick'), riffle: model('riffle'), stud: model('stud') },
   art: { flick: fanArt(5, ['#fff6e0']), riffle: fanArt(5, ['#fff6e0', '#f3b63a']), stud: fanArt(7, ['#fff6e0', '#8fd0c8']) },
   cardText: { C11: ['Fast hands', 'New hands are dealt 40% faster'], C13: ['King size', '50% more draws in every hand'], S14: ['Ace up the sleeve', 'The first throw of every hand hits five times as hard'], D11: ['Card counter', 'One more draw in every hand'], D14: ['Wild card', 'Every hand starts with an ace'] },
