@@ -14,8 +14,8 @@ class Cine {
   hold(st) { st.mx = st.mz = st.lookX = st.lookY = 0; st.fire = st.firePressed = false; st.jump = st.dash = false; }
   frame(raw) {
     const g = this.g, c = g.camera, e = this.e; this.t += raw; while (this.i < this.marks.length && this.marks[this.i][0] <= this.t) this.marks[this.i++][1](this);
-    const k = min(1, this.t / this.T), [an, D, H, L] = this.path(k, this.t), h = e.cfg.height * (e.size || 1), v = c.fov * PI / 360, w = smooth(this.t / .4) * smooth((this.T - this.t) / .45), d = min(15, max(h * .66 / tan(v), h * .44 / (tan(v) * c.aspect))) * D, y = this.face + an, o = this.o;
-    pos.set(clamp(o.x + sin(y) * d, -17, 17), max(.5, o.y + h * H), clamp(o.z + cos(y) * d, -17, 17)); at.set(o.x, o.y + h * L, o.z);
+    const k = min(1, this.t / this.T), [an, D, H, L] = this.path(k, this.t), h = e.cfg.height * (e.size || 1), v = c.fov * PI / 360, w = smooth(this.t / .4) * smooth((this.T - this.t) / .45), d = min(17, max(h * (c.aspect > 1 ? .92 : .66) / tan(v), h * .44 / (tan(v) * c.aspect))) * D, y = this.face + an, o = this.o;
+    pos.set(clamp(o.x + sin(y) * d, -17, 17), max(.5, o.y + h * H), clamp(o.z + cos(y) * d, -17, 17)); at.set(o.x, o.y + h * (L + (c.aspect > 1 ? .06 : 0)), o.z);
     this.fov = -max(0, c.fov - (this.fov || 0) - 50) * w; q0.setFromRotationMatrix(m4.lookAt(pos, at, UP)); const s = g.shake * g.shake * .03 * g.S.shake; c.position.lerp(pos, w); c.quaternion.slerp(q0, w); c.position.y += sin(this.t * 61) * s; c.position.x += sin(this.t * 53) * s; c.updateMatrixWorld();
     if (this.t >= this.T) this.end();
   }
