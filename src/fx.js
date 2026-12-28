@@ -173,7 +173,7 @@ export function createFX(scene, camera, { quality = 'high' } = {}) {
     const s = size * (0.076 + 0.03 * Math.min(dist, 14)), d = sprites.data;
     if (LK && tip && dist < 1.8) { // drawn for the eye behind the gun: it blooms round the barrel and stays under the crosshair
       const L = LK, q = c === PLAIN ? L.ca : c, S1 = Math.min(.088, (L.k || 1) * (.050 + .022 * Math.min(size, 1.5))), D = near.data, put = (type, life, delay, s0, s1, a, b, n, pull) => { const o = sp(near, type, TP.x, TP.y + up, TP.z - .02, delay, life, s0, s1, a, b, n); D[o + 25] = pull; D[o + 26] = -.2; return o; };
-      tip.getWorldPosition(TP); const up = Math.max(-S1 * .25, TP.z * .150 - TP.y); put(T.BANG, .075, 0, S1 * .80, S1 * 1.18, q, CREAM, L.pts, .16); put(T.DASHES, .12, 0, S1, S1 * 1.55, L.cb, CREAM, L.pts, .15);
+      tip.getWorldPosition(TP); const up = Math.max(-S1 * .25, TP.z * .126 - TP.y); put(T.BANG, .075, 0, S1 * .80, S1 * 1.18, q, CREAM, L.pts, .16); put(T.DASHES, .12, 0, S1, S1 * 1.55, L.cb, CREAM, L.pts, .15);
       const hoop = L.shape === T.HOOP; let o = put(L.shape, .17, .014, S1 * .35, S1 * (hoop ? 1.4 : .60), hoop ? L.cb : q, L.shape === T.PIPS ? (q === CREAM ? RED : CREAM) : L.cb, L.shape === 15 && L.n < 0 ? (Math.random() * 4) | 0 : L.n, .18); D[o + 20] = rnd(-.35, .35); if (!hoop) { D[o + 4] = rnd(-.6, .6); D[o + 5] = -.15; D[o + 22] = 3; }
       if (L.puff && size > .7) for (let i = 0; i < L.puff; i++) { o = put(T.PUFF, .32, .03 + i * .02, S1 * .25, S1 * .62, TAN, CREAM, 0, .12); D[o + 4] = (i ? 1 : -1) * rnd(.25, .55); D[o + 5] = .05; D[o + 22] = 4; }
       return;

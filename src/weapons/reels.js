@@ -65,7 +65,7 @@ export function buildHousing(K, part, style) {
   // dark well behind the window lip so no daylight leaks past the drums
   for (const s of [-1, 1]) K.add(part, put(xf(hardBox(.003, .086, .05), s * .0812, 0, .004)), 'ink');
   // brass dividers ride between the drums
-  for (const s of [-1, 1]) K.add(part, put(xf(xf(lathe([[.040, .0014], [.0535, .0014], [.0535, -.0014], [.040, -.0014]], 12, .5, 0, Math.PI), 0, 0, 0, 0, Math.PI / 2, 0), s * PITCH / 2, 0, 0, Math.PI)), 'brass');
+  for (const s of [-1, 1]) K.add(part, put(xf(xf(lathe([[.040, .0021], [.0535, .0021], [.0535, -.0021], [.040, -.0021]], 12, .5, 0, Math.PI), 0, 0, 0, 0, Math.PI / 2, 0), s * PITCH / 2, 0, 0, Math.PI)), 'brass');
   // hood wraps round the front and underneath
   K.add(part, put(xf(lathe([[.052, .083], [.060, .083], [.064, .079], [.064, -.079], [.060, -.083], [.052, -.083]], 20, .7, -.72, 4.58), 0, 0, 0, 0, Math.PI / 2, 0)), style.hood || 'skin');
   // cheeks with hub caps

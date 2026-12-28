@@ -19,9 +19,9 @@ const blink = (e, s, st, seed) => { const t = (s.t * .37 + seed) % 1, shut = t <
 export function cobra(K) {
   const X = [0, .096, -.150], up0 = K.post; if (up0) K.post = up0.clone().multiply(new THREE.Matrix4().makeTranslation(0, .078, -.150)).multiply(new THREE.Matrix4().makeScale(.86, .84, .92)).multiply(new THREE.Matrix4().makeTranslation(0, -.082, .150));
   const coil = []; for (let i = 0; i <= 13; i++) { const a = -.6 + i * .78, z = -.375 + i * .0155; coil.push([Math.cos(a) * (.060 + .006 * Math.sin(i)), .070 + Math.sin(a) * .044, z]); } coil.push([-.020, .112, -.158], [0, .100, -.140], [0, .112, -.148]);
-  K.part('hood', ...X); K.add('body', hose(coil, [.006, .010, .0125, .0135, .014, .014, .014, .014, .014, .014, .014, .014, .014, .014, .014, .014, .013], 8, 1), 'jade', { chain: ['body', 'body', 'body', 'body', 'body', 'hood'] });
+  K.part('hood', ...X); K.add('body', hose(coil, [.006, .010, .0125, .0135, .014, .014, .014, .014, .014, .014, .014, .014, .014, .014, .014, .014, .013], 6, 2), 'jade', { chain: ['body', 'body', 'body', 'body', 'body', 'hood'] });
   K.part('tail', ...coil[0]); for (let i = 0; i < 3; i++) K.add('tail', xf(ball(.0095 - i * .0015, 8, 5), coil[0][0] + i * .004, coil[0][1] - i * .010, coil[0][2] - .010 - i * .006), i & 1 ? 'mustard' : 'ivory');
-  const HP = [[0, -.044, 0], [0, -.026, 0], [0, -.006, 0], [0, .014, 0], [0, .027, 0]]; for (const [q, f, z] of [[1, 'jade', 0], [.80, 'belly', -.0045]]) K.add('hood', xf(hose(HP, [.012, .034, .043, .029, .015].map(r => r * q), 16, 4, 1), 0, .124, -.150 + z, -.10, 0, 0, 1, 1, .27), f);
+  const HP = [[0, -.044, 0], [0, -.026, 0], [0, -.006, 0], [0, .014, 0], [0, .027, 0]]; for (const [q, f, z] of [[1, 'jade', 0], [.80, 'belly', -.0045]]) K.add('hood', xf(hose(HP, [.012, .034, .043, .029, .015].map(r => r * q), 14, 3, 1), 0, .124, -.150 + z, -.10, 0, 0, 1, 1, .27), f);
   for (const s of [-1, 1]) { K.add('hood', xf(new THREE.CircleGeometry(.0110, 16), s * .0165, .122, -.1366, -.10, s * .10, 0), 'pupil', { ao: 0 }); K.add('hood', xf(new THREE.CircleGeometry(.0074, 14), s * .0165, .122, -.1361, -.10, s * .10, 0), 'white', { ao: 0, em: .6 }); } // snake eyes: a pair of ones
   K.part('head', 0, .142, -.160, 'hood'); const H = face(0, .146, -.172, PI);
   K.add('head', H(xf(ball(.0225, 13, 9), 0, .002, .002, .15, 0, 0, 1.02, .66, 1.28)), 'jade'); K.part('jaw', 0, .141, -.158, 'head'); K.add('jaw', H(xf(ball(.0200, 12, 7), 0, -.0095, .004, .1, 0, 0, .96, .32, 1.22)), 'belly'); K.add('jaw', H(xf(ball(.0165, 10, 5), 0, -.0060, .005, .1, 0, 0, .9, .22, 1.15)), 'ruby');
@@ -98,7 +98,7 @@ export function nag(K) {
 }
 export function nagAct(p, s, st, dt) {
   const f = st.fi === 1 ? hold(st.fk) : 0, dance = st.joy + st.win, rear = spr(st, 'rear', 0, 130, 8, dt, st.fired ? 9 : 0), y = spr(st, 'turn', f * 2.6, 110, 14, dt), trot = Math.sin(s.t * 13) * Math.min(1, st.run + dance), H = st.home.neck;
-  p.neck.position.set(H.x, H.y + .008 * Math.abs(trot), H.z); p.neck.rotation.set(.40 * rear + .16 * trot - .12 * st.lowK, y * .5, -st.lx * 1.1 + .12 * dance * Math.sin(s.t * 6)); p.nag.rotation.set(-.35 * rear + .06 * Math.sin(s.t * 1.6) - .22 * trot + (st.fi === 1 && st.fk > .45 && st.fk < .7 ? .22 * Math.sin(s.t * 34) : 0) - .20 * st.lowK, y * .5, 0);
+  p.neck.position.set(H.x, H.y + .008 * Math.abs(trot), H.z); p.neck.rotation.set(.40 * rear + .16 * trot - .12 * st.lowK, .30 + y * .4, -st.lx * 1.1 + .12 * dance * Math.sin(s.t * 6)); p.nag.rotation.set(-.35 * rear + .06 * Math.sin(s.t * 1.6) - .22 * trot + (st.fi === 1 && st.fk > .45 && st.fk < .7 ? .22 * Math.sin(s.t * 34) : 0) - .20 * st.lowK, .72 + y * .4, .10);
   const w = spr(st, 'mane', -rear * .5 - st.ly * 3, 70, 5, dt); p.mane.rotation.set(w, 0, .20 * Math.sin(s.t * 2.6) - st.lx * 4); for (const n of ['earL', 'earR']) p[n].rotation.x = -.55 * Math.min(1, s.recoil * 1.5) + ((s.t * .31 + (n === 'earL' ? .4 : 0)) % 1 < .1 ? .5 * Math.sin(s.t * 40) : 0); st.wide = s.recoil > .5; p.eye.scale.y = st.wide ? 1.2 : 1;
 }
 
