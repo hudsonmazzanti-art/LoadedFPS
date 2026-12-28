@@ -9,12 +9,12 @@ export const crowd = w => Math.min(18, 5 + Math.floor(w * .9) + (w > 3 ? 1 : 0))
 /** seconds between two guests coming in */
 export const gap = w => Math.max(.3, 1.1 - w * .05);
 /** health of a guest, as a share of the number in config.js. Follows a bag of about 5 items at round 10, 9 at 15 and 13 at the end */
-const HP = [[1, 1.3], [3, 2], [5, 3.3], [8, 7.2], [12, 18], [17, 44], [22, 84], [25, 112]];
+const HP = [[1, 1.3], [3, 2], [5, 3.3], [8, 7.2], [12, 17], [17, 36], [22, 64], [25, 84]];
 export const tough = w => { let i = 1; while (i < HP.length - 1 && w > HP[i][0]) i++; const [a, x] = HP[i - 1], [b, y] = HP[i]; return x * (y / x) ** ((w - a) / (b - a)); };
 /** the same for a boss, as a share of config.js: with few items he would take too long */
 export const boss = .82;
 /** what a hit takes off you */
-export const sting = (w, boss) => w < 3 ? .7 : 1 + (w - 3) * (boss ? .016 : .09);
+export const sting = (w, boss) => w < 3 ? .7 : 1 + (w - 3) * (boss ? .016 : .09) + (boss ? 0 : Math.max(0, w - 14) * .05);
 /** how quickly guests get ready for the next swing or shot */
 export const temper = w => 1 + Math.min(.7, Math.max(0, w - 5) * .045);
 /** many damage bonuses at once count a little less each: the first ones are worth all they say, and every next one still helps */

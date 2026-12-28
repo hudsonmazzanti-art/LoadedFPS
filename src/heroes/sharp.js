@@ -13,9 +13,9 @@ const clamp = (v, l, h) => Math.max(l, Math.min(h, v)), back = k => { k = clamp(
 const NONE = { i: -1, id: 'none', name: 'Dealing', use: [] };
 
 const own = {
-  flick:  { name: 'Loose Deck',  kind: 'Five-card draw', dmg: 32, rpm: 215, mag: 7, pellets: 1, spread: 0, auto: true, kick: .55, range: 60, falloff: 45, price: 0, silent: true, cards: 5, fan: .235,
+  flick:  { name: 'Loose Deck',  kind: 'Five-card draw', dmg: 40, rpm: 215, mag: 7, pellets: 1, spread: 0, auto: true, kick: .55, range: 60, falloff: 45, price: 0, silent: true, cards: 5, fan: .235,
     desc: 'Throws loose cards and draws new ones. A finished hand plays itself. Tap to play sooner.' },
-  riffle: { name: 'Riffle',      kind: 'Three at a time', dmg: 23, rpm: 105, mag: 4, pellets: 3, spread: 0, auto: true, kick: .9, range: 34, falloff: 16, price: 2500, silent: true, cards: 5, fan: .235,
+  riffle: { name: 'Riffle',      kind: 'Three at a time', dmg: 29, rpm: 105, mag: 4, pellets: 3, spread: 0, auto: true, kick: .9, range: 34, falloff: 16, price: 2500, silent: true, cards: 5, fan: .235,
     desc: 'Throws every loose card at once, up to three. Fewer draws, but they come fast.' },
   stud:   { name: 'Seven Stud',  kind: 'Boomerang deck', dmg: 58, rpm: 92, mag: 6, pellets: 1, spread: 0, auto: true, kick: 1.1, range: 17, falloff: 60, price: 6000, silent: true, cards: 7, fan: .165,
     desc: 'Hold seven cards and play the best five. Thrown cards cut through a crowd and come back.' },

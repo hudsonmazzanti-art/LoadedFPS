@@ -174,9 +174,9 @@ export default {
   id: 'bingo', name: 'Auntie Bingo', game: 'Bingo', tagline: 'Eyes down', color: '#ff7fa5', price: 15000, start: 'cage',
   desc: 'Balls stamp numbers on your card. Fill a line, then call it, or wait for a bigger one.',
   weapons: {
-    cage: { name: 'Bingo Cage', kind: 'Ball cannon', dmg: 30, rpm: 215, mag: 9, pellets: 1, spread: .004, auto: false, kick: 1, range: 60, falloff: 50, price: 0, luck: .5, hops: 1, speed: 42, size: .18, rack: .95, desc: 'Big numbered balls that bounce from one guest to the next. Half of them are on your card.' },
+    cage: { name: 'Bingo Cage', kind: 'Ball cannon', dmg: 26, rpm: 215, mag: 9, pellets: 1, spread: .004, auto: false, kick: 1, range: 60, falloff: 50, price: 0, luck: .5, hops: 1, speed: 42, size: .18, rack: .95, desc: 'Big numbered balls that bounce from one guest to the next. Half of them are on your card.' },
     needles: EXTRA.needles, handbag: EXTRA.handbag,
-    raffle: { name: 'Raffle Drum', kind: 'Rapid drum', dmg: 9, rpm: 640, mag: 34, pellets: 1, spread: .03, auto: true, kick: .3, range: 40, falloff: 24, price: 2500, luck: .16, hops: 3, speed: 34, size: .13, rack: 1.25, desc: 'Crank it and flood the room. Every little ball can hit four guests. Few match your card.' },
+    raffle: { name: 'Raffle Drum', kind: 'Rapid drum', dmg: 7.6, rpm: 640, mag: 34, pellets: 1, spread: .03, auto: true, kick: .3, range: 40, falloff: 24, price: 2500, luck: .16, hops: 3, speed: 34, size: .13, rack: 1.25, desc: 'Crank it and flood the room. Every little ball can hit four guests. Few match your card.' },
     pipe: EXTRA.pipe, stamp: EXTRA.stamp,
     dauber: { name: 'The Big Dauber', kind: 'Hammer', dmg: 82, rpm: 66, mag: 4, pellets: 1, spread: 0, auto: true, kick: 1.2, range: 6, falloff: 60, price: 6000, melee: 4.9, desc: 'Slam it down. Picks the best square on your card, and leaves sticky ink that slows people and makes them easier to hurt.' },
     megaphone: EXTRA.megaphone, trolley: EXTRA.trolley, cat: EXTRA.cat,

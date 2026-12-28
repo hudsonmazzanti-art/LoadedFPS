@@ -9,17 +9,17 @@ const PI = Math.PI, clamp = (v, l, h) => Math.max(l, Math.min(h, v));
 const base = { pellets: 1, spread: 0, auto: true, falloff: 60, silent: true, cards: 5, fan: .235 };
 const SIDE = [[-.078, -.012, .004, .80]]; // the fan moves over when the other hand has something to hold
 export const gear = {
-  cut:   { ...base, name: 'Paper Cut',     kind: 'Razor fan',      arm: 'cut',   dmg: 62, rpm: 118, mag: 7,  kick: .5,  range: 5,  close: 4.7, price: 1000, edge: true, at: [[.006, .012, .004, 1]],
+  cut:   { ...base, name: 'Paper Cut',     kind: 'Razor fan',      arm: 'cut',   dmg: 71, rpm: 118, mag: 7,  kick: .5,  range: 5,  close: 4.7, price: 1000, edge: true, at: [[.006, .012, .004, 1]],
     desc: 'Swing the whole hand like a blade. Everyone you cut hands you a new card.' },
   monte: { ...base, name: 'Three Card Monte', kind: 'Quick hands', arm: 'monte', dmg: 26, rpm: 250, mag: 3,  kick: .4,  range: 50, speed: 54, price: 1800, cards: 3, tray: true, quick: .5, hand: .46, at: [[0, .010, .010, 1]],
     desc: 'Only three cards, so hands come fast and small. Each one played in a row hits harder.' },
-  ace:   { ...base, name: 'Up the Sleeve', kind: 'Pocket pistol',  arm: 'ace',   dmg: 68, rpm: 200, mag: 6,  kick: 1.5, range: 70, speed: 130, price: 3200, high: true, at: SIDE,
+  ace:   { ...base, name: 'Up the Sleeve', kind: 'Pocket pistol',  arm: 'ace',   dmg: 72, rpm: 200, mag: 6,  kick: 1.5, range: 70, speed: 130, price: 3200, high: true, at: SIDE,
     desc: 'Two quick barrels that fire your highest loose card. Every hand you play slips an ace up your sleeve.' },
-  rake:  { ...base, name: 'House Rake',    kind: 'Long rake',      arm: 'rake',  dmg: 78, rpm: 82,  mag: 6,  kick: .5,  range: 11, close: 9.6, price: 4200, at: SIDE,
+  rake:  { ...base, name: 'House Rake',    kind: 'Long rake',      arm: 'rake',  dmg: 92, rpm: 82,  mag: 6,  kick: .5,  range: 11, close: 9.6, price: 4200, at: SIDE,
     desc: 'Drags far guests and their chips up to you. Then shoves whoever is close into the rest.' },
   pin:   { ...base, name: 'Calling Card',  kind: 'Card crossbow',  arm: 'pin',   dmg: 30, rpm: 145, mag: 8,  kick: .9,  range: 60, speed: 78, price: 5200, pin: 43, at: SIDE,
     desc: 'Pins cards to people. They all go off when you play your hand. Better hands, bigger bangs.' },
-  ring:  { ...base, name: 'Full Circle',   kind: 'Card magnet',    arm: 'ring',  dmg: 33, rpm: 260, mag: 9,  kick: .35, range: 45, price: 7800, load: 6, at: SIDE,
+  ring:  { ...base, name: 'Full Circle',   kind: 'Card magnet',    arm: 'ring',  dmg: 38, rpm: 260, mag: 9,  kick: .35, range: 45, price: 7800, load: 6, at: SIDE,
     desc: 'Cards circle you, cut whoever comes close and stop shots. When the ring is full they all fly out.' },
   duo:   { ...base, name: 'Double Dealer', kind: 'Two hands',      arm: 'duo',   dmg: 27, rpm: 270, mag: 6,  kick: .5,  range: 60, falloff: 45, price: 10000, two: true, at: [[-.092, -.010, .004, .74], [.092, -.010, .004, .74]],
     desc: 'Play two hands at once. A finished one waits for the other, and together they hit harder.' },
