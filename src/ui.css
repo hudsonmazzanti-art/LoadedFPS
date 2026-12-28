@@ -699,3 +699,5 @@
 .shop[data-tab=guns] .s-list{scroll-padding-bottom:104px}
 @media(min-width:760px) and (orientation:portrait){.ct-prizes.four{grid-template-columns:1fr 1fr;max-width:640px;gap:18px}}
 @media(max-height:700px) and (orientation:portrait){.ct-prizes.four{gap:9px}.ct-prizes.four .cp{min-height:78px;padding-top:4px!important;padding-bottom:6px!important}.ct-prizes.four .cp-e{width:58px}.ct-prizes.four+p{display:none}}
+/* levels: the way to the next door */
+.h-way{position:absolute;left:-27px;top:-27px;width:54px;height:54px;visibility:hidden;overflow:visible}.h-way path{fill:var(--mus);stroke:var(--ink);stroke-width:5;stroke-linejoin:round;animation:way .7s ease-in-out infinite alternate}@keyframes way{to{transform:translateX(5px)}}
