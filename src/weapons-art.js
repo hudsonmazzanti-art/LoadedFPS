@@ -41,7 +41,7 @@ export function createWeaponModel(weaponId, skinId = 'house', { hands = true, fo
   const S = { t: 0, recoil: 0, reload: -1, bobX: 0, bobY: 0, ammo: 1, loaded: false };
   const kick = def.kick;
   const api = {
-    root, muzzle, rig, drums, bits, bones: p, weaponId, skinId: K.skinId,
+    root, muzzle, rig, drums, bits, bones: p, st, weaponId, skinId: K.skinId,
     setReel(i, v) { v = ((v % N) + N) % N; pos[i] = v; U.uPos.value.setComponent(i, v); },
     setReelGlow(i, hex) { if (hex === null || hex === undefined) glow[i] = 0; else { G[i].copy(_c.set(hex)); glow[i] = 1; } },
     animate(dt, s) {

@@ -37,7 +37,7 @@ export function rigMotion({ rig, p, home, st, def, id, bits, hands }) {
       if (S.reload >= 0) { const w = band(S.reload, .012, .06, .065, .17); rig.position.y -= .020 * w; rig.rotation.x -= .07 * w; rig.rotation.z -= .05 * w; } // the pull
       if (g?.fx.look) g.fx.look(id, g.vm);
       if (!hands) return;
-      if (id === 'sword' && g) { rig.updateWorldMatrix(true, false); MI.copy(rig.matrixWorld).invert(); p.lhe.position.set(-.27, -.50, .06).applyMatrix4(MI); p.rhe.position.set(.27, -.50, .06).applyMatrix4(MI); } // shoulders stay put, the hoses stretch
+      if (def.plain && p.lhe && p.rhe && g) { rig.updateWorldMatrix(true, false); MI.copy(rig.matrixWorld).invert(); p.lhe.position.set(-.27, -.50, .06).applyMatrix4(MI); p.rhe.position.set(.27, -.50, .06).applyMatrix4(MI); } // shoulders stay put, the hoses stretch
       // right hand: leaves the grip, hooks a thumb over the lever and yanks. One finger always looks after the trigger
       if (p.trig) p.trig.rotation.x = -.55 * Math.min(1, r * 1.6);
       if (slot && H && L) {

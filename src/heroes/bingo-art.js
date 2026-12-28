@@ -1,7 +1,8 @@
 // Auntie Bingo's hardware: the crank cage, the raffle drum, the big dauber, and the balls they throw.
 import * as THREE from 'three';
-import { box, ball, torus, lathe as lathe0, plate, rrShape, hardBox, xf } from '../weapons/kit.js';
-import { handLeft, handRight } from '../weapons/hands.js';
+import { box, ball, torus, lathe as lathe0, plate, rrShape, hardBox, xf, hose } from '../weapons/kit.js';
+import { handLeft, handRight, mirrored } from '../weapons/hands.js';
+import { eyes, spr, hump } from '../weapons/critters.js';
 
 const lathe = (p, ...a) => lathe0(p[0][1] < p.at(-1)[1] ? [...p].reverse() : p, ...a); // profiles must run back to front
 const PI = Math.PI, TAU = PI * 2, INK = '#211510';
@@ -19,6 +20,15 @@ function cradle(K, hands, C, wide) { // the stand, crank, bell and front horn sh
   K.part('bell', -wide, C[1] + .042, C[2]); K.add('bell', xf(lathe([[0, .030], [.016, .026], [.022, .006], [.030, -.008], [0, -.008]], 16), -wide, C[1] + .050, C[2], -PI / 2), 'brass'); K.add('bell', xf(ball(.008, 8, 6), -wide, C[1] + .040, C[2]), 'red');
 }
 const tumble = (K, C, n, r, spread) => { for (const part of ['tumA', 'tumB']) K.part(part, ...C); const F = ['red', 'teal', 'mustard', 'pink', 'ivory']; for (let i = 0; i < n; i++) { const a = i * 2.4, q = spread * (.55 + .4 * ((i * 7) % 5) / 5), x = ((i % 4) - 1.5) * spread * .42, y = Math.sin(a) * q, z = Math.cos(a) * q, p = i % 2 ? 'tumA' : 'tumB', l = Math.hypot(y, z) || 1; K.add(p, xf(ball(r, 12, 8), C[0] + x, C[1] + y, C[2] + z), F[i % 5], { ao: .15 }); const g = new THREE.CircleGeometry(r * .62, 12); g.translate(0, 0, r * 1.01); g.applyMatrix4(new THREE.Matrix4().lookAt(new THREE.Vector3(0, y / l, z / l), new THREE.Vector3(), new THREE.Vector3(1, 0, 0))); K.add(p, g.translate(C[0] + x, C[1] + y, C[2] + z), 'ivory', { ao: 0 }); K.add(p, xf(hardBox(r * .22, r * .62, .002), 0, 0, r * 1.03).applyMatrix4(new THREE.Matrix4().lookAt(new THREE.Vector3(0, y / l, z / l), new THREE.Vector3(), new THREE.Vector3(1, 0, 0))).translate(C[0] + x, C[1] + y, C[2] + z), 'ink'); } };
+function canary(K, x, y, z) { // lives on the cage post. Reads every number out loud
+  K.part('bird', x, y, z); K.part('beak', x, y + .033, z + .012, 'bird'); K.part('wing', x, y + .020, z, 'bird'); K.part('eye', x, y + .040, z + .011, 'beak');
+  K.add('bird', xf(ball(.020, 12, 8), x, y + .018, z, -.2, 0, 0, 1, 1, 1.12), 'mustard'); K.add('bird', xf(ball(.013, 9, 6), x, y + .014, z + .012), 'ivory'); K.add('beak', xf(ball(.0165, 12, 8), x, y + .038, z + .004), 'mustard'); K.add('beak', xf(new THREE.ConeGeometry(.0058, .013, 8), x, y + .034, z + .024, PI / 2), 'red'); K.add('beak', hose([[x, y + .053, z + .002], [x + .003, y + .063, z], [x + .010, y + .062, z - .004]], [.0040, .0035, .0012], 6, 2, 1), 'mustard');
+  eyes(K, 'eye', g => xf(g, x, y + .041, z + .0165), .0052, .0070, 0, 0); for (const s of [-1, 1]) { K.add('wing', xf(ball(.012, 9, 6), x + s * .019, y + .018, z - .002, 0, 0, s * .3, .42, 1.1, 1.2), 'mustard', { ao: .3 }); K.add('body', xf(box(.004, .006, .012, .0015), x + s * .007, y, z + .004), 'red'); } K.add('bird', xf(box(.012, .005, .030, .002), x, y + .010, z - .026, .5), 'mustard');
+}
+function canaryAct(p, s, st, dt) {
+  const fun = Math.max(HAND.line, HAND.call, st.win, st.fi === 1 ? hump(st.fk) : 0), h = spr(st, 'hop', 0, 380, 9, dt, st.fired ? 1.1 : 0), H = st.home.bird; p.bird.position.set(H.x, H.y + Math.abs(h) * .5 + .022 * fun * Math.abs(Math.sin(s.t * 11)), H.z); p.bird.scale.set(1 - h * 2, 1 + h * 3, 1 - h * 2); p.bird.rotation.z = -st.lx * .8;
+  p.beak.rotation.set(-.10 + .22 * Math.max(0, Math.sin(s.t * 17)) * fun, -.45 * Math.sign(Math.sin(s.t * .8)) * (1 - fun), .16 * Math.sin(s.t * 1.3)); p.wing.scale.set(1 + .55 * fun * Math.abs(Math.sin(s.t * 24)) + .3 * Math.min(1, Math.abs(h) * 20), 1, 1); p.eye.scale.y = (s.t * .41) % 1 < .04 ? .12 : 1;
+}
 function spin(p, s, st, dt, gain) { // the crank is flicked by every shot and whirls while racking
   st.w = (st.w || 0) * Math.exp(-dt * 5) + (st.fired ? gain : 0); if (HAND.rack > 0) st.w = Math.max(st.w, 15); st.ang = (st.ang || 0) + st.w * dt + dt * .25; const a = st.ang, R = .058;
   p.cage.rotation.x = -a; p.tumA.rotation.x = -a * 1.35 + Math.sin(s.t * 3) * .06; p.tumB.rotation.x = a * .8 + Math.sin(s.t * 2.2) * .08; const j = Math.min(1, st.w / 12) * .006; p.tumA.position.y = st.home.tumA.y + Math.sin(s.t * 47) * j; p.tumB.position.y = st.home.tumB.y + Math.cos(s.t * 41) * j;
@@ -33,8 +43,9 @@ export const models = {
       for (const x of [-.066, -.024, .024, .066]) K.add('cage', xf(torus(Math.sqrt(R * R - x * x), .0042, 5, 26), x, C[1], C[2], 0, PI / 2, 0), 'brass'); for (let i = 0; i < 4; i++) K.add('cage', xf(torus(R, .0042, 5, 26), 0, C[1], C[2], i * PI / 4, 0, 0), 'brass'); for (const s of [-1, 1]) K.add('cage', xf(ball(.015, 10, 7), s * R, C[1], C[2]), 'accent');
       tumble(K, C, 11, .0265, .056);
       K.part('horn', 0, .03, -.21); K.add('horn', xf(lathe([[.026, .10], [.032, .10], [.032, .02], [.040, -.05], [.066, -.115], [.074, -.120], [.070, -.126], [.058, -.112], [.030, -.045], [.022, .02]], 20, .7), 0, .03, -.205), 'skin'); K.add('horn', xf(torus(.071, .006, 7, 24), 0, .03, -.327), 'brass'); K.add('horn', xf(new THREE.CircleGeometry(.05, 16), 0, .03, -.30, 0, PI, 0), 'ink');
+      canary(K, .112, C[1] + .016, C[2]); K.spot('barrel', 'body', .072, .030, -.310); K.spot('top', 'cage', 0, C[1] + R, C[2]); K.spot('side', 'body', -.130, .03, C[2]); K.spot('butt', 'body', -.08, -.02, .05);
       if (hands) handLeft(K, 'body', -.004, .002, -.232, { r: .034 });
-    }, anim(p, s, st, dt) { spin(p, s, st, dt, 11); } },
+    }, anim(p, s, st, dt) { spin(p, s, st, dt, 11); canaryAct(p, s, st, dt); } },
   raffle: { muzzle: [0, .05, -.35], kick: .3, plain: true,
     pose(aspect, out, p) { out.position.set(.012 + .185 * p, -.262 + .035 * p, -.63 + .14 * p); out.rotation.set(.05, .02 + .10 * p, -.02); },
     build(K, hands) {
@@ -43,8 +54,10 @@ export const models = {
       for (const s of [-1, 1]) { K.add('cage', xf(torus(R - .004, .008, 6, 24), s * .090, C[1], C[2], 0, PI / 2, 0), 'accent'); for (let i = 0; i < 3; i++) K.add('cage', xf(xf(box(.008, R * 1.9, .014, .003), 0, 0, 0), s * .090, C[1], C[2], i * PI / 3), 'accent'); }
       tumble(K, C, 14, .021, .058);
       K.part('horn', 0, .03, -.21); for (let i = 0; i < 3; i++) { const a = i * TAU / 3 + PI / 2, x = Math.cos(a) * .024, y = .034 + Math.sin(a) * .024; K.add('horn', xf(lathe([[.017, .10], [.021, .10], [.021, -.115], [.025, -.118], [.025, -.132], [.017, -.132]], 14), x, y, -.215), 'metal'); K.add('horn', xf(new THREE.CircleGeometry(.018, 12), x, y, -.33, 0, PI, 0), 'ink'); } K.add('horn', xf(torus(.046, .007, 6, 20), 0, .034, -.27), 'brass');
+      K.part('tick', -.082, -.014, C[2] + .094); K.add('body', xf(box(.052, .016, .022, .005), -.082, -.012, C[2] + .092), 'engrave'); for (let i = 0; i < 4; i++) { K.add('tick', xf(box(.038, .024, .003, .001), -.082, -.032 - i * .026, C[2] + .106 + i * .004, -.16), i & 1 ? 'mustard' : 'ivory'); K.add('tick', xf(box(.020, .007, .0036, .001), -.082, -.032 - i * .026, C[2] + .1065 + i * .004, -.16), 'red'); } // it sticks its tickets out at you
+      K.spot('barrel', 'body', .052, .036, -.300); K.spot('top', 'cage', 0, C[1] + R, C[2]); K.spot('side', 'body', -.130, .03, C[2]); K.spot('butt', 'body', .08, -.02, .05);
       if (hands) handLeft(K, 'body', -.004, .006, -.225, { r: .040 });
-    }, anim(p, s, st, dt) { spin(p, s, st, dt, 6); } },
+    }, anim(p, s, st, dt) { spin(p, s, st, dt, 6); const q = spr(st, 'tick', HAND.rack > 0 ? 1.25 : .55 + (st.fi === 1 ? .8 * hump(st.fk) : 0) + .5 * HAND.call, 240, 9, dt, st.fired ? 7 : 0); p.tick.scale.y = Math.max(.1, q); p.tick.rotation.x = -.10 * q + .12 * Math.sin(s.t * 9) * (st.win + HAND.line); } },
   // the big dauber: an ink bottle the size of a boot on a long handle. Runs along -Z like the greatsword, sponge toward -Y
   dauber: { muzzle: [0, 0, -.62], kick: 0, plain: true,
     pose(aspect, out, p) { out.position.set(.095 + .205 * p, -.285 + .025 * p, -.62 + .02 * p); out.rotation.set(1.02, -.30 + .06 * p, .15); },
@@ -54,8 +67,8 @@ export const models = {
       L([[0, -.150], [.070, -.150], [.078, -.140], [.078, .060], [.066, .078], [0, .078]], 'pink'); L([[.0785, -.095], [.081, -.095], [.081, .020], [.0785, .020]], 'ivory'); L([[.055, .075], [.060, .078], [.060, .108], [.052, .112], [0, .112]], 'accent'); L([[0, .108], [.046, .112], [.050, .126], [.040, .142], [0, .150]], 'red'); L([[0, -.185], [.030, -.182], [.040, -.150], [0, -.150]], 'brass');
       for (const s of [-1, 1]) { K.add('body', xf(new THREE.CircleGeometry(.036, 20), 0, .038, Z + s * .0822, 0, s < 0 ? PI : 0), 'red', { ao: 0 }); }
       K.add('body', xf(torus(.026, .012, 8, 18), 0, 0, Z + .085), 'brass');
-      if (hands) { handLeft(K, 'body', 0, 0, .100, { r: .0185, ry: 0, elbow: [-.17, -.10, .46] }); const flip = { add: (p, g, f, o) => { g = g.index ? g.toNonIndexed() : g; g.scale(-1, 1, 1); for (const k in g.attributes) { const A = g.attributes[k], n = A.itemSize; for (let i = 0; i < A.count; i += 3) for (let c = 0; c < n; c++) { const a = (i + 1) * n + c, b = (i + 2) * n + c, t = A.array[a]; A.array[a] = A.array[b]; A.array[b] = t; } } K.add(p, g, f, o); } }; handLeft(flip, 'body', 0, 0, -.060, { r: .0185, ry: 0, elbow: [-.22, -.12, .36] }); }
-    }, anim() {} },
+      if (hands) { handLeft(K, 'body', 0, 0, .100, { r: .0185, ry: 0, elbow: [-.17, -.10, .46] }); handLeft(mirrored(K), 'body', 0, 0, -.060, { name: 'rh', r: .0185, ry: 0, elbow: [-.22, -.12, .36] }); }
+    }, anim(p, s, st, dt) { if (p.eye) p.eye.scale.y = s.recoil > .2 ? .3 : (s.t * .36) % 1 < .04 ? .12 : 1; } },
 };
 
 // ---------------------------------------------------------------- balls in the world: a glossy sphere with a number that always faces you

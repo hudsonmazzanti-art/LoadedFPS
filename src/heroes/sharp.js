@@ -1,7 +1,7 @@
 // The Sharp: poker. A live five-card hand is the weapon. The junk is thrown and new cards come in. A finished hand, or the last draw, plays itself; tap to play sooner.
 import * as THREE from 'three';
 import { Hero } from './base.js';
-import { cardMats, trailMat, cardGeo, rimGeo, freshDeck, readHand, keep, buildHands, buildShopFan, GLOW } from './sharp-cards.js';
+import { cardMats, trailMat, cardGeo, rimGeo, freshDeck, readHand, keep, buildHands, buildShopFan, GLOW, deckAct } from './sharp-cards.js';
 import { playHand } from './sharp-plays.js';
 import { HANDS } from '../cards.js';
 import { deck } from './sharp-deck.js';
@@ -20,8 +20,8 @@ const weapons = {
 };
 const model = id => ({
   muzzle: [.02, .10, -.10], kick: .12, plain: true, n: weapons[id].cards,
-  build(K, hands) { if (hands) buildHands(K); else buildShopFan(K, weapons[id].cards, weapons[id].fan, id === 'flick' ? 'ivory' : id === 'riffle' ? 'mustard' : 'teal'); },
-  anim() {},
+  build(K, hands) { if (hands) buildHands(K, id); else buildShopFan(K, weapons[id].cards, weapons[id].fan, id === 'flick' ? 'ivory' : id === 'riffle' ? 'mustard' : 'teal'); },
+  anim: deckAct,
   pose(asp, o, p) { o.position.set(-.004 + .190 * p, -.262 + .066 * p, -.600 + .100 * p); o.rotation.set(-.10, .05 * p, 0); },
 });
 const fanArt = (n, cs) => s => Array.from({ length: n }, (_, i) => { const r = (i - (n - 1) / 2) * (n > 5 ? 13 : 18); return `<g transform="translate(100 104) rotate(${r})"><rect x="-17" y="-88" width="34" height="50" rx="5" fill="${cs[i % cs.length]}"/><path d="M0-76c-10 7-13 15-6 18 3 1 5-1 6-3 1 2 3 4 6 3 7-3 4-11-6-18z" fill="${i & 1 ? '#c4301f' : '#211510'}" stroke="none"/></g>`; }).join('') + `<circle cx="100" cy="86" r="15" fill="#fff6e0"/><path d="M90 84q10-10 20 0" fill="none"/>`;
@@ -149,11 +149,12 @@ class Sharp extends Hero {
   }
   pose(dt) {
     const vm = this.g.vm, s = this.st, L = vm.slots; if (!L) return; const g = this.g, T = this.t, playing = this.playT < .34 && this.shown, src = playing ? this.shown : s.hand, n = src.length, w = g.gun.cfg, N = Math.max(this.size, n), fan = N > 7 ? .128 : N > 5 ? .165 : w.fan, S = N > 5 ? .076 : .084, R = N > 5 ? .196 : .176, hot = !playing && this.hold; this.sq = (this.sq || 0) + ((hot && this.done ? 1 : 0) - (this.sq || 0)) * Math.min(1, dt * 14);
-    const pk = playing ? this.playT / .34 : 0, shut = 1 - .22 * this.sq - .55 * this.dashK - .12 * Math.min(1, g.recoil), breathe = 1 + .02 * Math.sin(T * 2);
+    const pk = playing ? this.playT / .34 : 0, shut = 1 - .22 * this.sq - .55 * this.dashK - .12 * Math.min(1, g.recoil), breathe = 1 + .02 * Math.sin(T * 2), mv = vm.st, rf = mv && !playing ? (mv.fi === 2 ? Math.sin(mv.fk * Math.PI) : 0) + mv.win : 0; // rf: a riffle runs through the fan for the fun of it
     for (let i = 0; i < L.length; i++) { const m = L[i], x = src[i]; if (!x) { m.visible = false; continue; } m.visible = true;
       const on = playing ? x.on : s.held.has(x.c); x.k = Math.min(1, x.k + dt * (playing ? 0 : 5)); x.up += ((on ? 1 : 0) - x.up) * Math.min(1, dt * 14); const ta = -(i - (n - 1) / 2) * fan * shut * breathe; x.a = x.a === null || x.a === undefined ? ta : x.a + (ta - x.a) * Math.min(1, dt * 16);
       let k = back(x.k), r = R + x.up * .022 + (this.popT > 0 && on ? .012 * Math.sin(this.popT / .35 * Math.PI) : 0), an = x.a, z = i * .0035, sc = S * (1 + .08 * this.sq), ry = 0, py = 0; const k0 = clamp(x.k, 0, 1);
       r = r * (.25 + .75 * k); py = -.10 * (1 - k); an += (1 - k0) * .7; ry = (1 - ease(k0)) * Math.PI; if (x.k < 0) { m.visible = false; continue; }
+      if (rf > .01) { const w = Math.max(0, Math.sin(T * 9 - i * .8)); r += .020 * w * rf; ry += -.55 * w * rf; }
       if (hot && on) { py += .004 * Math.sin(T * 16 + i); }
       if (playing) { const q = ease(pk * 1.5); if (x.on) { py += .06 * q; z += .02 * q; sc *= 1 + .18 * Math.sin(Math.min(1, pk * 1.4) * Math.PI) ; r += .05 * q; if (pk > .6) { sc *= 1 - (pk - .6) / .4; z -= .3 * (pk - .6); } } else { py -= .24 * q; an += (an < 0 ? -1 : 1) * q * .9; } }
       m.position.set(Math.sin(-an) * r, Math.cos(an) * r + py, z); m.rotation.set(-.06, ry, an, 'ZYX'); m.scale.setScalar(Math.max(.0001, sc)); const G = cardGeo(x.c.id); if (m.f.geometry !== G) m.f.geometry = G; m.r.visible = x.up > .25 && k0 > .8; m.r.material = hot || (s.read.i >= 4 && Math.sin(T * 10) > .3) ? cardMats().hot : cardMats().glow; }

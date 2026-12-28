@@ -1,8 +1,9 @@
 // Big Bones: dice in the hands, dice in the world, and the shop drawings.
 import * as THREE from 'three';
-import { Kit, loungeMaterial, xf, box, ball, torus, lathe, plate } from '../weapons/kit.js';
+import { Kit, loungeMaterial, xf, ball, torus, lathe, plate, hose } from '../weapons/kit.js';
 import { addDie } from '../weapons/guns.js';
-import { limb } from '../weapons/hands.js';
+import { sleeve } from '../weapons/hands.js';
+import { eyes, hump } from '../weapons/critters.js';
 
 const PI = Math.PI, clamp = (x, a, b) => x < a ? a : x > b ? b : x, ease = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, back = x => { x = clamp(x, 0, 1) - 1; return 1 + 2.7 * x * x * x + 1.7 * x * x; };
 // which number sits on each side of every die in this game. Opposite sides add to seven, like real ones
@@ -21,13 +22,12 @@ export const HANDS = { thr: 9, side: 0, busy: false, back: 1, cash: 9, win: 9, o
 
 /** an open, gloved, upturned palm. s: +1 right, -1 left. Centre of the palm at x,y,z */
 function palm(K, part, s, x, y, z, r = 1) {
-  const A = (g, f = 'glove') => K.add(part, xf(xf(g, 0, 0, 0, 0, -.18 * s, .10 * s, r), x, y, z), f), P = (a, b, w, f) => A(limb([a[0] * s, a[1], a[2]], [b[0] * s, b[1], b[2]], w), f);
+  const A = (g, f = 'glove') => K.add(part, xf(xf(g, 0, 0, 0, 0, -.18 * s, .10 * s, r), x, y, z), f), P = (w, ...q) => A(hose(q.map(a => [a[0] * s, a[1], a[2]]), w, 7, 3));
   A(xf(ball(.046, 14, 9), 0, -.018, .006, 0, 0, 0, 1.12, .52, 1.12));
-  for (let i = 0; i < 3; i++) { const q = -.032 + i * .032; P([q, -.012, -.040], [q * 1.25, .004, -.078], .0150); P([q * 1.25, .004, -.078], [q * 1.18, .034, -.090], .0138); }
-  P([-.044, -.012, .012], [-.074, .010, -.012], .0155); P([-.074, .010, -.012], [-.070, .038, -.024], .0142); // thumb points to the middle
-  for (let i = -1; i < 2; i++) K.add(part, xf(xf(limb([i * .018, -.041, .000], [i * .016, -.040, .030], .0022, 4), 0, 0, 0, 0, -.18 * s, .10 * s, r), x, y, z), 'gloveD');
-  const D = new THREE.Vector3(.085 * s, -.17, .25), L = D.length(), m = new THREE.Matrix4().compose(new THREE.Vector3(x + .012 * s, y - .022 * r, z + .040 * r), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), D.normalize()), new THREE.Vector3(r, r, 1)), B = (g, f) => K.add(part, g.applyMatrix4(m), f);
-  B(lathe([[.032, .052], [.040, .046], [.040, .028], [.032, .022], [.028, 0]], 14), 'glove'); B(lathe([[.040, .068], [.043, .064], [.043, .045], [.032, .040]], 14), 'ivory'); B(lathe([[.062, L], [.050, .068], [.045, .058], [.036, .058]], 14), 'sleeve'); B(xf(ball(.0075, 6, 4), .012, .043, .056), 'mustard');
+  for (let i = 0; i < 3; i++) { const q = -.032 + i * .032; P([.0175, .0170, .0162, .0142], [q, -.014, -.030], [q * 1.22, -.006, -.066], [q * 1.28, .014, -.090], [q * 1.16, .040, -.094]); }
+  P([.0185, .0178, .0165, .0145], [-.040, -.016, .016], [-.068, -.002, .000], [-.080, .020, -.016], [-.070, .042, -.026]); // thumb points to the middle
+  for (let i = -1; i < 2; i++) K.add(part, xf(xf(hose([[i * .018, -.0415, -.004], [i * .017, -.0425, .014], [i * .015, -.0405, .032]], [.0013, .0027, .0013], 5, 2, 1), 0, 0, 0, 0, -.18 * s, .10 * s, r), x, y, z), 'gloveD');
+  const to = [x + .097 * s, y - .20, z + .30], arm = 'a' + (s > 0 ? 'R' : 'L'); K.part(arm, ...to); sleeve(K, part, arm, [x + .012 * s, y - .022 * r, z + .036 * r], to, 1.12 * r); K.spot(s > 0 ? 'handR' : 'handL', part, x + .046 * s, y - .02, z + .02); K.spot(s > 0 ? 'ringR' : 'ringL', part, x + .036 * s, y + .004, z - .062);
 }
 // the tap target: never drawn, only its bounds are used
 const tapBox = (K, w, h) => { K.part('reels', 0, .045, 0); for (const s of [-1, 1]) K.add('reels', xf(new THREE.PlaneGeometry(.0004, .0004), s * w / 2, .045 + s * h / 2, 0), 'glove'); };
@@ -42,7 +42,7 @@ function hands(p, s, st, spread) {
 }
 function juggled(m, home, k, ph, s, amp, sz = 1) { // a die that keeps hopping in the palm, and pops back up out of the sleeve after a throw
   m.visible = k > .02; if (!m.visible) return; const T = s.t * 3.1 + ph, u = (T / PI) % 1, hop = Math.sin(u * PI), live = HANDS.riding ? 1 : .55, e = back(k), q = Math.floor(T / PI);
-  m.position.set(home.x, home.y + amp * hop * live * k - .16 * (1 - e) + (HANDS.win < .9 ? .075 * Math.sin(HANDS.win / .9 * PI) : 0), home.z); m.scale.setScalar(sz * Math.max(.05, Math.min(1.12, e)) * (1 + (hop < .12 && k >= 1 ? .05 : 0))); const spin = ease(u); m.rotation.set((q + spin) * PI / 2 * (live > .9 ? 1 : 0) + .18, .42 + ph * .2, .10 * Math.sin(T)); if (k < 1) m.rotation.x += (1 - k) * 7;
+  m.position.set(home.x, home.y + amp * hop * live * k - .16 * (1 - e) + (HANDS.win < .9 ? .075 * Math.sin(HANDS.win / .9 * PI) : 0), home.z); m.scale.setScalar(sz * Math.max(.05, Math.min(1.12, e)) * (1 + (hop < .12 && k >= 1 ? .05 : 0))); const spin = ease(u); m.rotation.set((q + spin) * PI / 2 * (live > .9 ? 1 : 0) + .18, .42 + ph * .2, .10 * Math.sin(T)); if (k < 1) m.rotation.x += (1 - k) * 7; return k >= 1 && live > .9 ? Math.max(0, 1 - hop * 3.2) : 0;
 }
 const glowUp = p => { if (p.halo) { p.halo.visible = HANDS.hot > 0; p.halo.scale.setScalar(1 + .06 * Math.sin(performance.now() * .012)); } };
 
@@ -56,15 +56,18 @@ export const models = {
       K.part('d2', -.088, .052, -.012); addDie(K, 'd2', [-.088, .052, -.012], .043, { pz: 6, nz: 1, px: 2, nx: 5, py: 3, ny: 4 }, 'skin', 'ivory', [0, 0, 0], { s: 2, pr: .2, pem: .4 });
       tapBox(K, .265, .160);
     },
-    anim(p, s, st) { const k = hands(p, s, st, true); juggled(p.d1, st.home.d1, k, 0, s, .055); juggled(p.d2, st.home.d2, k, PI * .5, s, .055); if (p.reels) p.reels.visible = false; },
+    anim(p, s, st) { const k = hands(p, s, st, true); const a = juggled(p.d1, st.home.d1, k, 0, s, .055), b = juggled(p.d2, st.home.d2, k, PI * .5, s, .055); if (p.rh) { p.rh.position.y -= .011 * a; p.lh.position.y -= .011 * b; p.rh.rotation.x += .10 * a; p.lh.rotation.x += .10 * b; } // the palms give under the weight
+      if (st.fi === 1 && k >= 1) { const c = Math.cos(st.fk * PI * 2), h = Math.abs(Math.sin(st.fk * PI * 2)); p.d1.position.x = st.home.d1.x * c; p.d2.position.x = st.home.d2.x * c; p.d1.position.y += .058 * h; p.d2.position.y += .012 * h; p.d2.position.z -= .05 * h; } // cascade: hand to hand and home again
+      if (p.reels) p.reels.visible = false; },
   },
   // both hands round a leather cup heaped with dice
   fistful: {
     muzzle: [0, .14, -.20], kick: .7, plain: true, pose: (a, o, p) => { pose(a, o, p); o.position.y -= .012; },
     build(K, on) {
       K.part('cup', 0, .01, .02); const O = g => xf(g, 0, .02, 0, PI / 2 - .32); // mouth tips forward and up
-      K.add('cup', O(lathe([[0, .070], [.055, .070], [.062, .060], [.066, 0], [.082, -.075], [.088, -.080], [.088, -.092], [.080, -.096], [.070, -.085], [.056, 0], [0, .02]], 24)), 'grip'); for (const [z, r] of [[.045, .0645], [-.052, .0795]]) K.add('cup', O(xf(torus(r, .0045, 6, 26), 0, 0, z)), 'brass');
-      { const S = new THREE.Shape(); S.moveTo(0, .026); S.lineTo(.019, 0); S.lineTo(0, -.026); S.lineTo(-.019, 0); S.closePath(); K.add('cup', xf(plate(S, .004, .0015), 0, .008, .072, -.30), 'skin'); }
+      K.add('cup', O(lathe([[0, .070], [.055, .070], [.062, .060], [.066, 0], [.082, -.075], [.088, -.080], [.088, -.092], [.080, -.096], [.070, -.085], [.056, 0], [0, .02]], 24)), 'grip'); for (const [z, r] of [[.050, .0645], [-.066, .0815]]) K.add('cup', O(xf(torus(r, .0050, 6, 26), 0, 0, z)), 'engrave');
+      { const S = new THREE.Shape(); S.moveTo(0, .026); S.lineTo(.019, 0); S.lineTo(0, -.026); S.lineTo(-.019, 0); S.closePath(); K.add('cup', xf(plate(S, .004, .0015), 0, -.030, .070, -.30, 0, 0, .8, .62, 1), 'skin'); }
+      K.part('eye', 0, .034, .078, 'cup'); eyes(K, 'eye', g => xf(g, 0, .034, .078, -.32), .0135, .0195, 0, 0); for (const q of [-1, 1]) K.add('cup', hose([[q * .036, .056, .076], [q * .020, .064, .080], [q * .006, .058, .080]], [.0030, .0055, .0030], 6, 3), 'dark'); // it has opinions
       if (on) { palm(K, 'cup', 1, .098, -.040, .030, .95); palm(K, 'cup', -1, -.098, -.040, .030, .95); }
       K.part('d1', 0, .10, -.03); const D = [[.030, .108, -.040, 'red', .4], [-.032, .112, -.030, 'red', -.5], [.004, .134, -.058, 'ivory', .2], [.036, .118, .004, 'ivory', 1.1], [-.022, .120, .012, 'ivory', -.9]]; for (const [x, y, z, f, r] of D) addDie(K, 'd1', [x, y, z], .0255, F, f, f === 'red' ? 'ivory' : 'red', [r, r * 1.3, .3], { pr: .21, pem: .4 });
       tapBox(K, .265, .185);
@@ -72,6 +75,7 @@ export const models = {
     anim(p, s, st) {
       const H = HANDS, t = H.thr, r = t < .1 ? ease(t / .06) : 1 - ease((t - .1) / .28), win = H.win < .9 ? Math.sin(H.win / .9 * PI) : 0, cash = H.cash < .42 ? Math.sin(H.cash / .42 * PI) : 0, sad = H.busy ? ease(Math.min(1, H.out / .25)) : 0, k = H.busy ? 0 : H.back, sh = k > .3 && t > .4 ? (H.riding ? 1 : .35) : 0;
       p.cup.position.set(st.home.cup.x + Math.sin(s.t * 21) * .004 * sh, st.home.cup.y + .05 * r + .06 * win - .05 * sad + Math.sin(s.t * 27) * .003 * sh - .05 * cash, st.home.cup.z - .10 * r - .05 * cash); p.cup.rotation.set(-.62 * r - .30 * sad - .35 * cash, 0, Math.sin(s.t * 19) * .05 * sh + .2 * win * Math.sin(H.win * 30));
+      if (st.fi === 1) { const q = hump(st.fk); p.cup.rotation.x += .22 * q * Math.sin(st.fk * 26); p.cup.position.y += .02 * q; } const t2 = (s.t * .33) % 1; p.eye.scale.y = r > .2 || win ? 1.25 : t2 < .035 || H.busy ? .14 : 1; p.eye.position.x = st.home.eye.x + .003 * Math.sin(s.t * .9);
       p.d1.visible = k > .02; const e = back(k); p.d1.position.set(p.cup.position.x, st.home.d1.y + Math.abs(Math.sin(s.t * 13)) * .010 * sh - .10 * (1 - e) + p.cup.position.y - st.home.cup.y, st.home.d1.z + p.cup.position.z - st.home.cup.z); p.d1.rotation.set(p.cup.rotation.x, Math.sin(s.t * 9) * .2 * sh, p.cup.rotation.z); p.d1.scale.setScalar(Math.max(.05, e)); if (p.reels) p.reels.visible = false;
     },
   },
@@ -81,11 +85,12 @@ export const models = {
     build(K, on) {
       if (on) { K.part('rh', .118, 0, .02); palm(K, 'rh', 1, .118, .012, .012, 1.05); K.part('lh', -.118, 0, .02); palm(K, 'lh', -1, -.118, .012, .012, 1.05); }
       K.part('d1', 0, .085, -.030); addDie(K, 'd1', [0, .085, -.030], .088, F, 'skin', 'ivory', [0, 0, 0], { s: 3, pr: .2, pem: .4 });
-      for (const [x, y] of [[-1, -1], [1, 1], [-1, 1], [1, -1]]) K.add('d1', xf(ball(.012, 8, 6), x * .074, .085 + y * .074, .044), 'brass');
+      for (const [x, y] of [[-1, -1], [1, 1], [-1, 1], [1, -1]]) for (const z of [-1, 1]) K.add('d1', xf(ball(.0185, 10, 7), x * .0755, .085 + y * .0755, -.030 + z * .0755), 'engrave');
+      for (let i = 0; i < 2; i++) K.add('d1', xf(plate((() => { const S = new THREE.Shape(); S.moveTo(-.026, -.007); S.lineTo(.026, -.007); S.lineTo(.026, .007); S.lineTo(-.026, .007); S.closePath(); return S; })(), .002, .001, 1), .040, .085 + .054, .0585, 0, 0, .5 + i * PI / 2), 'tan'); // it has been dropped before
       tapBox(K, .265, .200);
     },
     anim(p, s, st) {
-      const k = hands(p, s, st, true), m = p.d1, e = back(k), h = HANDS.held; m.visible = k > .02; m.position.set(0, st.home.d1.y + Math.sin(s.t * 2.1) * .004 - .24 * (1 - e) + (h ? Math.abs(Math.sin(s.t * 5)) * .012 : 0), st.home.d1.z); m.scale.setScalar(Math.max(.05, e)); m.rotation.set(.22 + (1 - k) * 5, .45 + Math.sin(s.t * .9) * .06, .05 * Math.sin(s.t * 1.7)); if (p.reels) p.reels.visible = false;
+      const k = hands(p, s, st, true), m = p.d1, e = back(k), h = HANDS.held; m.visible = k > .02; m.position.set(0, st.home.d1.y + Math.sin(s.t * 2.1) * .004 - .24 * (1 - e) + (h ? Math.abs(Math.sin(s.t * 5)) * .012 : 0), st.home.d1.z); const w = st.fi === 1 ? st.fk : 0, land = h && k >= 1 ? Math.max(0, 1 - Math.abs(Math.sin(s.t * 5)) * 3) : 0; m.position.y += .035 * hump(w); if (p.rh) { p.rh.position.y -= .012 * land; p.lh.position.y -= .012 * land; } m.scale.set(1 + .05 * land, 1 - .07 * land, 1 + .05 * land).multiplyScalar(Math.max(.05, e)); m.rotation.set(.22 + (1 - k) * 5, .45 + Math.sin(s.t * .9) * .06 + ease(w) * PI * 2, .05 * Math.sin(s.t * 1.7)); if (p.reels) p.reels.visible = false;
     },
   },
 };
