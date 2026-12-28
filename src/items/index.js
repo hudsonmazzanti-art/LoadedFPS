@@ -31,3 +31,4 @@ export function rollItems(s, h, owned, n, tiers, rnd = Math.random) {
     let t = rnd() * w.reduce((a, b) => a + b, 0), i = 0; while (i < w.length - 1 && (t -= w[i]) > 0) i++; out.push(pool.splice(i, 1)[0]);
   } return out;
 }
+export { charmSVG as badge } from '../ui/charmart.js';

@@ -13,7 +13,7 @@ const MORE = {
   bomb: () => [part(ball(.95, 10), '#ffffff'), part(cyl(.3, .3, .4, 8), INK, 0, 1), part(cyl(.08, .08, .7, 5), '#e2ad45', .2, 1.4, 0, 0, 0, -.6)],
   hat: () => [part(cyl(.6, .6, 1.1, 10), '#ffffff', 0, .3), part(cyl(1.1, 1.1, .18, 12), '#ffffff', 0, -.3)],
 };
-const SPOT = { lucky: [-.062, -.045, -.06, 1], sharp: [-.13, -.03, -.02, 1.1], roller: [-.16, -.08, .02, 1.2], bingo: [-.09, -.06, -.04, 1.1] };
+const SPOT = { lucky: [-.062, -.045, -.06, 1], sharp: [-.13, -.03, -.02, 1.1], roller: [0, -.04, -.1, 1.2], bingo: [-.09, -.06, -.04, 1.1] };
 export class Bits {
   constructor(I) { this.I = I; this.dirty = true; this.links = []; this.sw = 0; this.sv = 0; this.geo = {}; }
   make(k) { return this.geo[k] ||= mergeGeometries((MORE[k] || SHAPES[k] || SHAPES.chip)()); }

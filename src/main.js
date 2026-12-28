@@ -74,7 +74,7 @@ function setCast(on) {
   const p = world.playerSpawn; // a small line-up in front of the title camera
   const list = [['stacker', -2.4, 5.2], ['bouncer', 2.9, 7.6], ['dealer', -1.1, 7.4], ['dicer', 1.2, 4.7], ['joker', -3.9, 8.2], ['bandit', 3.5, 5.2]];
   const s = Math.sin(p.yaw || 0), c = Math.cos(p.yaw || 0);
-  for (const [t, x, z] of list) { const m = createEnemyModel(t); m.reset(); m.root.position.set(p.x + x * c - z * s, 0, p.z - x * s - z * c); m.root.rotation.y = Math.atan2(p.x - m.root.position.x, p.z - m.root.position.z); scene.add(m.root); cast.push({ m, s: { t: Math.random() * 9, speed: 0, mode: 'idle', p: 0, hp: 1, hurt: 0, spawn: 1, burn: 0, shock: 0, air: false, data: {} } }); }
+  for (const [t, x, z] of list) { const m = createEnemyModel(t); m.reset(); m.root.position.set(p.x + x * c - z * s, 0, p.z - x * s - z * c); m.root.userData.cast = 1; m.root.rotation.y = Math.atan2(p.x - m.root.position.x, p.z - m.root.position.z); scene.add(m.root); cast.push({ m, s: { t: Math.random() * 9, speed: 0, mode: 'idle', p: 0, hp: 1, hurt: 0, spawn: 1, burn: 0, shock: 0, air: false, data: {} } }); }
 }
 function title() {
   screen = 'title'; paused = false; game.running = false; game.clearAll(); game.updChipsHide?.(); if (game.vm) vmRoot.remove(game.vm.root); setWorld('lounge'); world.setMood('fight'); audio.setLoaded(false); audio.setLowHealth(0); audio.setMusic('menu'); setCast(true); input.setActive(false); ui.hideHud();
@@ -142,4 +142,4 @@ canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (game.
 vols(); applyQuality(); fx.setReduceFlash(S.reduceFlash); filmSet(); touchSet();
 const boot = () => { prewarmEnemies(); title(); prewarmProps(scene, () => renderer.compile(scene, camera)); const b = document.getElementById('boot'); b.dataset.done = 1; b.style.opacity = 0; setTimeout(() => b.remove(), 400); requestAnimationFrame(t => { clock = t; frame(t); }); };
 (document.fonts?.load ? Promise.race([Promise.all(['italic 40px Spicy Rice', '40px Spicy Rice', '40px "Bowlby One"', '600 20px "Grandstander"'].map(f => document.fonts.load(f, 'Loaded 0123'))).catch(() => {}), new Promise(r => setTimeout(r, 2500))]) : Promise.resolve()).then(() => setTimeout(boot, 30));
-if (__DEV__) Object.assign(window, { ITEMSX, PROG, CARDS, CHARMSX, FILM: filmSet, G: game, UI: ui, R: renderer, SV: save, step, IN: input, AU: audio, CAM: camera, SCN: scene });
+if (__DEV__) Object.assign(window, { ITEMSX, PLAY: play, PROG, CARDS, CHARMSX, FILM: filmSet, G: game, UI: ui, R: renderer, SV: save, step, IN: input, AU: audio, CAM: camera, SCN: scene });

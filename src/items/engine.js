@@ -14,7 +14,7 @@ export const COL = { fire: '#f2742b', ice: '#7fd6e8', goo: '#8fc44a', zap: '#ffe
 // the numbers an item can add to. All of them start at 0 and simply add up
 export const MODS = ['dmg', 'rate', 'size', 'count', 'homing', 'bounce', 'pierce', 'split', 'chain', 'burn', 'frost', 'poison', 'blast', 'pull', 'back', 'orbit', 'crit', 'critX', 'knock', 'trailFire', 'trailGoo', 'trailIce', 'far', 'near'];
 const CAPS = { size: 3, count: 6, homing: 4, bounce: 6, pierce: 8, split: 6, chain: 6, burn: 4, frost: 4, poison: 5, blast: 4, pull: 3, crit: .6, critX: 3, knock: 4, rate: 1.2 };
-const LIM = { fliers: 40, orbs: 9, patches: 26, later: 48, sub: 9, spawn: 9, booms: 4 }; // hard limits, phones first
+const LIM = { fliers: 40, orbs: 9, patches: 20, later: 48, sub: 9, spawn: 9, booms: 4 }; // hard limits, phones first
 const SHAPE = { lucky: 'chip', sharp: 'card', roller: 'die', bingo: 'pearl' };
 
 export class Items {
@@ -83,7 +83,7 @@ export class Items {
   stop(pt, d, n, dm, hit, i = 0) {
     const m = this.cur, g = this.g; if (!this.any || i > 2 || this.depth) return; const p = c.copy(pt); if (n) p.addScaledVector(n, .1); else p.addScaledVector(d, -.2);
     if (n && m.bounce) { const v = d0.copy(d).addScaledVector(n, -2 * d.dot(n)); this.shoot({ p, d: v, sp: 34, dm: dm * .85, q: this.q0(), bounce: m.bounce - 1, pierce: m.pierce, kind: 'main' }); g.sfx('ricochet', pt, .4, 1.5); }
-    else this.end(p, d, dm, hit);
+    else { const e = !n && hit && m.bounce ? g.nearest(pt, 3, []) : null, o = e && g.nearest(pt, 11, [e]); /* off one person, on to the next */ if (o) { this.shoot({ p, d: d0.set(o.pos.x - p.x, o.pos.y + o.h * .55 - p.y, o.pos.z - p.z), sp: 34, dm: dm * .7, q: this.q0() * .8, bounce: m.bounce - 1, pierce: m.pierce, skip: e, kind: 'main' }); this.snd('ricochet', pt, .4, 1.5); this.emit('bounce', { p, f: null }); } else this.end(p, d, dm, hit); }
     if (m.blast && !hit && n) this.boom(p, 1.3 + m.blast * .4, dm * (.3 + .1 * m.blast)); this.patch(pt.x, pt.y, pt.z); if (hit && this.lay > 0) this.lay--;
   }
   /** the life of a main shot is over. It may come back, or stay and circle you */
@@ -151,8 +151,8 @@ export class Items {
   /** aim one at somebody */
   toss(p, e, dm, o = {}) { return this.shoot({ p, d: d0.set(e.pos.x - p.x, e.pos.y + e.h * .6 - p.y, e.pos.z - p.z), sp: 24, dm, ...o }); }
   /** something nasty on the floor. kind: fire, goo, ice. Without a kind: whatever your shots drip */
-  patch(x, y, z, kind, r = .95, sec = 3.5) {
-    const m = this.cur, g = this.g; if (!kind) { const L = []; if (m.trailFire) L.push('fire'); if (m.trailGoo) L.push('goo'); if (m.trailIce) L.push('ice'); if (!L.length) return; kind = L[(this.pn = (this.pn || 0) + 1) % L.length]; r += .2 * (m['trail' + kind[0].toUpperCase() + kind.slice(1)] - 1) + m.size * .2; }
+  patch(x, y, z, kind, r = .82, sec = 3.5) {
+    const m = this.cur, g = this.g; if (!kind) { const L = []; if (m.trailFire) L.push('fire'); if (m.trailGoo) L.push('goo'); if (m.trailIce) L.push('ice'); if (!L.length || Math.hypot(x - g.player.pos.x, z - g.player.pos.z) < 2.2) return; kind = L[(this.pn = (this.pn || 0) + 1) % L.length]; r += .2 * (m['trail' + kind[0].toUpperCase() + kind.slice(1)] - 1) + m.size * .2; }
     const P = this.patches, gy = g.space.groundAt(x, z, .1, y + .3); for (const o of P) { const l = Math.hypot(o.x - x, o.z - z); if (o.kind === kind) { if (l < .8) { o.t = Math.min(o.t, .3); o.T = Math.max(o.T, sec); return; } } else if (l < 1.3 && o.kind + kind !== 'gooice' && o.kind + kind !== 'icegoo') { o.t = 99; if (o.kind === 'goo' || kind === 'goo') { const p = V(x, gy + .5, z); this.later(.05, () => { this.boom(p, 2.4 + (this.combo('swampgas') ? 1.2 : 0), this.dmg(38), COL.goo); this.say('Swamp gas!', p.setY(gy + 2), COL.goo); }); } else g.fx.smoke(a.set(x, gy + .3, z), 1.1); return; } }
     if (P.length >= LIM.patches) P.shift(); P.push({ x, y: gy, z, kind, r, t: 0, T: sec, k: 0, a: Math.random() * 6 });
   }
@@ -227,8 +227,8 @@ export class Items {
   // ------------------------------------------------------------ friends that float beside you. CHARMS[id].pal = { prop, every, range, act(I, p, e, s) }
   setPals() { const g = this.g, want = (this.list || []).filter(([, it]) => it?.pal).slice(-4); for (const p of this.pals) if (!want.some(w => w[0] === p.id)) g.kit.free(p.def.prop, p.m); this.pals = want.map(([id, it], i) => { const o = this.pals.find(p => p.id === id) || { id, def: it.pal, m: g.kit.prop(it.pal.prop), t: 1 + Math.random(), p: V().copy(g.player.pos), k: 0 }; o.i = i; o.m.scale.setScalar(it.pal.scale || .6); return o; }); }
   updPals(dt, on) {
-    const g = this.g, P = g.player; for (const p of this.pals) { p.m.visible = on && !P.dead; if (!on) continue; if (!p.m.parent) g.scene.add(p.m); const s = [-1, 1, -1, 1][p.i], back = p.i > 1 ? .4 : -1.5, w = g.camera.aspect > 1 ? 1.75 : .95 + (p.i > 1 ? .5 : 0), sn = Math.sin(P.yaw), cs = Math.cos(P.yaw); if (!p.free) { a.set(P.pos.x + sn * back * 1.25 + cs * s * w, P.pos.y + (p.def.y || 1.95) + Math.sin(this.t * 3 + p.i * 2) * .07 + (p.i > 1 ? .3 : 0), P.pos.z + cs * back * 1.25 - sn * s * w); if (p.p.distanceTo(a) > 9) p.p.copy(a); p.p.lerp(a, Math.min(1, dt * 7)); }
-      p.k = Math.max(0, p.k - dt * 4); const e = p.e && !p.e.dead ? p.e : g.nearest(p.p, p.def.range || 16, []); p.e = null; p.m.position.copy(p.p); const y = e ? Math.atan2(p.p.x - e.pos.x, p.p.z - e.pos.z) : P.yaw; let q = y - p.m.rotation.y; q = Math.atan2(Math.sin(q), Math.cos(q)); p.m.rotation.y += q * Math.min(1, dt * 8); p.m.scale.setScalar((p.def.scale || .6) * (1 + .3 * p.k)); p.def.fly?.(this, p, dt, this.s(p.id)); if (g.state === 'fight' && (p.t -= dt) <= 0) { if (e) { p.t = p.def.every; p.k = 1; this.depth = 1; p.def.act(this, p, e, this.s(p.id)); this.depth = 0; } else p.t = .3; } }
+    const g = this.g, P = g.player; for (const p of this.pals) { p.m.visible = on && !P.dead; if (!on) continue; if (!p.m.parent) g.scene.add(p.m); const s = [-1, 1, -1, 1][p.i], back = p.i > 1 ? -3 : -2.2, w = (g.camera.aspect > 1 ? 1.9 : .92) * (p.i > 1 ? 1.32 : 1), sn = Math.sin(P.yaw), cs = Math.cos(P.yaw); if (!p.free) { a.set(P.pos.x + sn * back * 1.25 + cs * s * w, P.pos.y + (p.def.y || 1.95) - (g.camera.aspect > 1 ? .2 : 0) + Math.sin(this.t * 3 + p.i * 2) * .07 + (p.i > 1 ? .5 : 0), P.pos.z + cs * back * 1.25 - sn * s * w); if (p.p.distanceTo(a) > 9) p.p.copy(a); p.p.lerp(a, Math.min(1, dt * 7)); }
+      p.k = Math.max(0, p.k - dt * 4); const e = p.e && !p.e.dead ? p.e : g.nearest(p.p, p.def.range || 16, []); p.e = null; p.m.position.copy(p.p); const y = e ? Math.atan2(p.p.x - e.pos.x, p.p.z - e.pos.z) : P.yaw; let q = y - p.m.rotation.y; q = Math.atan2(Math.sin(q), Math.cos(q)); p.m.rotation.y += q * Math.min(1, dt * 8); p.m.scale.setScalar((p.def.scale || .6) * (g.camera.aspect > 1 ? .8 : 1) * (1 + .3 * p.k)); p.def.fly?.(this, p, dt, this.s(p.id)); if (g.state === 'fight' && (p.t -= dt) <= 0) { if (e) { p.t = p.def.every; p.k = 1; this.depth = 1; p.def.act(this, p, e, this.s(p.id)); this.depth = 0; } else p.t = .3; } }
   }
 }
 const g0 = g => g.dmgMul();

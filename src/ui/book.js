@@ -4,7 +4,9 @@ import { charmSVG } from './charmart.js';
 import { HEROES, HERO_IDS } from '../heroes/index.js';
 import { $, $$, SPRING, anim, el, esc } from './dom.js';
 import { I } from './icons.js';
-const lock = id => `<i class="bk-n">${charmSVG(id)}</i>`;
+// the same badge with everything on it in ink
+const dark = id => { const s = charmSVG(id), i = s.indexOf('<g '); return s.slice(0, i) + s.slice(i).replace(/(fill|stroke)="(?!none)[^"]*"/g, '$1="#211510"'); }, art = (id, ok) => ok ? charmSVG(id) : dark(id);
+const lock = id => `<i class="bk-n">${dark(id)}</i>`;
 
 /** badges to tap; the text of the tapped one shows on top. d: { ids, combos: [{ name, desc, ids }] } */
 export function itemGrid(ctx, d) {
@@ -19,8 +21,8 @@ export function book(ctx, d) {
   const n = el(`<div class="screen book" role="dialog" aria-label="House book"><header class="s-head"><button type="button" class="btn icon back" aria-label="Back">${I.back}</button><h1>House book</h1></header>
     <div class="tabs" role="tablist"><button type="button" role="tab" data-t="items">Items <small class="num">${ni}/${d.items.length}</small></button><button type="button" role="tab" data-t="combos">Combos <small class="num">${nc}/${d.combos.length}</small></button></div>
     <div class="bk-tip"></div><div class="s-scroll bk-scroll"></div></div>`), body = $(n, '.bk-scroll'), tip = $(n, '.bk-tip');
-  const say = id => { const c = charmInfo(id), h = CHARMS[id].hero, ok = G.items[id]; tip.innerHTML = `<i class="${ok ? '' : 'bk-n'}">${charmSVG(id)}</i><p><b>${ok ? esc(c.name) : 'Not found yet'}</b><span>${ok ? esc(c.desc) : `A ${TIERS[c.tier].name.toLowerCase()} item${h ? ' only for ' + esc(HEROES[h].name) : ''}. Pick it up once to see what it does`}</span></p>`; };
-  const cell = id => `<button type="button" data-i="${id}" class="${G.items[id] ? '' : 'bk-n'}" aria-label="${G.items[id] ? esc(charmInfo(id).name) : 'Not found yet'}">${charmSVG(id)}</button>`, by = (a, b) => CHARMS[a].tier - CHARMS[b].tier;
+  const say = id => { const c = charmInfo(id), h = CHARMS[id].hero, ok = G.items[id]; tip.innerHTML = `<i class="${ok ? '' : 'bk-n'}">${art(id, ok)}</i><p><b>${ok ? esc(c.name) : 'Not found yet'}</b><span>${ok ? esc(c.desc) : `A ${TIERS[c.tier].name.toLowerCase()} item${h ? ' only for ' + esc(HEROES[h].name) : ''}. Pick it up once to see what it does`}</span></p>`; };
+  const cell = id => `<button type="button" data-i="${id}" class="${G.items[id] ? '' : 'bk-n'}" aria-label="${G.items[id] ? esc(charmInfo(id).name) : 'Not found yet'}">${art(id, G.items[id])}</button>`, by = (a, b) => CHARMS[a].tier - CHARMS[b].tier;
   function draw() {
     ctx.mem.book = tab; $$(n, '[role=tab]').forEach(b => { b.classList.toggle('on', b.dataset.t === tab); b.setAttribute('aria-selected', b.dataset.t === tab); }); body.scrollTop = 0; tip.hidden = tab !== 'items';
     if (tab === 'items') { const all = d.items.filter(i => !CHARMS[i].hero).sort(by); body.innerHTML = `<div class="bk-g">${all.map(cell).join('')}</div>` + HERO_IDS.map(h => { const L = d.items.filter(i => CHARMS[i].hero === h).sort(by); return L.length ? `<h2>Only for ${esc(HEROES[h].name)}</h2><div class="bk-g">${L.map(cell).join('')}</div>` : ''; }).join('');
