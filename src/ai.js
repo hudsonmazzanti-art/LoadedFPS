@@ -20,7 +20,7 @@ function walk(e, g, speed, dt, dirX, dirZ) {
 function chase(e, g, speed, dt) {
   const p = g.player.pos, d = Math.hypot(p.x - e.pos.x, p.z - e.pos.z);
   if (e.seen && d < 7 && Math.abs(p.y - e.pos.y) < .5) { a.set(p.x - e.pos.x, 0, p.z - e.pos.z).normalize(); }
-  else { const o = g.space.dir(e.pos.x, e.pos.z); if (o.d >= 1e9 || (!o.x && !o.z)) a.set(p.x - e.pos.x, 0, p.z - e.pos.z).normalize(); else a.set(o.x, 0, o.z); }
+  else { const o = g.space.dir(e.pos.x, e.pos.z, g.walk.on ? e.hover ? .6 : e.pos.y : undefined); if (o.d >= 1e9 || (!o.x && !o.z)) a.set(p.x - e.pos.x, 0, p.z - e.pos.z).normalize(); else a.set(o.x, 0, o.z); }
   walk(e, g, speed, dt, a.x, a.z);
   face(e, e.pos.x + e.vel.x + a.x * .5, e.pos.z + e.vel.z + a.z * .5, dt, 8);
 }
@@ -81,11 +81,12 @@ const B = {
   },
   eye(e, g, dt, d) {
     const p = g.player.pos, h = e.hover;
-    if (e.mode === 'move') {
+    let low = 0; if (e.mode === 'move') {
+      if (g.walk.on && !e.seen) { low = 1.7; e.s.data.charge = 0; chase(e, g, e.speed, dt); } else { // levels: out of sight means through a door, so it dips and takes the way round
       e.strafeT -= dt; if (e.strafeT < 0) { e.strafe *= -1; e.strafeT = rnd(2, 4); }
       const dx = p.x - e.pos.x, dz = p.z - e.pos.z, l = Math.hypot(dx, dz) || 1, f = l > 11 ? 1 : l < 7 ? -1 : 0;
       walk(e, g, e.speed, dt, dx / l * f - dz / l * e.strafe * .7, dz / l * f + dx / l * e.strafe * .7); face(e, p.x, p.z, dt);
-      e.s.data.charge = 0; if (e.cd < 0 && e.seen && d < 20) { setMode(e, 'windup', 1.15); g.sfx('enemy_charge_laser', e.pos); chest(g, e.aim); }
+      e.s.data.charge = 0; if (e.cd < 0 && e.seen && d < 20) { setMode(e, 'windup', 1.15); g.sfx('enemy_charge_laser', e.pos); chest(g, e.aim); } }
     } else if (e.mode === 'windup') {
       walk(e, g, 0, dt, 0, 0); face(e, p.x, p.z, dt); e.s.data.charge = e.st / e.stT;
       if (e.st < .85) { chest(g, a); e.aim.lerp(a, Math.min(1, dt * 7)); }
@@ -93,7 +94,7 @@ const B = {
       if (e.st >= e.stT) { setMode(e, 'attack', .3); e.model.muzzle.getWorldPosition(b); a.copy(e.aim).sub(b).normalize(); const hit = g.space.ray(b.x, b.y, b.z, a.x, a.y, a.z, 40), wall = hit.t; g.fx.beam(b, c.set(hit.x, hit.y, hit.z), PAL.red, .28, 2.2); g.sfx('enemy_laser', e.pos);
         chest(g, c).sub(b); const t = c.dot(a); if (t > 0 && t < wall + .5) { c.addScaledVector(a, -t); if (Math.hypot(c.x, c.z) < .5 && Math.abs(c.y) < .9) g.hurtPlayer(e.dmg, e.pos, .7); } }
     } else { e.s.data.charge = 0; if (e.st >= e.stT) { setMode(e, 'move', 1); e.cd = rnd(1.8, 3); } }
-    e.pos.y += (h + Math.sin(g.time * 1.7 + e.id) * .35 - e.pos.y) * Math.min(1, dt * 2.5);
+    e.pos.y += (h - low + Math.sin(g.time * 1.7 + e.id) * .35 - e.pos.y) * Math.min(1, dt * 2.5);
   },
   bouncer(e, g, dt, d) {
     if (e.mode === 'move') { chase(e, g, e.speed, dt); if (d < 3.4 && e.dy < 2.4 && e.cd < 0) { setMode(e, 'windup', .85); e.next = 'slam'; g.fx.telegraph(e.pos.x, e.pos.z, 4.2, .85); g.sfx('warning', e.pos, .6); } else if (e.cd < 0 && e.seen && d > 6 && d < 15) { setMode(e, 'windup', .7); e.next = 'charge'; g.sfx('boss_roar', e.pos, .5, 1.5); } }
@@ -116,7 +117,7 @@ const B = {
   bandit(e, g, dt, d) {
     e.life -= dt; const p = g.player.pos;
     if (!e.goal || Math.hypot(e.goal.x - e.pos.x, e.goal.z - e.pos.z) < 1.5 || (e.wall && (e.strafeT -= dt) < 0)) {
-      e.strafeT = .5; let best = -1e9; for (const s of g.world.spawnPoints) { const q = Math.hypot(s.x - p.x, s.z - p.z) - Math.hypot(s.x - e.pos.x, s.z - e.pos.z) * .4 + Math.random() * 9 - (s === e.goal ? 99 : 0); if (q > best) { best = q; e.goal = s; } } }
+      e.strafeT = .5; let best = -1e9; for (const s of g.walk.goals(e)) { const q = Math.hypot(s.x - p.x, s.z - p.z) - Math.hypot(s.x - e.pos.x, s.z - e.pos.z) * .4 + Math.random() * 9 - (s === e.goal ? 99 : 0); if (q > best) { best = q; e.goal = s; } } }
     // run downhill on the player's flow field in reverse when close, otherwise straight to the goal
     a.set(e.goal.x - e.pos.x, 0, e.goal.z - e.pos.z).normalize();
     if (d < 5) { a.x += (e.pos.x - p.x) / d * 1.2; a.z += (e.pos.z - p.z) / d * 1.2; a.normalize(); }
