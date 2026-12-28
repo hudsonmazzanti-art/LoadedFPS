@@ -64,7 +64,7 @@ export function createHud(root, play) {
     const mk = s.mod?.name || ''; if (set('mod', mk)) { E.mod.hidden = !mk; if (mk) { E.mod.textContent = mk; E.mod.style.setProperty('--c', s.mod.color); } }
     const bk = s.boss?.name || ''; if (set('boss', bk)) { E.boss.hidden = !bk; lagBoss = 1; hud.classList.toggle('bossy', !!bk); root.classList.toggle('bossing', !!bk); if (bk) { E.bossN.textContent = bk; anim(E.boss, [{ opacity: 0, transform: 'scaleX(.3)' }, { opacity: 1, transform: 'none' }], 600, { easing: SPRING }); } }
     const say = s.boss?.cue || ''; if (set('cue', say)) { E.cue.classList.toggle('on', !!say); hud.classList.toggle('cueing', !!say); if (say) { E.cue.textContent = say; anim(E.cue, [{ transform: 'translate(-50%,0) scale(1.2)' }, { transform: 'translate(-50%,0)' }], 220, { easing: SPRING }); } }
-    if (set('hush', !!s.hush)) hud.classList.toggle('hush', !!s.hush);
+    if (set('near', !!s.near)) root.classList.toggle('at-sign', !!s.near); if (set('hush', !!s.hush)) hud.classList.toggle('hush', !!s.hush);
     if (set('heroId', s.heroId)) { touch?.classList.toggle('own', s.heroId !== 'lucky'); const d = HEROES[s.heroId]?.hud, x = q('.h-hero'); x.innerHTML = (d?.css ? `<style>${d.css}</style>` : '') + (d?.html || ''); hud.dataset.hero = s.heroId; hud.classList.toggle('blade', s.heroId !== 'lucky' || s.weapon?.id === 'sword'); d?.mount?.(x); }
     if (s.hero) HEROES[s.heroId].hud?.update?.(q('.h-hero'), s.hero, set);
     if (s.boss) { if (set('bst', s.boss.text || '')) { E.bossT.textContent = s.boss.text || ''; E.bossT.hidden = !s.boss.text; if (s.boss.text) anim(E.bossT, [{ transform: 'scale(1.12)' }, { transform: 'none' }], 240, { easing: SPRING }); } if (set('bso', !!s.boss.open)) E.boss.classList.toggle('open', !!s.boss.open); if (set('bsg', !!s.boss.guard)) E.boss.classList.toggle('guard', !!s.boss.guard); sx(E.bossF, 'bf', s.boss.frac); lagBoss += (s.boss.frac - lagBoss) * Math.min(1, dt * 3); sx(E.bossL, 'bl', lagBoss); }
@@ -81,7 +81,7 @@ export function createHud(root, play) {
       const col = on && r.symbol ? r.symbol : ''; if (set('rc' + i, col)) E.rl[i].style.setProperty('--c', col ? SYMBOLS[col].color : 'transparent');
     }
     if (set('rel', !!s.reloading)) { E.reels.classList.toggle('reloading', !!s.reloading); touch?.classList.toggle('spinning', !!s.reloading); }
-    const tg = s.heroId && s.heroId !== 'lucky' ? s.heroTag ?? s.hero?.tag ?? '' : s.reloading ? 'Tap to stop' : s.ammo < s.mag && !(s.loaded > 0) && s.weapon?.id !== 'sword' ? 'Tap to spin' : ''; if (touch && set('tag', tg && !/^Tap/.test(s.prompt || '') ? tg : '')) { const n = $(touch, '.t-reload span'); n.classList.toggle('on', !!c.tag); if (c.tag) n.textContent = c.tag; }
+    const tg = s.heroId && s.heroId !== 'lucky' ? s.heroTag ?? s.hero?.tag ?? '' : s.reloading ? 'Tap to stop' : s.ammo < s.mag * (s.wave > 2 ? .4 : 1) && !(s.loaded > 0) && s.weapon?.id !== 'sword' ? 'Tap to spin' : ''; if (touch && set('tag', tg && !s.prompt && !s.near ? tg : '')) { const n = $(touch, '.t-reload span'); n.classList.toggle('on', !!c.tag); if (c.tag) n.textContent = c.tag; }
     if (set('ammo', s.ammo)) { E.am.textContent = s.ammo; E.am.classList.toggle('low', s.ammo <= Math.max(1, s.mag * .25)); }
     if (set('mag', s.mag)) E.mag.textContent = '/' + s.mag;
     sx(E.amF, 'amf', s.ammo / s.mag);
