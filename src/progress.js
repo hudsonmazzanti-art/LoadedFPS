@@ -87,7 +87,7 @@ export const startOn = (s, id) => !!s.jobs[jobFor('start', id)?.id];
 export const modsFor = (s, h) => MODS.filter(m => free(s, 'mod', m.id) && (m.id !== 'hot' || h === 'lucky'));
 export const charmOpen = (s, h, id) => { const c = CHARMS[id]; return !!c && (!c.hero || c.hero === h) && !c.skip?.includes(h) && !HEROES[h].skip?.includes(id) && free(s, 'charm', id) && ready(s, h, 'charm', id); };
 export const weaponOpen = (s, id) => { const h = WEAPONS[id]?.hero || 'lucky'; return !!s.weapons[id] || ready(s, h, 'weapon', id); };
-export const perkCost = (p, l) => Math.round(p.base * 1.8 ** l / 10) * 10;
+export const perkCost = (p, l) => Math.round(p.base * 1.5 * 2 ** l / 10) * 10;
 export const perkOpen = (s, h, id) => ready(s, h, 'perk', id);
 export const boosts = (s, h) => { const o = { dmg: 0, hp: 0, speed: 0, rate: 0, chips: 0 }, v = { dmg: .06, hp: 15, speed: .05, rate: .06, chips: .2 }; for (const j of JOBS) if (j.give[0] === 'boost' && j.hero === h && s.jobs[j.id]) o[j.give[1]] += v[j.give[1]]; return o; };
 /** what a job pays, in words: { kind, title, text } */

@@ -11,7 +11,6 @@ for (const p of packs) {
   for (const id in p.items || {}) { if (CHARMS[id]) throw new Error('two items called ' + id); CHARMS[id] = { ...p.items[id], pack: p.name }; NEW.push(id); }
   for (const k in p.props || {}) GEO[k] = () => p.props[k](PARTS);
   for (const k in p.shapes || {}) { SHAPES[k] = () => p.shapes[k](PARTS); OWN.add(k); }
-  for (const id in p.items || {}) CHARMS[id].prop = GEO[id] ? id : CHARMS[id].pal?.prop; // what turns on the pedestal
 }
 for (const p of packs) for (const id in p.combos || {}) { if (COMBOS[id]) throw new Error('two combos called ' + id); COMBOS[id] = { ...p.combos[id], id, need: p.combos[id].need.map(q => q.split('|')) }; }
 // forms: hold n of a family and you turn into something. They live among the combos, with the family in every slot

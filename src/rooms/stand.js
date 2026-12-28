@@ -8,9 +8,9 @@ import { price, tiersAt } from './plan.js';
 const pick = a => a[Math.random() * a.length | 0];
 // what Sal sells besides items. k: how dear, 1 is a bronze item. ok: is it any use now. go: what it does
 export const SERVICES = {
-  soup: { tier: 1, name: 'Hot soup', desc: 'Fills your health right up', k: .4, ok: g => g.player.hp < g.stat.maxHp * .8, go: g => { g.heal(999); g.sfx('drink'); }, art: () => A.g(A.p('M12 48h76c0 24-16 38-38 38S12 72 12 48z', A.R) + `<ellipse cx="50" cy="48" rx="38" ry="10" fill="${A.M}"/>` + A.l('M36 32c-6-8 6-12 0-20M52 32c-6-8 6-12 0-20M68 32c-6-8 6-12 0-20', A.K, 5)) },
-  vest: { tier: 1, name: 'Padded vest', desc: '15 more health for the rest of the run', k: .75, ok: () => true, go: (g, R) => { R.tax -= 15; g.recalc(); g.heal(15); }, art: () => A.g(A.p('M28 14l14 10h16l14-10 14 18-10 12v42H24V44L14 32z', A.T) + A.p('M50 26v60') + A.heart(50, 58, 1.1, A.R)) },
-  fuse: { tier: 2, name: 'Short fuse', desc: 'Double damage for the first 25 seconds of the next round', k: .5, ok: () => true, go: (g, R) => { R.fuse = true; }, art: () => A.g(A.boom(50, 54, 1.35, A.O) + A.o(50, 56, 20, A.K) + A.l('M62 40c8-14 18-6 22-20', A.K, 5) + A.star(85, 18, 1, A.M)) },
+  soup: { tier: 1, name: 'Hot soup', desc: 'Fills your health right up', k: .35, ok: g => g.player.hp < g.stat.maxHp * .8, go: g => { g.heal(999); g.sfx('drink'); }, art: () => A.g(A.p('M12 48h76c0 24-16 38-38 38S12 72 12 48z', A.R) + `<ellipse cx="50" cy="48" rx="38" ry="10" fill="${A.M}"/>` + A.l('M36 32c-6-8 6-12 0-20M52 32c-6-8 6-12 0-20M68 32c-6-8 6-12 0-20', A.K, 5)) },
+  vest: { tier: 1, name: 'Padded vest', desc: '15 more health for the rest of the run', k: .7, ok: () => true, go: (g, R) => { R.tax -= 15; g.recalc(); g.heal(15); }, art: () => A.g(A.p('M28 14l14 10h16l14-10 14 18-10 12v42H24V44L14 32z', A.T) + A.p('M50 26v60') + A.heart(50, 58, 1.1, A.R)) },
+  fuse: { tier: 2, name: 'Short fuse', desc: 'Double damage for the first 25 seconds of the next round', k: .45, ok: () => true, go: (g, R) => { R.fuse = true; }, art: () => A.g(A.boom(50, 54, 1.35, A.O) + A.o(50, 56, 20, A.K) + A.l('M62 40c8-14 18-6 22-20', A.K, 5) + A.star(85, 18, 1, A.M)) },
 };
 export const CURSES = {
   hurry: { name: 'guests run faster', say: 'Guests run 20% faster for 3 rounds' }, thin: { name: 'chips pay half', say: 'Chips pay half for 3 rounds' }, dry: { name: 'no drinks', say: 'Nobody drops drinks for 3 rounds' },

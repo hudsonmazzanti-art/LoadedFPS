@@ -1,6 +1,7 @@
 // The shot-effect layer. Every shot of every hero passes through here: fire, fly, hit, kill, end. Items only change numbers in `M` or add hooks,
 // so any two of them stack by themselves. See ITEMS.md.
 import * as THREE from 'three';
+import * as BAL from '../balance.js';
 import { PAL } from '../config.js';
 import { CHARMS } from '../charms.js';
 import { COMBOS, combosOf } from './index.js';
@@ -134,7 +135,7 @@ export class Items {
   taken(e) { return e.markT > this.t ? 1.6 : 1; }
 
   // ------------------------------------------------------------ tools for items
-  dmg(n) { return n * this.g.dmgMul(); }
+  dmg(n) { return n * BAL.thing * this.g.dmgMul(); }
   mid(e, o = V()) { return o.set(e.pos.x, e.pos.y + e.h * .6, e.pos.z); }
   snd(name, at, vol = 1, pitch = 1) { if (this.t < (this.snds[name] || 0)) return; this.snds[name] = this.t + .055; this.g.sfx(name, at, vol, pitch); }
   say(txt, at, col = COL.gold) { if (this.t < (this.sayT || 0)) return; this.sayT = this.t + .35; this.g.fx.text3d(at, txt, col); }
