@@ -267,7 +267,7 @@ export class Game {
   hitProp(p, c, pt) { if (p.dead || p.stamp === this.volleyId) return; p.stamp = this.volleyId; p.cool = 0; p.meter += c.melee ? 1 : 60 / c.rpm * 2.2 * (p.easy || 1); this.fx.sparkle(pt || v1.copy(p.pos).setY(p.pos.y + 1.3), PAL.mustard); this.sfx('hit', null, .6, 1 + p.meter * .3); this.ui.hit('hit'); if (p.meter >= .97) p.on(p); }
   bust(p) { return p.rank && this.show?.game?.value && this.show.game.value(p.rank) + this.show.game.total > 21; }
   // greatsword: a wide arc all the way across the front. Nothing leaves the blade
-  reach(c) { return c.melee * (this.kit.has('triple') ? 1.25 : 1) * this.items.reach(); }
+  reach(c) { return (c.melee || c.close) * (this.kit.has('triple') ? 1.25 : 1) * this.items.reach(); }
   inSweep(e, c, wide = -.12) { const o = this.camera.position, p = this.player, dx = e.pos.x - o.x, dz = e.pos.z - o.z, l = Math.hypot(dx, dz) || .01, dy = e.pos.y + e.h * .5 - o.y; if (l - e.r > this.reach(c) || Math.abs(dy) - e.h * .5 > 3 || (l > e.r + .9 && (dx * -Math.sin(p.yaw) + dz * -Math.cos(p.yaw)) / l < wide)) return 0; return this.space.los(o.x, o.y, o.z, e.pos.x - dx / l * Math.min(e.r, l), Math.max(.4, Math.min(o.y, e.pos.y + e.h * .7)), e.pos.z - dz / l * Math.min(e.r, l)) ? l : 0; }
   slashes(c, g) { // the blade lands when it crosses the middle of the screen
     const f = g.first, l = g.last, x = this.lastSw, paid = this.buffs.loaded <= 0 && !this.echoing; this.lastSw = false; this.swS = -(this.swS || 1); this.swK = l && paid ? 4 : (this.swN = ((this.swN ?? -1) + 1) % 4); this.swoosh(); const fx = this.items.born({});
@@ -312,7 +312,7 @@ export class Game {
   // slow down over a target, follow it when it or you move, settle on it gently. A.dy and A.dp are this frame's turn
   aimHelp(raw, A, o) {
     const p = this.player, st = this.input.st, K = this.helpK(), k0 = this._look ||= { y: 0, p: 0 }, q = Math.min(1, raw * 14); k0.y += (A.dy / raw - k0.y) * q; k0.p += (A.dp / raw - k0.p) * q; const M = this._aim ||= { e: null, b: 0 }; if (!K || p.dead) { M.e = null; return; }
-    const c = Math.cos(p.pitch), d = this._ad ||= V(); d.set(-Math.sin(p.yaw) * c, Math.sin(p.pitch), -Math.cos(p.yaw) * c); const blade = this.gun.cfg.melee, t = this.bestTarget(o, d, blade ? .42 : .15 * Math.min(1.3, K), k0, blade ? this.reach(this.gun.cfg) + 3 : 45); if (!t) { M.e = null; return; }
+    const c = Math.cos(p.pitch), d = this._ad ||= V(); d.set(-Math.sin(p.yaw) * c, Math.sin(p.pitch), -Math.cos(p.yaw) * c); const blade = this.gun.cfg.melee || this.gun.cfg.close, t = this.bestTarget(o, d, blade ? .42 : .15 * Math.min(1.3, K), k0, blade ? this.reach(this.gun.cfg) + 3 : 45); if (!t) { M.e = null; return; }
     const ax = t.pos.x - o.x, az = t.pos.z - o.z, l = Math.hypot(ax, az) || .01, b = Math.atan2(-ax, -az), ex = wrapA(b - p.yaw), P0 = Math.atan2(t.pos.y + t.h * .45 - o.y, l), P1 = Math.atan2(t.pos.y + t.h * .82 - o.y, l), ep = clamp(p.pitch, P0, P1) - p.pitch, size = Math.atan((t.r + (blade ? .8 : 0)) / l), off = Math.hypot(Math.max(0, Math.abs(ex) - size * .8), ep);
     const near = 1 - ss(0, blade ? .4 : .13, off), sp = Math.hypot(k0.y, k0.p), fine = 1 - ss(1.6, 5, Math.max(sp, Math.hypot(A.dy, A.dp) / raw)), away = sp > .12 && k0.y * ex + k0.p * ep < 0 && Math.abs(ex) > size * .25, busy = Math.abs(st.mx) + Math.abs(st.mz) > .1 || sp > .05; let ay = 0, ap = 0;
     const f = 1 - (blade ? .25 : .4) * Math.min(1.4, K) * near * fine * (away ? .3 : 1); A.dy *= f; A.dp *= f;
@@ -324,6 +324,7 @@ export class Game {
   auto(o, d, g, dt) {
     const c = g.cfg, P = this.props, pr = P.length ? this.castProp(o, d, c.range) : null, H = this._hold ||= { e: null, t: 0 }; H.t -= dt;
     if (pr && !this.bust(pr.e)) { this.dwell = this.dwellOn === pr.e ? this.dwell + dt : 0; this.dwellOn = pr.e; if (this.dwell > .22) return true; } else this.dwellOn = null;
+    { const w = this.hero.wants(c, o, d); if (w !== null) return w && !pr; }
     if (c.melee) { for (const q of this.enemies) if (!q.dead && q.spawnT > .4 && !(q.guard && P.length) && this.inSweep(q, c, .45)) return true; return false; } if (pr) return false;
     let h = this.castEnemy(o, d, c.range * .8, null, .22); if (!h.e && H.t > 0 && H.e && !H.e.dead) { h = this.castEnemy(o, d, c.range * .8, null, .6); if (h.e !== H.e) return false; } const e = h.e, t = h.t; if (!e || (e.guard && P.length)) return false; const w = this.space.ray(o.x, o.y, o.z, d.x, d.y, d.z, t); if (w.solid && w.t < t - .3) return false; if (H.e !== e || H.t < .06) { H.e = e; H.t = .12; } return true;
   }

@@ -71,13 +71,21 @@ export function keep(cs, h, need, more) {
 
 // ------------------------------------------------------------------ gloved hands, and what each deck comes out of
 /** left hand cupping the bottom of the fan, right hand ready to flick. Fan pivot is the origin */
-export function buildHands(K, id) {
+export function cupHand(K, arm = 'la') { // the hand that holds the fan
   const A = (p, g, f = 'glove', o) => K.add(p, g, f, o);
   A('body', glove([[0, -.014, -.028], [.042, .036, .025]], [[-.004, -.022, -.024], [-.012, -.034, -.016], [-.022, -.058, .006]], [-1, 0, 1].map(i => [[i * .026, -.018, -.030], [i * .033, .010, -.031], [i * .036, .030, -.027], [i * .037, .048, -.016]]), [[-.024, -.026, -.002], [-.050, -.012, .018], [-.041, .012, .024], [-.018, .026, .020]]));
-  K.part('la', -.085, -.27, .15); sleeve(K, 'body', 'la', [-.012, -.034, -.016], [-.085, -.27, .15], .92); K.part('right', .150, .030, .050); const o = [.150, .030, .050], q = (x, y, z) => [o[0] + x, o[1] + y, o[2] + z];
+  K.part(arm, -.085, -.27, .15); sleeve(K, 'body', arm, [-.012, -.034, -.016], [-.085, -.27, .15], .92);
+}
+export function flickHand(K) { // the hand that throws
+  const A = (p, g, f = 'glove', o) => K.add(p, g, f, o);
+  K.part('right', .150, .030, .050); const o = [.150, .030, .050], q = (x, y, z) => [o[0] + x, o[1] + y, o[2] + z];
   A('right', glove([q(0, -.002, 0), [.032, .036, .028]], [q(0, -.008, .002), q(.006, -.024, .010), q(.022, -.048, .028)], [[q(-.004, .016, -.008), q(-.024, .046, -.020), q(-.042, .050, -.028), q(-.058, .042, -.032)], [q(.012, .016, -.010), q(.006, .040, -.034), q(-.004, .032, -.048), q(-.010, .014, -.046)], [q(.024, .002, -.008), q(.024, .022, -.036), q(.014, .014, -.050), q(.006, -.002, -.046)]], [q(-.014, -.002, .012), q(-.038, .006, .006), q(-.050, .018, -.006), q(-.056, .028, -.020)]));
   stitch(K, 'right', [0, 1, 2].map(i => [q(.014 + i * .008, .022 - i * .012, .016 + i * .001), q(.017 + i * .008, .012 - i * .012, .0225 - i * .003), q(.020 + i * .007, .002 - i * .011, .0245 - i * .004)]));
-  K.part('ra', .235, -.19, .25); sleeve(K, 'right', 'ra', q(.006, -.024, .010), [.235, -.19, .25], .95); K.spot('handL', 'body', -.044, -.004, .034); K.spot('handR', 'right', ...q(.034, .004, .014)); K.spot('ringL', 'body', .034, .018, -.012); K.spot('ringR', 'right', ...q(-.030, .058, -.022)); K.spot('barrel', 'body', .046, -.040, .030); K.spot('top', 'body', 0, .02, .034); K.spot('butt', 'body', -.02, -.07, .02);
+  K.part('ra', .235, -.19, .25); sleeve(K, 'right', 'ra', q(.006, -.024, .010), [.235, -.19, .25], .95); K.spot('handR', 'right', ...q(.034, .004, .014)); K.spot('ringR', 'right', ...q(-.030, .058, -.022));
+}
+export function buildHands(K, id) {
+  const A = (p, g, f = 'glove', o) => K.add(p, g, f, o); cupHand(K); flickHand(K);
+  K.spot('handL', 'body', -.044, -.004, .034); K.spot('ringL', 'body', .034, .018, -.012); K.spot('barrel', 'body', .046, -.040, .030); K.spot('top', 'body', 0, .02, .034); K.spot('butt', 'body', -.02, -.07, .02);
   if (id === 'flick') { // the tuck box the deck came in. Its lid snaps at every throw
     const C = [.012, -.022, .018]; A('body', xf(box(.076, .058, .034, .005), ...C), 'red'); A('body', xf(box(.078, .010, .036, .003), C[0], C[1] - .016, C[2]), 'engrave'); A('body', xf(plate(suitShape(.017), .003, .001, 5), C[0], C[1] + .010, C[2] + .0175), 'ivory', { em: .3 });
     K.part('lid', C[0], C[1] + .029, C[2] + .017); A('lid', xf(box(.074, .026, .005, .002), C[0], C[1] + .036, C[2] + .024, .9), 'red'); A('lid', xf(box(.040, .010, .0055, .002), C[0], C[1] + .044, C[2] + .034, .9), 'ivory');
@@ -89,7 +97,7 @@ export function buildHands(K, id) {
     A('body', xf(ball(.0125, 11, 7), C[0], C[1], C[2] + .006, 0, 0, 0, 1, 1, .6), 'ruby', { em: .2 }); A('body', hose([[C[0], C[1], C[2] - .010], [C[0] + .030, C[1] - .022, C[2] - .018], [C[0] + .034, C[1] - .040, C[2] - .030]], [.009, .008, .007], 7, 3), 'steel');
   }
 }
-const suitShape = s => { const S = new THREE.Shape(); S.moveTo(0, s * 1.2); S.bezierCurveTo(s * .3, s * .7, s, s * .3, s * .9, -s * .3); S.bezierCurveTo(s * .8, -s * .7, s * .3, -s * .7, s * .12, -s * .35); S.lineTo(s * .4, -s); S.lineTo(-s * .4, -s); S.lineTo(-s * .12, -s * .35); S.bezierCurveTo(-s * .3, -s * .7, -s * .8, -s * .7, -s * .9, -s * .3); S.bezierCurveTo(-s, s * .3, -s * .3, s * .7, 0, s * 1.2); return S; };
+export const suitShape = s => { const S = new THREE.Shape(); S.moveTo(0, s * 1.2); S.bezierCurveTo(s * .3, s * .7, s, s * .3, s * .9, -s * .3); S.bezierCurveTo(s * .8, -s * .7, s * .3, -s * .7, s * .12, -s * .35); S.lineTo(s * .4, -s); S.lineTo(-s * .4, -s); S.lineTo(-s * .12, -s * .35); S.bezierCurveTo(-s * .3, -s * .7, -s * .8, -s * .7, -s * .9, -s * .3); S.bezierCurveTo(-s, s * .3, -s * .3, s * .7, 0, s * 1.2); return S; };
 export function deckAct(p, s, st, dt) {
   const f = st.fi === 1 ? st.fk : -1, joy = st.win + st.joy;
   if (p.lid) p.lid.rotation.x = -.15 - Math.max(-.2, spr(st, 'lid', joy > .1 ? .9 + .5 * Math.sin(s.t * 13) : f >= 0 ? 1.1 * Math.max(0, Math.sin(f * 25)) : 0, 260, 9, dt, st.fired ? 20 : 0)); // snap
