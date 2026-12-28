@@ -350,6 +350,20 @@ const SFX = {
   bandit_giggle: { d: 0.75, n: 3, lv: -17, max: 1, wet: 1, f(s) { let t = 0; for (let i = 0; i < 6; i++) { const f = (i % 2 ? 760 : 620) * s.rnd(0.96, 1.08); s.vox(t, 0.085, [[0, f], [0.07, f * 1.3]], [[0, 480, 2300], [0.08, 400, 2700]], 1, { breath: 0.12 }); s.coin(t, 0.1, { d: 0.06 }); t += s.rnd(0.09, 0.11); } } },
   bandit_escape: { d: 1.4, lv: -15.5, max: 1, jit: 0, wet: 1, duck: 0.2, f(s) { s.o('sine', 1500, 0, 0.85, 0.7, { to: 300, h: 0.4, vib: 25, vr: 9 }); s.o('triangle', 750, 0, 0.85, 0.3, { to: 150, h: 0.4 }); s.n('bandpass', 600, 0.75, 0.18, 2.4, { to: 250, q: 1 }); s.sub(150, 55, 0.78, 0.2, 1); s.coins(0.8, 0.45, 8, 0.18); } },
   warning: { d: 0.75, lv: -14, max: 1, gap: 0.3, jit: 0, wet: 0, duck: 0.15, f(s) { for (const t of [0, 0.32]) { s.o('square', mtof(76), t, 0.15, 0.4, { h: 0.1, lp: 3200, a: 0.004 }); s.o('square', mtof(82), t + 0.15, 0.16, 0.4, { h: 0.1, lp: 3200, a: 0.004 }); } } },
+  // ==== BINGO HERO start
+  shot_cage: { d: 0.5, n: 3, lv: -11, max: 3, wet: 1, dr: 1.8, duck: 0.08, f(s) { s.pop(0, 1.6, 190); s.sub(150, 52, 0, 0.16, 1.2); s.n('bandpass', 900, 0, 0.07, 1.8, { to: 380, q: 0.9 }); s.wood(79, 0.05, 0.35); s.wood(84, 0.1, 0.28); s.wood(76, 0.15, 0.2); } },
+  shot_raffle: { d: 0.24, n: 4, lv: -16, max: 4, gap: 0.03, wet: 0, dr: 1.5, duck: 0.04, f(s) { s.pop(0, 1.1, s.rnd(280, 360)); s.sub(170, 70, 0, 0.08, 0.7); s.n('bandpass', 1500, 0, 0.03, 1.2, { q: 1 }); s.wood(91, 0.02, 0.2); } },
+  shot_dauber: { d: 0.5, n: 3, lv: -14, max: 2, f(s) { s.n('bandpass', 260, 0.02, 0.4, 2.4, { to: 980, tt: 0.22, a: 0.16, q: 0.9 }); s.o('sine', 110, 0.02, 0.35, 0.9, { to: 70 }); } },
+  dauber_hit: { d: 0.8, n: 3, lv: -8, max: 2, duck: 0.12, wet: 1, dr: 2, f(s) { s.sub(140, 38, 0, 0.34, 1.7); s.n('lowpass', 900, 0, 0.16, 2.2, { to: 160 }); s.n('bandpass', 520, 0.05, 0.22, 1.1, { to: 1500, q: 2.4 }); s.pop(0.1, 0.7, 210); } },
+  b_tock: { d: 0.16, n: 4, lv: -18, max: 4, gap: 0.02, f(s) { s.wood(s.rnd(80, 86) | 0, 0, 0.9); s.o('sine', 720, 0, 0.05, 0.4, { to: 500 }); } },
+  b_daub: { d: 0.4, n: 3, lv: -13, max: 3, f(s) { s.n('lowpass', 700, 0, 0.07, 1.8, { to: 200 }); s.pop(0.015, 0.9, 240); s.xyl(79, 0.04, 0.5, 0.25); } },
+  b_line: { d: 1.0, lv: -11, max: 2, wet: 1, duck: 0.2, f(s) { [79, 83, 86].forEach((m, i) => { s.xyl(m, i * 0.075, 0.7, 0.4); }); s.bell(mtof(91), 0.22, 0.6, 0.5); s.bell(mtof(91), 0.34, 0.6, 0.35); } },
+  b_call: { d: 1.5, lv: -9, max: 2, wet: 2, dr: 1.3, duck: 0.35, f(s) { s.sub(130, 42, 0, 0.5, 1.3); s.brass([67, 71, 74, 79], 0, 0.34, 0.5); s.brass([71, 74, 79, 83], 0.16, 0.5, 0.5); for (let i = 0; i < 5; i++) s.bell(mtof(86 + (i % 2) * 5), 0.1 + i * 0.09, 0.4, 0.3); } },
+  b_late: { d: 0.9, lv: -13, max: 1, wet: 1, f(s) { s.whistle(900, 420, 0, 0.4, 0.4); s.bell(mtof(79), 0.3, 0.5, 0.4); } },
+  b_full: { d: 2.4, lv: -8, max: 1, wet: 2, dr: 1.3, duck: 0.5, f(s) { s.sub(150, 34, 0, 0.9, 1.6); s.brass([55, 62, 67, 71, 74], 0, 0.3, 0.45); s.brass([59, 67, 71, 74, 79], 0.3, 0.9, 0.5); [67, 71, 74, 79, 83, 86, 91].forEach((m, i) => s.bell(mtof(m), 0.25 + i * 0.07, 0.9, 0.35)); s.coins(0.5, 1.4, 22, 0.2); s.cym(0.3, 1.2, 0.35); } },
+  b_rack: { d: 1.0, n: 2, lv: -15, max: 1, f(s) { for (let i = 0; i < 14; i++) s.wood(74 + (s.rnd(0, 14) | 0), i * 0.06 + s.rnd(0, 0.02), s.rnd(0.3, 0.7)); for (let i = 0; i < 6; i++) s.n('bandpass', 2600, i * 0.14, 0.02, 0.6, { q: 2 }); } },
+  b_duck: { d: 0.4, n: 2, lv: -14, max: 2, f(s) { s.honk(330, 0, 0.12, 0.8); s.honk(390, 0.15, 0.14, 0.8); } },
+  // ==== BINGO HERO end
   _heart: { d: 0.5, lv: -22, max: 2, jit: 0.01, f(s) { for (const [t, v] of [[0, 1], [0.2, 0.7]]) { s.sub(120, 50, t, 0.17, 1.4 * v); s.o('triangle', 210, t, 0.09, 0.8 * v, { to: 95 }); s.n('bandpass', 320, t, 0.05, 1.2 * v, { q: 1.2 }); } } },
 };
 

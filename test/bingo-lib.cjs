@@ -1,0 +1,9 @@
+// Opens the dev build as Auntie Bingo with the main loop stopped. Shared by bingo.cjs and bingo-look.cjs
+const { chromium } = require('playwright'), path = require('path');
+exports.open = async (w, h, touch, hero = 'bingo') => { const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch }), p = await c.newPage(), errs = []; p.on('pageerror', e => errs.push(e.stack.slice(0, 500)));
+  await p.goto('file://' + path.resolve(__dirname, '../dist/dev.html')); await p.waitForFunction(() => window.G && !document.getElementById('boot'), null, { timeout: 60000 });
+  await p.evaluate(h => { SV.tutorial = true; SV.heroes[h].owned = true; SV.hero = h; [...document.querySelectorAll('button')].find(b => /play/i.test(b.textContent) && b.offsetParent).click(); }, hero); await p.waitForFunction(() => G.running);
+  await p.evaluate(() => { const raf = requestAnimationFrame.bind(window); window.requestAnimationFrame = f => /^frame/.test(f.name) ? 0 : raf(f);
+    window.sim = (n, o = {}) => { for (let i = 0; i < n && G.running && G.state !== 'between'; i++) { const P = G.player; if (!o.mortal) P.hp = Math.max(P.hp, 60); const t = G.enemies.filter(e => !e.dead && e.spawnT > .5).sort((a, b) => a.d - b.d)[0]; if (t && !o.still) { const dx = t.pos.x - P.pos.x, dz = t.pos.z - P.pos.z; P.yaw = Math.atan2(-dx, -dz); P.pitch = Math.atan2(t.pos.y + t.h * .6 - P.pos.y - 1.65, Math.hypot(dx, dz)); const m = G.gun.cfg.melee; IN.st.mz = m ? (t.d > 3 ? -1 : 0) : t.d < 7 ? 1 : t.d > 14 ? -1 : 0; } IN.st.fire = IN.st.firePressed = !!t && !o.hold; o.each?.(i); G.update(1 / 60); G.fx.update(1 / 60, CAM); } };
+    window.wave = n => { for (const e of [...G.enemies]) G.freeEnemy(e); G.enemies.length = 0; G.wave = n - 1; G.nextWave(); }; });
+  return { b, p, errs }; };
