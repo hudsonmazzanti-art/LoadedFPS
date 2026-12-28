@@ -4,22 +4,24 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CHARMS, TIERS } from '../charms.js';
 import { PARTS } from '../charm-kit.js';
 import { SHAPES } from './stage.js';
-const { part, ball, cyl, box, H, INK } = PARTS, col = new THREE.Color();
-const MORE = {
-  flame: () => [part(new THREE.ConeGeometry(.75, 1.9, 8), '#ffffff', 0, .35), part(ball(.78, 8), '#ffffff', 0, -.5), part(new THREE.ConeGeometry(.42, 1, 6), '#ffe27a', 0, 0, .5)],
-  drop: () => [part(new THREE.ConeGeometry(.8, 1.4, 9), '#ffffff', 0, .7), part(ball(.85, 9), '#ffffff', 0, -.25)],
-  bolt: () => [part(box(.5, 1.2, .4), '#ffffff', .2, .5, 0, 0, 0, -.5), part(box(.5, 1.2, .4), '#ffffff', -.2, -.5, 0, 0, 0, -.5), part(box(1, .35, .4), '#ffffff')],
-  ring: () => [part(new THREE.TorusGeometry(.85, .3, 6, 14), '#ffffff')],
-  bomb: () => [part(ball(.95, 10), '#ffffff'), part(cyl(.3, .3, .4, 8), INK, 0, 1), part(cyl(.08, .08, .7, 5), '#e2ad45', .2, 1.4, 0, 0, 0, -.6)],
-  hat: () => [part(cyl(.6, .6, 1.1, 10), '#ffffff', 0, .3), part(cyl(1.1, 1.1, .18, 12), '#ffffff', 0, -.3)],
+import { paper } from './paper.js';
+const { part, ball, cyl, H, INK, lathe, plate } = PARTS, col = new THREE.Color();
+const cut = (pts, inner) => [part(plate(pts, .5, true), '#ffffff'), ...(inner ? [part(plate(inner, .6, true), '#ffe9a8')] : [])];
+const MORE = { // cut from card, one clean shape each
+  flame: () => cut([[0, 1.5], [.1, .9], [1.1, .5], [.9, -.5], [.8, -1.2], [-.8, -1.2], [-.9, -.5], [-.95, .1], [-.5, .3], [-.45, .7], [-.2, .5], [-.2, 1.1], [0, 1.5]], [[.05, .3], [.5, -.1], [.6, -.9], [0, -.9], [-.6, -.9], [-.4, -.1], [.05, .3]]),
+  drop: () => cut([[0, 1.5], [.2, .7], [.95, .3], [.95, -.4], [.95, -1.3], [-.95, -1.3], [-.95, -.4], [-.95, .3], [-.2, .7], [0, 1.5]]),
+  bolt: () => [part(plate([[.35, 1.4], [-.8, -.1], [-.1, -.1], [-.4, -1.4], [.8, .2], [.1, .2]], .5), '#ffffff')],
+  ring: () => [part(new THREE.TorusGeometry(.8, .28, 6, 18), '#ffffff')],
+  bomb: () => [part(ball(.9, 12), '#ffffff'), lathe([[.34, .78], [.34, 1.08], [0, 1.08]], INK, 12), part(cyl(.09, .09, .6, 5), '#e2ad45', .14, 1.3, 0, 0, 0, -.5)],
+  hat: () => [lathe([[0, -.45], [1.15, -.45], [1.15, -.25], [.62, -.22], [.7, 1], [0, 1]], '#ffffff', 18)],
 };
 const SPOT = { lucky: [-.062, -.045, -.06, 1], sharp: [-.13, -.03, -.02, 1.1], roller: [0, -.04, -.1, 1.2], bingo: [-.09, -.06, -.04, 1.1] };
 export class Bits {
   constructor(I) { this.I = I; this.dirty = true; this.links = []; this.sw = 0; this.sv = 0; this.geo = {}; }
   make(k) { return this.geo[k] ||= mergeGeometries((MORE[k] || SHAPES[k] || SHAPES.chip)()); }
   build(vm) {
-    this.dirty = false; this.vm = vm; const own = this.I.g.kit.owned.slice(-7); this.mat ||= new THREE.MeshLambertMaterial({ vertexColors: true, fog: false }); this.root ||= new THREE.Group(); (vm.rig || vm.root).add(this.root);
-    const inv = 1; while (this.links.length < own.length) { const m = new THREE.Mesh(this.make('chip'), this.mat.clone()); m.frustumCulled = false; this.links.push(m); this.root.add(m); }
+    this.dirty = false; this.vm = vm; const own = this.I.g.kit.owned.slice(-7); this.mat ||= paper({ fog: false }); this.root ||= new THREE.Group(); (vm.rig || vm.root).add(this.root);
+    const inv = 1; while (this.links.length < own.length) { const m = new THREE.Mesh(this.make('chip'), paper({ fog: false })); m.frustumCulled = false; this.links.push(m); this.root.add(m); }
     this.links.forEach((m, i) => { const id = own[i]; m.visible = !!id; if (!id) return; const it = CHARMS[id]; m.geometry = this.make(it.bit || (it.hero ? 'star' : 'chip')); m.material.color.copy(col.set(it.col || TIERS[it.tier].color)); m.r = .0125 * inv; });
     const id = this.I.g.hero.def.id, s = SPOT[id] || SPOT.lucky, cfg = this.I.g.gun.cfg; this.root.position.set(cfg.melee ? -.03 : s[0], cfg.melee ? -.07 : s[1], cfg.melee ? .02 : s[2]); this.k = s[3];
   }

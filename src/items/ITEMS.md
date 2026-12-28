@@ -10,6 +10,7 @@ Effects sit on the shot, whoever fires it. Guns, cards, dice, balls, dauber and 
 | `index.js` | merges packs into `CHARMS` (old charms and new items are one table), `COMBOS`, `rollItems`, `finishes`, `combosOf` |
 | `engine.js` | `Items` (`g.items`): the numbers, the hooks, flying things, puddles, holes, friends, status effects |
 | `stage.js` | draws all that with instancing. `prizes.js`: pedestals and name cards. `bits.js`: trinkets in the hand |
+| `paper.js` | the cut paper look of all models: material and shape helpers |
 | `art.js` | drawing helpers for badges. `../ui/book.js`: the house book and the pause grid |
 
 Pack agents: only add `packs/<your letter>-<name>.js`. If you must touch `engine.js`, add one small general thing (a mod, a hook, a tool), never something for one item.
@@ -67,7 +68,9 @@ Damage: pass numbers through `I.dmg` once. `dm` in a hook is already final. Neve
 
 ### friends
 
-`pal: { prop, every, range, y, scale, act(I, p, e, s), fly(I, p, dt, s) }` floats beside you and acts every so many seconds on the nearest guest. `p.p` is where it is. Set `p.free` in `fly` to steer it yourself. Four at once at most. Models in the pack: `props: { cat: P => [P.part(P.ball(.4), '#fffaf0', 0, .2), ...] }`, about a metre tall, front to -Z.
+`pal: { prop, every, range, y, scale, act(I, p, e, s), fly(I, p, dt, s) }` floats beside you and acts every so many seconds on the nearest guest. `p.p` is where it is. Set `p.free` in `fly` to steer it yourself. Four at once at most. Models in the pack: `props: { cat: P => [P.part(P.ball(.4), '#fffaf0', 0, .2), ...] }`, about a metre tall, front to -Z. Friends turn their face to the player.
+
+Look: read `/STYLE.md`. No balls stuck together. `P` has `part(geo, col, x, y, z, rx, ry, rz)` and, from `paper.js`: `sculpt([stroke(...), lump(...)], { cell, melt })` for one soft form (cell about .035 to .045 for a metre), `lathe([[r, y], ...], colours)` for one turned form, `plate(points, thickness)` for a cut-out, `dot(x, y, w, h)` paints a flat oval on the form sculpted **last** (call it before the next `sculpt`), `eyes(x, y, size, tall)`, `spring`, `dip`. Three to six pieces, two or three colours. See them with `node test/items-props.cjs`.
 
 ## Status effects mix by themselves
 

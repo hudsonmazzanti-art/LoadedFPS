@@ -7,7 +7,7 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), me = (I, y = 1.1)
 const sin = (y, l) => V(-Math.sin(y) * l, 0, -Math.cos(y) * l);
 export default { name: 'moments',
   props: {
-    bellbomb: P => [P.part(P.ball(.3), P.INK), P.part(P.cyl(.09, .09, .12), '#e2ad45', 0, .32), P.part(P.cyl(.02, .02, .2, 5), P.WHITE, .04, .44, 0, 0, 0, -.5), P.part(P.box(.34, .1, .06), '#c4412f', 0, 0, -.3), P.part(P.ball(.07, 7), P.WHITE, -.1, .14, -.27), P.part(P.ball(.07, 7), P.WHITE, .1, .14, -.27)],
+    bellbomb: P => { const { part, lathe, sculpt, lump, eyes, INK, WHITE } = P; return [part(sculpt([lump([0, 0, 0], [.3, .3, .3])], { cell: .04 }), INK), ...eyes(.11, .02, .075, 1.6), lathe([[.24, .18], [.26, .22], [.22, .42], [0, .44]], ['#e2ad45', '#c4412f', '#c4412f'], 20), part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[.05, .42, 0], [.1, .56, 0], [.24, .6, 0]].map(q => new THREE.Vector3(...q))), 6, .022, 5), WHITE)]; },
   },
   items: {
     tantrum: { tier: 1, name: 'Temper tantrum', desc: 'When you get hurt, ten shots fly out in every direction', col: COL.red, bit: 'bomb', on: { hurt(I, h, s) { if (s.t > I.t) return; s.t = I.t + .9; const q = I.combo('dramaqueen'); I.ring(me(I), q ? 9 : 9, I.dmg(q ? 70 : 38), { turn: Math.random(), q: .8, pierce: 1, bounce: q ? 2 : 0 }); I.say('Hey!', me(I, 1.6).add(sin(I.g.player.yaw, 3)), COL.red); I.snd('explode', null, .5, 1.6); } }, art: g(o(50, 52, 32, R) + p('M32 64q18-12 36 0-4 14-18 14t-18-14z', K) + l('M30 34l14 8M70 34l-14 8', K, 6) + l('M22 14q-4 8 4 12M78 14q4 8-4 12M50 8v8', C, 6)) + eyes(50, 48, .7) },

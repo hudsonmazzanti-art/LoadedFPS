@@ -1,16 +1,17 @@
 // Prizes: after a round two or three pedestals rise out of the floor. Walk into one and it is yours, the others sink. No menu, no button.
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PAL, bossAt } from '../config.js';
 import { CHARMS, TIERS, charmInfo } from '../charms.js';
 import { PARTS } from '../charm-kit.js';
+import { paper } from './paper.js';
 import { charmSVG } from '../ui/charmart.js';
 import { COMBOS, rollItems, finishes } from './index.js';
 import { el } from '../ui/dom.js';
-const { part, box, ball, cyl, H, INK, WHITE } = PARTS, V = () => new THREE.Vector3(), a = V(), b = V(), ease = k => { const o = k - 1; return 1 + 2.7 * o * o * o + 1.7 * o * o; };
+const { H, INK, WHITE, lathe } = PARTS, V = () => new THREE.Vector3(), a = V(), b = V(), ease = k => { const o = k - 1; return 1 + 2.7 * o * o * o + 1.7 * o * o; };
 const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
 const TIME = 9; // seconds before they give up on you
-const column = big => { const c = big ? PAL.mustard : PAL.red, w = big ? 1.25 : 1; return mergeGeometries([part(cyl(.62 * w, .7 * w, .16, 16), INK, 0, .08), part(cyl(.52 * w, .58 * w, .14, 16), PAL.mustard, 0, .22), part(cyl(.34 * w, .42 * w, .5, 14), c, 0, .54), ...[0, 1, 2, 3, 4, 5].map(i => part(box(.07, .46, .07), WHITE, Math.sin(i * H * 2 / 3) * .39 * w, .54, Math.cos(i * H * 2 / 3) * .39 * w)), part(cyl(.52 * w, .4 * w, .12, 16), PAL.mustard, 0, .85), part(cyl(.44 * w, .46 * w, .07, 16), '#7a1420', 0, .94), ...(big ? [0, 1, 2, 3, 4, 5, 6, 7].map(i => part(ball(.07, 7), WHITE, Math.sin(i * H / 2) * .62, .85, Math.cos(i * H / 2) * .62)) : [])]); };
+// a circus tub: one turned form, striped like the tents
+const column = big => { const w = big ? 1.25 : 1, c = big ? PAL.mustard : PAL.red, e = big ? PAL.red : PAL.mustard; return lathe([[.7, 0], [.7, .14], [.56, .17], [.36, .82], [.56, .86], [.56, .99], [.48, 1], [0, 1]].map(([r, y]) => [r * w, y]), (i, j) => i === 2 ? (j % 4 < 2 ? c : WHITE) : i > 4 ? '#7a1420' : i === 1 || i === 3 ? INK : e, 32); };
 const imgs = {}; const badge = id => imgs[id] ||= new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(charmSVG(id).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" ').replace(/ class="[^"]*"/, '')); });
 const wrap = (x, t, w) => { const o = []; let l = ''; for (const k of t.split(' ')) { const n = l ? l + ' ' + k : k; if (x.measureText(n).width > w && l) { o.push(l); l = k; } else l = n; } o.push(l); return o; };
 
@@ -19,7 +20,7 @@ export class Prizes {
   get busy() { return this.list.length > 0 && this.live; }
   reset() { this.queue.length = 0; this.showT = 0; this.card?.remove(); this.card = null; }
   slot() {
-    const s = this.pool.pop(); if (s) return s; const o = new THREE.Group(), M = this.mat ||= new THREE.MeshLambertMaterial({ vertexColors: true }), col = new THREE.Mesh(this.gA ||= column(false), M), big = new THREE.Mesh(this.gB ||= column(true), M);
+    const s = this.pool.pop(); if (s) return s; const o = new THREE.Group(), M = this.mat ||= paper(), col = new THREE.Mesh(this.gA ||= column(false), M), big = new THREE.Mesh(this.gB ||= column(true), M);
     const plane = (w, h, W, Hh) => { const c = document.createElement('canvas'); c.width = W; c.height = Hh; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: .04, fog: false, side: THREE.DoubleSide })); m.c = c; m.t = t; return m; };
     const icon = plane(.8, .8, 192, 192), sign = plane(1.72, 1.02, 688, 408), halo = new THREE.Mesh(new THREE.TorusGeometry(.8, .05, 6, 32).rotateX(H), new THREE.MeshBasicMaterial({ color: PAL.mustard, fog: false })); for (const m of [col, big, icon, sign, halo]) { m.frustumCulled = false; o.add(m); } o.visible = false; return { o, col, big, icon, sign, halo };
   }
