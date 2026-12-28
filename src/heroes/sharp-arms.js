@@ -67,7 +67,7 @@ export const ARMS = {
   rake: {
     near: H => H.g.enemies.some(e => ok(e) && inLane(H, e, 4.3, 1.5)),
     stroke(H, w, u, echo) {
-      const g = H.g, first = u.first, fx = g.items.born({}), shove = this.near(H); if (!echo) { H.rakeU = 0; H.rakeShove = shove; H.rakeYaw = g.player.yaw; H.rakeR = g.items.reach(); }
+      const g = H.g, first = u.first, fx = g.items.born({}), shove = ARMS.rake.near(H); if (!echo) { H.rakeU = 0; H.rakeShove = shove; H.rakeYaw = g.player.yaw; H.rakeR = g.items.reach(); }
       g.after((shove ? .13 : .21) / Math.min(1.6, g.stat.rate), () => {
         if (!live(H, u)) return; g.items.carry(fx); const P = g.player, len = (shove ? 5 : w.close) * g.items.reach(), L = g.enemies.filter(e => ok(e) && inLane(H, e, len, 1.45)).sort((p, q) => p.d - q.d).slice(0, 9); let cards = [echo];
         if (!echo) { if (H.hold || !H.st.hand.length) return; if (!L.length && g.kit.has('bounce') && !g.props.length) H.st.draws++; cards = H.take(clamp(L.length, 1, 3)); H.read(); H.sync(); }
@@ -91,7 +91,7 @@ export const ARMS = {
   pin: {
     /** pin a card on e, or on the wall when e is null */
     stick(H, q, e, at, n) {
-      if (e?.dead) { return this.hop(H, { card: q.card, w: q.w, k: q.k, fx: q.fx, fk: q.fk }, at); } if (H.pins.length >= 18) this.pop(H, H.pins[0], 0, .6); const m = meshFor(H, q.card), p = { m, e, card: q.card, w: q.w, k: q.k, fx: q.fx, fk: q.fk, t: 0, at: V().copy(at), o: V(), r: 0 }; m.scale.setScalar(.36);
+      if (e?.dead) { return ARMS.pin.hop(H, { card: q.card, w: q.w, k: q.k, fx: q.fx, fk: q.fk }, at); } if (H.pins.length >= 18) ARMS.pin.pop(H, H.pins[0], 0, .6); const m = meshFor(H, q.card), p = { m, e, card: q.card, w: q.w, k: q.k, fx: q.fx, fk: q.fk, t: 0, at: V().copy(at), o: V(), r: 0 }; m.scale.setScalar(.36);
       if (e) { p.o.set(at.x - e.pos.x, clamp(at.y - e.pos.y, .4, e.h * .9), at.z - e.pos.z); const l = Math.hypot(p.o.x, p.o.z) || 1, R = e.r * .95; p.o.x *= R / l; p.o.z *= R / l; p.y0 = e.yaw || 0; p.r = Math.atan2(p.o.x, p.o.z); } else { p.at.addScaledVector(n, .06); a.copy(p.at).add(n); m.position.copy(p.at); m.lookAt(a); p.wall = 5; } p.z = Math.random() - .5; H.pins.push(p); H.g.sfx('pin_stick', at, .6, .95 + Math.random() * .15);
     },
     /** whoever wore it is gone: the card flies on to the next one */
@@ -105,14 +105,14 @@ export const ARMS = {
   },
   // ------------------------------------------------ Full Circle: a ring of cards at your belt
   ring: {
-    send(H, sent, o, d, w, k, first) { for (const x of sent) { if (H.ring.length >= w.load + 2) this.fly(H); const m = meshFor(H, x), F = H.g.items.born({}); H.ring.push({ card: x, m, w, k, first, u: H.g.gun, t: 0, fx: F.fx, fk: F.fk, hit: new Map() }); H.g.sfx('ring_add', null, .7, .9 + H.ring.length * .07); } if (H.ring.length >= w.load + (H.charm('triple') ? 2 : 0)) H.ringGo = .22; },
+    send(H, sent, o, d, w, k, first) { for (const x of sent) { if (H.ring.length >= w.load + 2) ARMS.ring.fly(H); const m = meshFor(H, x), F = H.g.items.born({}); H.ring.push({ card: x, m, w, k, first, u: H.g.gun, t: 0, fx: F.fx, fk: F.fk, hit: new Map() }); H.g.sfx('ring_add', null, .7, .9 + H.ring.length * .07); } if (H.ring.length >= w.load + (H.charm('triple') ? 2 : 0)) H.ringGo = .22; },
     fly(H) { // the whole ring leaves, one card after another, each to its own target
       const g = H.g, L = H.ring.splice(0), t = H.target(a, 45), T = g.enemies.filter(e => ok(e) && (e === t || e.d < 26)).sort((p, q) => (p === t ? -9 : p.d) - (q === t ? -9 : q.d)); H.ringGo = 0; if (!L.length) return; g.sfx('ring_go', null, 1); g.addShake(.25);
       L.forEach((r, i) => { const e = T.length ? T[t ? (i % 2 ? (i >> 1) % T.length : 0) : i % T.length] : null, p = r.m.position; drop(H, r.m); a.copy(p); b.set(p.x - g.player.pos.x, .8, p.z - g.player.pos.z).normalize(); if (!e) { b.set(0, 0, -1).applyQuaternion(g.camera.quaternion); } H.toss(r.card, a, b, r.w, 1.35 * r.k, r.first && !i, e); });
     },
     played(H) { if (H.ring.length) H.ringGo = Math.max(H.ringGo || 0, .05); },
     tick(H, dt) {
-      const g = H.g, L = H.ring, P = g.player.pos, n = L.length; if (!n) return; H.ringA = (H.ringA || 0) + dt * (H.ringGo > 0 ? 13 : 5.2); const go = H.ringGo > 0; if (go && (H.ringGo -= dt) <= 0) return this.fly(H); H.ringR = (H.ringR ?? 2.5) + ((go ? 1.5 : 2.5) - (H.ringR ?? 2.5)) * Math.min(1, dt * 8);
+      const g = H.g, L = H.ring, P = g.player.pos, n = L.length; if (!n) return; H.ringA = (H.ringA || 0) + dt * (H.ringGo > 0 ? 13 : 5.2); const go = H.ringGo > 0; if (go && (H.ringGo -= dt) <= 0) return ARMS.ring.fly(H); H.ringR = (H.ringR ?? 2.5) + ((go ? 1.5 : 2.5) - (H.ringR ?? 2.5)) * Math.min(1, dt * 8);
       for (let i = n - 1; i >= 0; i--) { const r = L[i]; r.t += dt; const want = i / n * PI * 2; r.a = r.a === undefined ? want : r.a + (want - r.a) * Math.min(1, dt * 7); const w = H.ringA + r.a, e = ease(r.t * 4), R = H.ringR * e * (1 + r.fx.size * .1); r.m.position.set(P.x + Math.cos(w) * R, P.y + 1.02 + .16 * Math.sin(w * 2 + i) + .3 * (1 - e), P.z + Math.sin(w) * R); r.m.rotation.set(-PI / 2 + .75, -w - PI / 2, r.t * 11, 'YXZ'); r.m.scale.setScalar(.45 * e * (1 + r.fx.size * .3));
         for (const q of g.enemies) if (ok(q) && Math.hypot(q.pos.x - r.m.position.x, q.pos.z - r.m.position.z) < q.r + .5 && Math.abs(q.pos.y - P.y) < 2.4 && !(r.hit.get(q) > r.t - .45)) { r.hit.set(q, r.t); touch(H, r.w, r.u, r, r.card, q, .5, false); if (!q.dead) g.kit.push(q, P.x, P.z, 4, 0); }
         for (const s of g.shots) if (!s.mine && !s.mortar && s.life > 0 && Math.hypot(s.pos.x - r.m.position.x, s.pos.z - r.m.position.z) < .95 && Math.abs(s.pos.y - P.y - 1) < 1.9) { s.life = 0; g.fx.sparkle(s.pos, PAL.teal); g.sfx('ricochet', s.pos, .5, 1.5); drop(H, r.m); L.splice(i, 1); break; } }

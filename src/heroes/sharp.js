@@ -51,7 +51,7 @@ class Sharp extends Hero {
   wants(w) { return w.close ? ARMS.wants(this, w) : null; }
   // ---- the deck
   beginReload(first) { this.each(s => { if (s.dealT > 0 || first && s.hand.length || !first && this.g.gun.cfg.two && s.draws > 0) return; this.deal(.12); }); this.sync(); return true; }
-  deal(wait) { const s = this.st, g = this.g; s.dealT = wait + .62 * (g.gun.cfg.quick || 1) / (1 + .12 * this.perk('quick')); s.wait = s.dealT - .34; s.hand = []; s.read = NONE; s.held.clear(); s.stale = false; s.auto = s.used = s.thrown = 0; this.sync(); }
+  deal(wait) { const s = this.st, g = this.g; s.dealT = wait + .62 * (g.gun.cfg.quick || 1) / (1 + .12 * this.perk('quick')); s.wait = Math.max(.06, s.dealT - .34); s.hand = []; s.read = NONE; s.held.clear(); s.stale = false; s.auto = s.used = s.thrown = 0; this.sync(); }
   dealt() {
     const s = this.st, g = this.g, w = g.gun.cfg; s.deck = this.pack(this.charm('joker')); s.hand = []; s.max = s.draws = w.mag + this.perk('cuff') + s.carry; s.carry = 0;
     for (let i = 0; i < this.size; i++) s.hand.push(this.slot(s.deck.pop(), i * .045));
@@ -158,7 +158,7 @@ class Sharp extends Hero {
   }
   /** a finished hand, or the best one when the draws are gone, plays itself after a short beat, as long as there is someone to hit */
   autoPlay(dt, go = () => this.play()) {
-    const s = this.st, g = this.g; if (!this.hold) { s.auto = 0; return; } if (!g.gun.cfg.two || this.all().every(q => q.read.i >= 4 || q.draws <= 0 || q.dealT > 0)) g.fireCd = Math.max(g.fireCd, .15); if (g.state !== 'fight' || !g.enemies.some(e => !e.dead && e.spawnT > .3)) { s.auto = Math.min(s.auto, .3); return; }
+    const s = this.st, g = this.g; if (!this.hold) { s.auto = 0; return; } if (!g.gun.cfg.two || this.all().every(q => q.read.i >= this.good || q.draws <= 0 || q.dealT > 0)) g.fireCd = Math.max(g.fireCd, .15); if (g.state !== 'fight' || !g.enemies.some(e => !e.dead && e.spawnT > .3)) { s.auto = Math.min(s.auto, .3); return; }
     const o = s.auto, w = (s.read.i >= this.good ? .42 : .8) * (g.gun.cfg.quick || 1); s.auto += dt; if (s.auto < w || (o >= w && (s.auto * 10 | 0) === (o * 10 | 0))) return; const i = s.read.i, e = this.target(a), l = e ? Math.hypot(e.pos.x - g.player.pos.x, e.pos.z - g.player.pos.z) : 0;
     if (e ? l < (i === 4 ? 21 : i === 8 ? 9 : 99) || s.auto > 2 : g.props.length || (i < 4 && s.auto > 2.5)) go(); // no one in front: a good hand waits, a poor one is swapped for new cards
   }
