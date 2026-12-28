@@ -172,14 +172,15 @@ export const MAPS = [
   { id: 'cardroom',  name: 'The House of Cards',  boss: true },
   { id: 'bankroom',  name: 'The Piggy Bank',      boss: true },
   { id: 'stage',     name: 'The Main Stage',      boss: true },
-  { id: 'paddock',   name: 'The Homestretch',     boss: true },
-  { id: 'playfield', name: 'The Pinball Parlour', boss: true },
-  { id: 'midnight', name: 'The Midnight Room', boss: true },
-  { id: 'studio',    name: 'Studio Seven',        boss: true },
   // levels: four zones to walk through, one a round. See world/LEVELS.md
   { id: 'hotel',     name: 'The Grand Hotel',     big: true },
   { id: 'showboat',  name: 'The Showboat',        big: true },
   { id: 'backhouse', name: 'Back of House',       big: true },
+  // rooms of the stand-in bosses. Last, so that the numbers above stay put
+  { id: 'paddock',   name: 'The Homestretch',     boss: true },
+  { id: 'playfield', name: 'The Pinball Parlour', boss: true },
+  { id: 'midnight', name: 'The Midnight Room', boss: true },
+  { id: 'studio',    name: 'Studio Seven',        boss: true },
 ];
 export const mapIndex = id => MAPS.findIndex(m => m.id === id);
 // plan: five room ids, one an act, made fresh for every run. Without one it is the old order
