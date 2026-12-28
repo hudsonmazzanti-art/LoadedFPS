@@ -41,7 +41,7 @@ const geos = {}; export const GEO = { // item packs add their own props here
   },
 };
 const mesh = k => { const m = new THREE.Mesh(geos[k] ||= mergeGeometries(GEO[k]()), material()); m.frustumCulled = false; m.visible = false; return m; };
-export const prewarmProps = (scene, compile) => { const ms = Object.keys(GEO).map(k => { const m = mesh(k); m.visible = true; scene.add(m); return m; }); compile(); for (const m of ms) scene.remove(m); };
+export const propMeshes = () => Object.keys(GEO).map(k => () => { const m = mesh(k); m.visible = true; return m; }); // one of each, to be made ready ahead
 
 export class CharmKit {
   constructor(game) {

@@ -20,7 +20,8 @@ export function createWarm(renderer, camera, target) {
     for (let i = 0; !ready && i < 90; i++) yield 'wait'; // the driver builds shaders on its own threads
     for (const m of ms) {
       for (const mt of [].concat(m.material)) { for (const v of [...Object.values(mt), ...Object.values(mt.uniforms || {}).map(u => u?.value)]) if (v?.isTexture && !v.isRenderTargetTexture && v.image && !seen.has(v)) { seen.add(v); yield (v.image.width || 0) * (v.image.height || 0) > 6e5 ? 'big' : 0; renderer.initTexture(v); yield; } seen.add(mt); }
-      yield (m.geometry.attributes.position?.count || 0) > 9000 ? 'big' : 0; const c = copy(m); S.add(c); into(() => renderer.render(S, cam)); S.remove(c); seen.add(m.geometry); yield;
+      yield (m.geometry.attributes.position?.count || 0) > 9000 ? 'big' : 0; const c = copy(m), q = m.geometry, none = q.instanceCount === 0; if (c.isInstancedMesh && !c.count) c.count = 1; if (none) q.instanceCount = 1; // an empty pool would draw nothing, and the driver only finishes a shader when something is drawn with it
+      S.add(c); into(() => renderer.render(S, cam)); S.remove(c); if (none) q.instanceCount = 0; seen.add(q); yield;
     }
   }
   return {

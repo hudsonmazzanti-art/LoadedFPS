@@ -566,29 +566,32 @@ function renderOffline(oc) {
     if (p && p.then) p.then(res, rej);
   });
 }
+// the finishing passes run in bites of a few ms, so making a long note never holds up a frame
+const breathe = (() => { let port, q = []; return () => new Promise(r => { if (!port) { const c = new MessageChannel(); c.port1.onmessage = () => q.shift()?.(); port = c.port2; } q.push(r); port.postMessage(0); }); })();
+async function bites(n, f) { let t = nowMs(); for (let i = 0; i < n; i += 4096) { f(i, Math.min(n, i + 4096)); if (nowMs() - t > 3) { await breathe(); t = nowMs(); } } }
 async function bake(def, seed, freq, rate = SR) {
   const ch = def.ch || 1; let oc; try { oc = new (OAC())(ch, Math.ceil((def.d + 0.03) * rate), rate); } catch (e) { oc = new (OAC())(ch, Math.ceil((def.d + 0.03) * SR), SR); }
   def.f(new Synth(oc, seed), freq);
   const src = await renderOffline(oc);
   // saturate, then set loudness
   const data = []; let peak = 1e-6;
-  for (let c = 0; c < ch; c++) { const x = src.getChannelData(c); data.push(x); for (let i = 0; i < x.length; i++) peak = Math.max(peak, Math.abs(x[i])); }
-  const dr = def.dr || 0.8, k = dr / peak, len = data[0].length, W = 4410, H = 1102;
+  for (let c = 0; c < ch; c++) { const x = src.getChannelData(c); data.push(x); await bites(x.length, (a, b) => { for (let i = a; i < b; i++) { const y = Math.abs(x[i]); if (y > peak) peak = y; } }); }
+  const dr = def.dr || 0.8, k = dr / peak, len = data[0].length, W = 4410;
   let loud = 1e-9; peak = 1e-6;
   const pow = new Float32Array(len);
   for (const x of data) {
     let hp = 0;
-    for (let i = 0; i < len; i++) { const y = Math.tanh(x[i] * k); x[i] = y; peak = Math.max(peak, Math.abs(y)); hp += 0.03 * (y - hp); const z = y - hp; pow[i] += (z * z) / ch; } // ~210Hz highpass
+    await bites(len, (a, b) => { for (let i = a; i < b; i++) { const y = Math.tanh(x[i] * k); x[i] = y; peak = Math.max(peak, Math.abs(y)); hp += 0.03 * (y - hp); const z = y - hp; pow[i] += (z * z) / ch; } }); // ~210Hz highpass
   }
-  for (let s = 0; s < len; s += H) { let e = 0; for (let i = s; i < Math.min(len, s + W); i++) e += pow[i]; loud = Math.max(loud, e / W); }
+  { let e = 0; await bites(len, (a, b) => { for (let i = a; i < b; i++) { e += pow[i] - (i >= W ? pow[i - W] : 0); if (e > loud * W) loud = e / W; } }); }
   const g = def.lv === undefined ? 0.8 / peak : db(def.lv) / Math.sqrt(loud);
   const hot = peak * g > 0.95;
   const fade = 400;
-  for (const x of data) for (let i = 0; i < len; i++) {
+  for (const x of data) await bites(len, (a, b) => { for (let i = a; i < b; i++) {
     let y = x[i] * g; if (hot) y = 0.95 * Math.tanh(y / 0.95 * 1.05);
     if (i > len - fade) y *= (len - i) / fade;
     x[i] = y;
-  }
+  } });
   if (def.whole) return src;
   // drop the silence at the end: it only takes memory
   let end = 0; for (const x of data) { let i = len - 1; while (i > end && Math.abs(x[i]) < 0.0008) i--; end = Math.max(end, i); }

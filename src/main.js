@@ -13,12 +13,12 @@ import { paper } from './items/paper.js';
 import { bossProps } from './boss-games.js';
 import { createInput } from './input.js';
 import { createWeaponModel } from './weapons-art.js';
-import { createEnemyModel, prewarmEnemies } from './enemies-art.js';
+import { createEnemyModel, templateSteps } from './enemies-art.js';
 import { Game } from './game.js';
 import { HEROES } from './heroes/index.js';
 import { heroRank, perkCost, perkOpen, stakeOpen, weaponOpen, compOpen } from './progress.js';
 import * as PROG from './progress.js';
-import { prewarmProps } from './charm-kit.js';
+import { propMeshes } from './charm-kit.js';
 import { createPickup, createProjectile } from './weapons-art.js';
 import { weaponsOf } from './heroes/index.js';
 import * as CARDS from './cards.js';
@@ -97,7 +97,7 @@ function title() {
   ui.title({ bank: save.bank, best: save.best, weapon: { id: save.heroes[save.hero].weapon, name: WEAPONS[save.heroes[save.hero].weapon].name }, settings: S, hero: save.hero, rank: heroRank(save, save.hero), stake: save.heroes[save.hero].stake, first: save.runs === 0, canContinue: false, on: { play, shop, heroes, jobs, book, settings: () => settings(title), how: () => { screen = 'how'; ui.how({ hero: save.hero, on: { back: title } }); } } });
 }
 async function play() {
-  audio.unlock(); await ui.fade(true); setCast(false); ui.hideAll(); screen = 'game'; paused = false; try { game.start(); } catch (e) { console.error(e); throw e; } for (const t = performance.now(); warm.busy && performance.now() - t < 1100;) { warm.run(24, true); await new Promise(r => setTimeout(r, 0)); } if (game.running && screen === 'game' && !paused) input.lock(); ui.fade(false);
+  audio.unlock(); await ui.fade(true); setCast(false); ui.hideAll(); screen = 'game'; paused = false; try { game.start(); } catch (e) { console.error(e); throw e; } for (const t = performance.now(); warm.busy && performance.now() - t < (early ? 1100 : 4000);) { warm.run(24, true); await new Promise(r => setTimeout(r, 0)); } if (game.running && screen === 'game' && !paused) input.lock(); ui.fade(false);
 }
 game.onEnd = async r => { if (r === 'again') play(); else { await ui.fade(true); title(); ui.fade(false); } };
 game.onPause = () => { if (paused || !game.running) return; paused = true; input.setActive(false); audio.setMusic('off'); audio.setLowHealth(0); pauseMenu(); };
@@ -168,14 +168,16 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) audio
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (game.running) game.onPause(); }); canvas.addEventListener('webglcontextrestored', () => applyQuality());
 vols(); applyQuality(); fx.setReduceFlash(S.reduceFlash); filmSet(); touchSet();
 // first use of every guest, shot, pick-up and gun happens here, not in the middle of a fight
-function first() { warm.add((function* () {
-  const L = Object.keys(ENEMIES), F = { fog: world.fog }; for (const t of L) { if (game.pool[t]?.length) continue; const m = createEnemyModel(t); m.reset(); yield; yield* warm.touch([m.root], F); (game.pool[t] ||= []).push(m); }
+// The title does not wait for it: guests are shaped behind the title in the order they turn up, and Play waits only for the first four kinds
+let early = false; function first() { warm.add((function* () {
+  const L = Object.keys(ENEMIES).sort((a, b) => (ENEMIES[a].from || 99) - (ENEMIES[b].from || 99)), F = { fog: world.fog }; for (const t of L) { if (!early && !(ENEMIES[t].from <= 4)) early = true; if (game.pool[t]?.length) continue; if (early) yield 'big'; yield* templateSteps(t); const m = createEnemyModel(t); m.reset(); yield; yield* warm.touch([m.root], F); (game.pool[t] ||= []).push(m); }
   for (const f of [['drink', 'heart', 'die'].map(k => () => createPickup(k)), ['die', 'ball', 'chip', 'card', 'laser', 'shoe'].map(k => () => createProjectile(k))].flat()) { let o = null; try { o = f(); } catch {} yield; if (o) yield* warm.touch([o], F); }
   yield* warm.touch([fx.group || scene, game.chipMesh, ...game.ringPool], F); yield* warm.touch([fx.pools.near.mesh]);
+  for (const f of propMeshes()) { const m = f(); yield; yield* warm.touch([m], F); }
   for (const [m, fog] of standIns(paper)) yield* warm.touch([m], fog ? F : {});
   for (const f of bossProps(camera)) { const m = f(); yield; yield* warm.touch([m], F); }
 })()); }
 let gunsFor = ''; game.onRun = () => { warm.add((function* () { ui.wheelReady(PROG.modsFor(save, save.hero)); yield; })()); const k = save.hero + save.skin; if (k === gunsFor) return; gunsFor = k; const ids = weaponsOf(save.hero); warm.add((function* () { for (const id of ids) { const key = id + '|' + save.skin; if (!game.models[key]) { const m = createWeaponModel(id, save.skin); yield; game.models[key] ||= m; } yield* warm.touch([game.models[key].root]); } })()); };
-const boot = () => { prewarmEnemies(); title(); first(); prewarmProps(scene, () => renderer.compile(scene, camera)); const b = document.getElementById('boot'); b.dataset.done = 1; b.style.opacity = 0; setTimeout(() => b.remove(), 400); requestAnimationFrame(t => { clock = t; frame(t); }); };
+const boot = () => { title(); first(); const b = document.getElementById('boot'); b.dataset.done = 1; b.style.opacity = 0; setTimeout(() => b.remove(), 400); requestAnimationFrame(t => { clock = t; frame(t); }); };
 (document.fonts?.load ? Promise.race([Promise.all(['italic 40px Spicy Rice', '40px Spicy Rice', '40px "Bowlby One"', '600 20px "Grandstander"'].map(f => document.fonts.load(f, 'Loaded 0123'))).catch(() => {}), new Promise(r => setTimeout(r, 2500))]) : Promise.resolve()).then(() => setTimeout(boot, 30));
 if (__DEV__) Object.assign(window, { WARM: warm, NEXT: () => next, PR: () => pr, ITEMSX, PLAY: play, PROG, CARDS, CHARMSX, FILM: filmSet, G: game, UI: ui, R: renderer, SV: save, step, IN: input, AU: audio, CAM: camera, SCN: scene });
