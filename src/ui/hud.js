@@ -15,7 +15,7 @@ export function createHud(root, play) {
   const hud = el(`<div class="hud" hidden>
     <div class="h-low"></div><div class="h-frenzy">${bulbs(26, 6)}</div>
     <div class="h-hp"><div class="hp-row">${I.heart}<b class="num hp-n">100</b><span class="hp-max">100</span></div><div class="bar hp-bar"><i class="lag"></i><i class="fill"></i></div><div class="h-dash"></div></div>
-    <div class="h-side"><div class="h-info"><div class="h-wave"><b></b><span></span></div><div class="h-mod"></div><div class="h-charms"></div></div><div class="h-hand"><div class="hh-cards"></div><div class="hh-name"><span></span><b class="num"></b></div></div></div>
+    <div class="h-side"><div class="h-info"><div class="h-wave"><b></b><span></span></div><div class="h-mod"></div></div><div class="h-hand"><div class="hh-cards"></div><div class="hh-name"><span></span><b class="num"></b></div></div></div>
     <div class="h-top"><div class="h-pot">${I.chip}<b class="num pot-n">0</b><b class="num ride"></b></div>
       <div class="h-heat"><span class="ht-ic">${I.flame}</span><b class="num ht-n">1</b><div class="bar"><i class="fill"></i></div></div>
       <div class="h-boss"><b></b><div class="bar"><i class="lag"></i><i class="fill"></i></div><p class="bs-t"></p></div></div>
@@ -61,7 +61,6 @@ export function createHud(root, play) {
     if (set('wave', s.wave)) E.wave.innerHTML = `Wave ${s.wave}<small> of 25</small>`;
     if (set('left', s.boss ? 'b' : s.left)) E.left.textContent = s.boss ? '' : s.left > 0 ? s.left + ' left' : 'Clear';
     const mk = s.mod?.name || ''; if (set('mod', mk)) { E.mod.hidden = !mk; if (mk) { E.mod.textContent = mk; E.mod.style.setProperty('--c', s.mod.color); } }
-    const cn = s.charms?.length || 0; if (set('charms', cn)) { const box = q('.h-charms'); box.innerHTML = (s.charms || []).map(id => charmSVG(id)).join(''); box.hidden = !cn; }
     const bk = s.boss?.name || ''; if (set('boss', bk)) { E.boss.hidden = !bk; lagBoss = 1; hud.classList.toggle('bossy', !!bk); root.classList.toggle('bossing', !!bk); if (bk) { E.bossN.textContent = bk; anim(E.boss, [{ opacity: 0, transform: 'scaleX(.3)' }, { opacity: 1, transform: 'none' }], 600, { easing: SPRING }); } }
     const say = s.boss?.cue || ''; if (set('cue', say)) { E.cue.classList.toggle('on', !!say); hud.classList.toggle('cueing', !!say); if (say) { E.cue.textContent = say; anim(E.cue, [{ transform: 'translate(-50%,0) scale(1.2)' }, { transform: 'translate(-50%,0)' }], 220, { easing: SPRING }); } }
     if (set('heroId', s.heroId)) { const d = HEROES[s.heroId]?.hud, x = q('.h-hero'); x.innerHTML = (d?.css ? `<style>${d.css}</style>` : '') + (d?.html || ''); hud.dataset.hero = s.heroId; hud.classList.toggle('blade', s.heroId !== 'lucky' || s.weapon?.id === 'sword'); d?.mount?.(x); }

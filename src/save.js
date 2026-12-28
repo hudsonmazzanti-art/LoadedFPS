@@ -6,6 +6,7 @@ export const DEFAULT_SETTINGS = { sens: 1, aimHelp: 'normal', autoFire: true, sf
 const fresh = () => ({
   bank: 0, best: { wave: 0, pot: 0 }, weapons: { snake: true }, weapon: 'snake', skins: { house: true }, skin: 'house',
   comps: {}, runs: 0, tutorial: false, settings: { ...DEFAULT_SETTINGS }, totals: { kills: 0, jackpots: 0 },
+  book: { items: {}, combos: {} }, // everything ever picked up
   jobs: {}, counts: {}, // house jobs: done, and how far along the ones that add up are
 });
 const num = (v, d) => (Number.isFinite(v) ? v : d);
@@ -26,6 +27,7 @@ export function loadSave() {
   if (o.settings?.aimAssist === false && !o.settings.aimHelp) s.settings.aimHelp = 'off'; if (!['off', 'normal', 'strong'].includes(s.settings.aimHelp)) s.settings.aimHelp = 'normal';
   s.settings.buttonSize = Math.min(1.4, Math.max(.8, s.settings.buttonSize));
   s.totals = { kills: num(o.totals?.kills, 0), jackpots: num(o.totals?.jackpots, 0) };
+  for (const q of ['items', 'combos']) for (const k of Object.keys(o.book?.[q] || {}).slice(0, 999)) if (/^\w{1,24}$/.test(k) && k !== '__proto__' && o.book[q][k]) s.book[q][k] = 1;
   for (const j of JOBS) { if (o.jobs?.[j.id]) s.jobs[j.id] = true; const c = num(o.counts?.[j.id], 0); if (c > 0) s.counts[j.id] = c; }
   heroSave(s, o); if (!o.heroes) s.heroes.lucky.xp = Math.min(1500, Math.round(s.best.wave * 20 + s.runs * 25)); // played before ranks existed: those runs count
   settle(s); return s;

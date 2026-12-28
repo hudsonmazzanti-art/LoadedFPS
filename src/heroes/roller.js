@@ -36,24 +36,24 @@ class Roller extends Hero {
     // aim so the dice arrive where the crosshair points, whatever the distance
     const w = g.space.ray(o.x, o.y, o.z, d.x, d.y, d.z, 34).t, e = g.castEnemy(o, d, w, null, .2), pr = g.props.length ? g.castProp(o, d, w) : null, far = Math.max(2.5, Math.min(w, e.e ? e.t : 99, pr ? pr.t : 99)), sp = (B ? 15 : F ? 25 : 28) * fast, tgt = a.copy(o).addScaledVector(d, far).clone(), rx = b.crossVectors(d, UP).normalize().clone();
     const roll = { id: g.volleyId, cfg, dice: [], hit: false, t: 0, void: false, F, B }, list = B ? [[0, 0, 'big', 'red']] : F ? [[-.10, 0, 'red', 'red'], [.10, .02, 'red', 'red'], [-.22, .10, 'ivory', 'ivory'], [.22, .08, 'ivory', 'ivory'], [0, .2, 'ivory', 'ivory']] : [[-.17, 0, 'red', 'red'], [.17, .02, 'red', 'red']];
-    if (this.charm('b_third') && !B) list.push([0, .16, 'ivory', 'gold']); if (g.kit.has('triple')) for (const s of [-1, 1]) list.push([s * .3, .05, 'ivory', 'ivory', s * .20]);
+    if (this.charm('b_third') && !B) list.push([0, .16, 'ivory', 'gold']); for (const s of g.items.fan()) list.push([s * .3, .05, 'ivory', 'ivory', s * .20]);
     for (const [x, y, size, look, side] of list) {
-      const r = R[size] * fat, m = this.pool[look]?.pop() || dieMesh(look); g.scene.add(m); m.visible = true; m.scale.setScalar(r * 2);
+      const r = R[size] * fat * (1 + g.items.cur.size * .4), m = this.pool[look]?.pop() || dieMesh(look); g.scene.add(m); m.visible = true; m.scale.setScalar(r * 2);
       const p = mz.clone().addScaledVector(rx, x); p.y += y - (B ? .25 : 0); if (g.space.ray(o.x, o.y, o.z, (p.x - o.x) / 1, (p.y - o.y) / 1, (p.z - o.z) / 1, 1).solid) p.copy(o); // never start inside a wall
       const v = c.copy(tgt).addScaledVector(rx, x * (F ? 1.6 : .8)); if (F) v.add(n.set(rnd(-1, 1), rnd(-.7, .7), rnd(-1, 1)).multiplyScalar(far * .045)); v.sub(p); const T = v.length() / sp; v.divideScalar(T || 1); v.y += .5 * G0 * T; if (side) v.addScaledVector(rx, side * sp);
-      const D = { m, look, size, r, p, v: v.clone(), q: new THREE.Quaternion().random(), w: V(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize().multiplyScalar(rnd(14, 24)).addScaledVector(rx, -14), t: 0, hits: new Map(), n: 0, face: 0, roll, count: look === 'red', bounces: 0, chalk: this.charm('b_chalk') ? 1 : 0, last: null };
+      const D = { m, look, size, r, p, v: v.clone(), q: new THREE.Quaternion().random(), w: V(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize().multiplyScalar(rnd(14, 24)).addScaledVector(rx, -14), t: 0, hits: new Map(), n: 0, face: 0, roll, count: look === 'red', bounces: 0, chalk: this.charm('b_chalk') ? 1 : 0, last: null }; { const F = g.items.born(D).fx; D.chalk += F.bounce + F.pierce; }
       this.dice.push(D); roll.dice.push(D);
     }
     this.rolls.push(roll); return true;
   }
   free(D) { D.m.visible = false; this.g.scene.remove(D.m); (this.pool[D.look] ||= []).push(D.m); }
   hit(D, e, d) {
-    const g = this.g, was = D.hits.get(e) ?? 0, B = D.size === 'big'; D.last = e; if (was && D.t - was < (B ? .35 : .28)) return false; D.hits.set(e, D.t); D.roll.hit = true; const top = D.p.y > e.pos.y + e.cfg.head.y - e.cfg.head.r * 1.1 && D.p.y < e.pos.y + e.h + .4, k = (D.n++ ? .6 : 1) * (D.size === 'ivory' ? .6 : 1) * this.k, c0 = D.roll.cfg;
+    const g = this.g; g.items.carry(D); const was = D.hits.get(e) ?? 0, B = D.size === 'big'; D.last = e; if (was && D.t - was < (B ? .35 : .28)) return false; D.hits.set(e, D.t); D.roll.hit = true; const top = D.p.y > e.pos.y + e.cfg.head.y - e.cfg.head.r * 1.1 && D.p.y < e.pos.y + e.h + .4, k = (D.n++ ? .6 : 1) * (D.size === 'ivory' ? .6 : 1) * this.k, c0 = D.roll.cfg;
     const keep = g.volleyId, pr = g.procs; g.volleyId = D.roll.id; g.procs = 1; const kk = k * (this.card('S10') ? 1 + .06 * Math.round(10 * clamp((e.pos.distanceTo(g.player.pos) - 3) / 10, 0, 1)) : 1), cf = (c0['k' + kk.toFixed(2)] ||= { ...c0, dmg: c0.dmg * kk });
     g.bulletHit(e, cf, g.gun, top && !B, D.t * 20, a.copy(D.p), d); if (this.card('S11')) g.kit.push(e, D.p.x - d.x, D.p.z - d.z, 5, 2); g.volleyId = keep; g.procs = pr; g.sfx('bones_tick', D.p, .9, B ? .6 : rnd(.9, 1.1)); return true;
   }
   step(D, dt) {
-    const g = this.g, B = D.size === 'big', Q1 = this.card('C11') ? .55 : 1; D.t += dt; if (D.face) return; D.v.y -= G0 * dt; let left = dt;
+    const g = this.g, B = D.size === 'big', Q1 = this.card('C11') ? .55 : 1; D.t += dt; if (D.face) return; if (D.t < 1.4) g.items.fly(D, D.p, D.v, dt, D.r, !D.n || D.chalk > 0); D.v.y -= G0 * dt; let left = dt;
     for (let i = 0; i < 3 && left > 1e-5; i++) {
       const l = D.v.length(); if (l < 1e-4) break; const d = a.copy(D.v).divideScalar(l).clone(), st = l * left, h = g.space.ray(D.p.x, D.p.y, D.p.z, d.x, d.y, d.z, st + D.r), wall = h.solid, wt = Math.max(0, h.t - D.r), nx = h.nx, ny = h.ny, nz = h.nz;
       const pr = g.props.length && D.t < 1.2 ? g.castProp(D.p, d, Math.min(st, wt) + .2) : null; if (pr && D.prop !== pr.e) { D.prop = pr.e; const keep = g.volleyId; g.volleyId = D.roll.id; g.hitProp(pr.e, D.roll.cfg, a.copy(D.p)); g.volleyId = keep; D.roll.hit = true; D.v.multiplyScalar(-.3); D.v.y += 3; break; }
@@ -79,6 +79,7 @@ class Roller extends Hero {
   settle(r) {
     const g = this.g, red = r.dice.filter(d => d.count), at = red.reduce((s, d) => s.add(d.p), V()).divideScalar(red.length); this.count.rolls++;
     if (!r.hit) g.kit.onMiss(at, r.cfg.dmg * this.k * g.dmgMul() * .75, 0);
+    { let n = 0; for (const d of r.dice) if (n++ < 3) { g.items.carry(d); g.items.end(V(d.p.x, d.p.y + .3, d.p.z), V(d.p.x - g.player.pos.x, 0, d.p.z - g.player.pos.z), r.cfg.dmg * .8 * this.k * g.dmgMul(), r.hit); } } g.items.load();
     for (const d of r.dice) if (!d.count) { const twin = d.look === 'gold' || red.some(x => x.face === d.face); this.pop(d.p, twin ? 2.3 : 1.2, (twin ? 40 : 14) * (d.look === 'gold' ? 1.3 : 1), twin ? PAL.mustard : PAL.cream, !twin); if (twin && r.F) g.fx.sparkle(d.p, PAL.mustard); }
     if (this.card('S14')) for (const d of red) this.leave(d);
     let x, y; if (r.B) { x = red[0].face; if (!this.held) { this.held = x; this.last = [x, 0]; HANDS.held = 1; this.say(String(x), PAL.cream, a.copy(at).setY(at.y + 1.1)); this.pop(at, 2.8, 24 + x * 7, PAL.cream); return; } y = this.held; this.held = 0; HANDS.held = 0; [x, y] = [y, x]; } else [x, y] = [red[0].face, red[1].face];
@@ -86,7 +87,7 @@ class Roller extends Hero {
   }
   pop(at, R0, dm, col, quiet) { // a die going off where it lies. Everything here goes through the normal damage rules, so a guarded boss shrugs it off
     const g = this.g, d = dm * this.k * g.dmgMul(), p = at.clone(); if (R0 > 2) g.fx.explosion(p, R0, col); else g.fx.ring(a.copy(p).setY(p.y + .05), R0, col, .25); if (!quiet) g.sfx('explode', p, Math.min(.8, .22 + R0 * .09), 1.6 - R0 * .13);
-    for (const e of [...g.enemies]) { if (e.dead || e.spawnT < .25) continue; const l = Math.hypot(e.pos.x - p.x, e.pos.y + e.h * .4 - p.y, e.pos.z - p.z) - e.r; if (l < R0) g.damage(e, d * (1 - .4 * Math.max(0, l) / R0), 'normal'); }
+    for (const e of [...g.enemies]) { if (e.dead || e.spawnT < .25) continue; const l = Math.hypot(e.pos.x - p.x, e.pos.y + e.h * .4 - p.y, e.pos.z - p.z) - e.r; if (l < R0) { g.damage(e, d * (1 - .4 * Math.max(0, l) / R0), 'normal'); if (g.items.any) g.items.touch(e, .5); } }
   }
   // dice nobody picked up: they lie there until somebody walks into them
   leave(D) { const i = this.dice.indexOf(D); if (i < 0) return; this.dice.splice(i, 1); D.life = 9; this.mines.push(D); if (this.mines.length > 10) this.free(this.mines.shift()); }
@@ -131,7 +132,7 @@ class Roller extends Hero {
   }
   // the house pays: giant golden dice fall out of the sky on whoever is around
   pay(size, at, txt, point) {
-    const g = this.g, big = Math.min(size + this.streak, 11), N0 = clamp(1 + (point ? this.streak : 0) + (size > 5 ? 1 : 0), 1, 5), N = N0 + (this.card('D13') ? 2 : 0), seen = [], dm = (point ? 95 : 72) + size * 10; HANDS.win = 0; HANDS.hot = this.streak; g.sfx('bones_win', null, point ? 1 : .6, 1 + Math.min(this.streak, 8) * .03); this.say(txt, PAL.mustard, a.copy(at).setY(at.y + 1.7));
+    const g = this.g; g.items.trick(size > 7 ? 3 : point ? 2 : 1); const big = Math.min(size + this.streak, 11), N0 = clamp(1 + (point ? this.streak : 0) + (size > 5 ? 1 : 0), 1, 5), N = N0 + (this.card('D13') ? 2 : 0), seen = [], dm = (point ? 95 : 72) + size * 10; HANDS.win = 0; HANDS.hot = this.streak; g.sfx('bones_win', null, point ? 1 : .6, 1 + Math.min(this.streak, 8) * .03); this.say(txt, PAL.mustard, a.copy(at).setY(at.y + 1.7));
     for (let i = 0; i < N; i++) { const e = g.nearest(seen.at(-1)?.pos || at, 24, seen), p = e ? V(e.pos.x, 0, e.pos.z) : !i ? at : i >= N0 && seen[0] ? V(seen[0].pos.x + rnd(-1.6, 1.6), 0, seen[0].pos.z + rnd(-1.6, 1.6)) : i >= N0 ? V(at.x + rnd(-2, 2), 0, at.z + rnd(-2, 2)) : null; if (e) seen.push(e); if (!p) continue; p.y = g.space.groundAt(p.x, p.z, .4, 1); this.drop(p, .8 + big * .055, dm, 3 + big * .13, point ? (i & 1 ? this.last[1] : this.last[0]) : 6, i * .10, e); }
     if (point) { this.wow = .55; g.dumpChips(a.copy(at).setY(at.y + .6), Math.min(12, 3 + this.streak * 2), 3 + g.wave * .5 + this.streak * 2); g.addHeat(.8); g.world.pulse(.6 + this.streak * .1); if (this.streak >= 3) g.fx.coinFountain(at, 1.1); }
     if (this.charm('b_natural')) g.heal(point ? 6 : 4);

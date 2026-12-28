@@ -226,6 +226,7 @@ const SFX = {
   cards_catch: { d: 0.16, n: 2, lv: -19, max: 2, f(s) { s.clack(900, 0, 0.8, { d: 0.04 }); s.n('bandpass', 1300, 0, 0.05, 1.5, { q: 1.4 }); } },
   cards_slam: { d: 0.6, n: 3, lv: -10, max: 3, duck: 0.15, f(s) { s.sub(130, 38, 0, 0.32, 1.5); s.n('bandpass', 900, 0, 0.1, 2.2, { to: 300, q: 0.8 }); s.n('highpass', 3000, 0, 0.04, 1); s.clack(480, 0, 1, { d: 0.07 }); } },
   // ---------------- end The Sharp
+  sparkle: { d: 0.5, n: 2, lv: -21, max: 2, f(s) { s.bell(mtof(96), 0, 0.3, 0.6); s.bell(mtof(101), 0.04, 0.4, 0.5); s.n('highpass', 6000, 0, 0.05, 0.7); } }, // ice
   sword_hit: { d: 0.7, n: 3, lv: -9, max: 3, duck: 0.1, f(s) { s.sub(165, 42, 0, 0.3, 1.5); s.n('lowpass', 1100, 0, 0.18, 2.4, { to: 200 }); s.n('bandpass', 2100, 0, 0.06, 2, { q: 1.1 }); s.clack(430, 0, 0.8, { d: 0.09 }); s.o('triangle', 587, 0.004, 0.5, 0.42, { to: 570 }); s.o('sine', 1433, 0.004, 0.36, 0.2); } },
   shot_snake: { d: 0.75, n: 3, lv: -10, max: 3, wet: 1, dr: 2.2, duck: 0.12, f(s) {
     for (const [t, v] of [[0, 1], [0.013, 0.8]]) { s.n('highpass', 3200, t, 0.018, 1.1 * v); s.n('bandpass', 1500, t, 0.09, 2.2 * v, { to: 520, q: 0.9 }); }

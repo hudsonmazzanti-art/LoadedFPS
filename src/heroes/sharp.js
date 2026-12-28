@@ -64,7 +64,7 @@ class Sharp extends Hero {
     if (!free) s.draws--; s.used++; s.thrown += sent.length;
     if (s.deck.length < 8) s.deck.unshift(...this.pack(false).filter(x => !s.hand.some(y => y.c.id === x.id)));
     const m = sent.length; sent.forEach((x, i) => this.toss(x, o, this.turn(b, d, m > 1 ? (i - (m - 1) / 2) * .085 : 0), w, 1, first)); this.last = sent[0];
-    if (this.charm('triple')) for (const q of [-1, 1]) this.toss(sent[0], o, this.turn(b, d, q * .14), w, .5, false);
+    for (const q of g.items.fan()) this.toss(sent[0], o, this.turn(b, d, q * .14), w, .5, false);
     this.read(); this.sync(); return true;
   }
   loose() { const s = this.st; return s.hand.filter(x => !s.held.has(x.c)).sort((p, q) => p.c.rank - q.c.rank); }
@@ -72,13 +72,13 @@ class Sharp extends Hero {
   toss(card, o, d, w, k = 1, first = false, home = null) {
     const g = this.g, S = g.stat, M = cardMats(); if (this.cards.length > 40) return; let q = this.free.pop(); if (!q) { const m = new THREE.Mesh(cardGeo('back'), M.world), t = new THREE.Mesh(TRAIL, trailMat('S')); m.frustumCulled = t.frustumCulled = false; q = { m, t, pos: V(), vel: V(), off: V() }; }
     q.m.geometry = cardGeo(card.id); q.m.scale.setScalar(.42); q.t.material = trailMat(card.suit); q.card = card; q.w = w; q.k = k * (.82 + card.rank * .026) * (1 + .06 * this.perk('razor')) * (this.charm('blackink') && 'SCJ'.includes(card.suit) ? 1.4 : 1) * ('SJ'.includes(card.suit) ? 1 + (S.spade || 0) : 1); q.first = first; q.vid = ++g.volleyId; q.gun = g.gun; q.hit = []; q.bounce = card.suit === 'D' || card.suit === 'J' ? this.card('D11') ? 4 : 2 : 0; q.pierce = (card.suit === 'S' || card.suit === 'J' ? 3 : 0) + (this.card('S11') ? 2 : 0);
-    if (w === weapons.stud || w.cards === 7) { q.pierce = 99; q.boom = home ? 0 : 1; } else q.boom = 0; q.t0 = 0; q.home = home; q.side = this.side || 1; q.dist = 0;
+    if (w === weapons.stud || w.cards === 7) { q.pierce = 99; q.boom = home ? 0 : 1; } else q.boom = 0; q.t0 = 0; { const F = g.items.born(q).fx; q.bounce += F.bounce; q.pierce += F.pierce; if (F.back && !q.boom && !home) { q.boom = 1; q.pierce = 99; } q.m.scale.setScalar(.42 * (1 + F.size * .55)); } q.home = home; q.side = this.side || 1; q.dist = 0;
     q.pos.copy(o); q.vel.copy(d).multiplyScalar(q.boom ? 30 : 46); if (home) q.off.set(0, 0, 0); else { g.muzzleWorld(q.off); q.off.sub(o); } g.scene.add(q.m, q.t); this.cards.push(q); this.place(q, 0);
   }
   place(q, dt) { q.off.multiplyScalar(Math.exp(-dt * 9)); a.copy(q.pos).add(q.off); q.m.position.copy(a); q.m.rotation.set(-Math.PI / 2 + .25 * q.side, 0, q.t0 * 26 * q.side); const l = Math.min(2.4, q.t0 * 20); q.t.visible = l > .1; q.t.position.copy(a); Q.setFromUnitVectors(c.set(0, 0, 1), b.copy(q.vel).negate().normalize()); q.t.quaternion.copy(Q); q.t.scale.set(1, 1, l); }
   retire(i) { const q = this.cards[i]; this.g.scene.remove(q.m, q.t); this.cards.splice(i, 1); this.free.push(q); }
   strike(q, e, head, t, dir) {
-    const g = this.g, S = g.stat, w = q.w, s = q.card.suit, red = this.charm('redink') ? 2 : 1, u = q.gun, f = u.first; q.hit.push(e); a.copy(q.pos).addScaledVector(dir, t); u.first = q.first; g.procs = 1; g.bulletHit(e, w, u, head, q.dist, a, b.copy(dir), q.k); u.first = f;
+    const g = this.g; g.items.carry(q); const S = g.stat, w = q.w, s = q.card.suit, red = this.charm('redink') ? 2 : 1, u = q.gun, f = u.first; q.hit.push(e); a.copy(q.pos).addScaledVector(dir, t); u.first = q.first; g.procs = 1; g.bulletHit(e, w, u, head, q.dist, a, b.copy(dir), q.k); u.first = f;
     const all = s === 'J', dm = w.dmg * q.k * g.dmgMul(); g.sfx('cards_hit', e.pos, .5, 1 + Math.random() * .2);
     if ((s === 'H' || all) && g.player.hp < g.stat.maxHp && !e.guard) { g.heal(1.2 * red * (1 + (S.heart || 0))); g.fx.sparkle(a, GLOW.H); }
     if (s === 'C' || all) { const R = 2.3 * (1 + (S.club || 0)); g.fx.ring(c.copy(a), R, GLOW.C, .28); for (const n of [...g.enemies]) if (n !== e && !n.dead && n.spawnT > .25 && Math.hypot(n.pos.x - a.x, n.pos.z - a.z) < R + n.r && Math.abs(n.pos.y - a.y) < 3) g.damage(n, dm * .45, 'normal'); }
@@ -88,22 +88,22 @@ class Sharp extends Hero {
     const g = this.g; for (let i = this.cards.length - 1; i >= 0; i--) { const q = this.cards[i]; q.t0 += dt; let dead = q.t0 > 2.2;
       if (q.home) { if (q.home.dead) q.home = g.nearest(q.pos, 14, q.hit); if (q.home) { b.set(q.home.pos.x, q.home.pos.y + q.home.h * .55, q.home.pos.z).sub(q.pos).normalize().multiplyScalar(30); q.vel.lerp(b, Math.min(1, dt * 9)); } }
       if (q.boom === 2) { b.copy(g.player.pos); b.y += 1.2; b.sub(q.pos); const l = b.length(); if (l < 1.1) { dead = true; g.sfx('cards_catch', null, .5); } q.vel.lerp(b.multiplyScalar(34 / (l || 1)), Math.min(1, dt * 8)); }
-      const sp = q.vel.length(), st = sp * dt, dir = c2.copy(q.vel).divideScalar(sp || 1); let left = st;
+      g.items.fly(q, q.pos, q.vel, dt, .2, q.boom !== 2); const sp = q.vel.length(), st = sp * dt, dir = c2.copy(q.vel).divideScalar(sp || 1); let left = st;
       const wall = g.space.ray(q.pos.x, q.pos.y, q.pos.z, dir.x, dir.y, dir.z, st + .1), lim = wall.solid && q.boom !== 2 ? wall.t : st, wx = wall.nx, wy = wall.ny, wz = wall.nz, solid = wall.solid;
       const pr = g.props.length ? g.castProp(q.pos, dir, lim) : null; if (pr) { const v = g.volleyId; g.volleyId = q.vid; g.hitProp(pr.e, { rpm: Math.min(q.w.rpm, 150) }, a.copy(q.pos).addScaledVector(dir, pr.t)); g.volleyId = v; if (!q.pierce) dead = true; }
-      for (let n = 0; n < 6 && !dead; n++) { const h = g.castEnemy(q.pos, dir, lim, q.hit, .3); if (!h.e) break; const e = h.e, t = h.t; this.strike(q, e, h.head, t, dir);
+      for (let n = 0; n < 6 && !dead; n++) { const h = g.castEnemy(q.pos, dir, lim, q.hit, .3 + q.fx.size * .16); if (!h.e) break; const e = h.e, t = h.t; this.strike(q, e, h.head, t, dir);
         if (q.bounce > 0) { const nx = g.nearest(e.pos, 9, q.hit); q.bounce--; if (nx) { q.pos.addScaledVector(dir, t); q.vel.set(nx.pos.x - q.pos.x, nx.pos.y + nx.h * .6 - q.pos.y, nx.pos.z - q.pos.z).normalize().multiplyScalar(40); q.k *= .7; q.off.set(0, 0, 0); left = 0; g.sfx('ricochet', q.pos, .4, 1.5); break; } }
         if (q.pierce > 0) { q.pierce--; q.k *= q.boom ? .9 : .8; } else dead = true; }
       if (!dead && left) { q.pos.addScaledVector(dir, Math.min(st, lim)); q.dist += st; if (q.boom === 1 && (q.dist > 15 || solid && wall.t <= st + .05)) { q.boom = 2; q.hit.length = 0; q.dist = 0; }
         else if (solid && q.boom !== 2 && lim <= st) { if (q.bounce > 0 && !q.hit.length) { const dn = q.vel.x * wx + q.vel.y * wy + q.vel.z * wz; q.vel.x -= 2 * dn * wx; q.vel.y -= 2 * dn * wy; q.vel.z -= 2 * dn * wz; q.bounce--; const nx = g.nearest(q.pos, 12, []); if (nx) { q.vel.set(nx.pos.x - q.pos.x, nx.pos.y + nx.h * .6 - q.pos.y, nx.pos.z - q.pos.z).normalize().multiplyScalar(40); } q.pos.x += wx * .08; q.pos.y += wy * .08; q.pos.z += wz * .08; } else { dead = true; g.fx.impact(q.pos, a.set(wx, wy, wz), GLOW[q.card.suit]); if (!q.hit.length) g.kit.onMiss(q.pos, q.w.dmg * q.k * g.dmgMul() * .75, 0); } } }
-      if (dead) this.retire(i); else this.place(q, dt); }
+      if (dead) { g.items.carry(q); if (q.boom !== 2) g.items.end(q.pos, q.vel, q.w.dmg * q.k * g.dmgMul(), q.hit.length > 0); this.retire(i); } else this.place(q, dt); }
   }
   // ---- playing the hand
   tap() { this.play(); return true; }
   play() {
     const s = this.st, g = this.g, p = g.player, C = id => this.card(id); if (s.dealT > 0 || !s.hand.length || this.busy > 0 || p.dead || g.state === 'between') return;
     const r = s.read, lvl = Math.min(9, (r.i === 0 && this.charm('bluff') ? 1 : r.i) + (C('S14') ? 1 : 0)), more = 1 + (C('S10') && [4, 5, 8].includes(lvl) ? .5 : 0) + (C('S12') ? Math.min(.5, s.thrown * .05) : 0) + (C('C12') && s.used <= 2 ? .5 : 0) + (C('S13') && (lvl === 1 || lvl === 2) ? .6 : 0);
-    const k = (1 + .08 * this.perk('blinds')) * (this.charm('allin') && s.draws <= 0 ? 1.6 : 1) * more * (C('H14') ? 2 : 1), kick = s.hand.filter(x => !r.use.includes(x.c)).map(x => x.c); this.plays++; this.playT = 0; this.busy = .3; this.stage.clear(); this.shown = s.hand.map(x => ({ ...x, on: r.use.includes(x.c) }));
+    const k = (1 + .08 * this.perk('blinds')) * (this.charm('allin') && s.draws <= 0 ? 1.6 : 1) * more * (C('H14') ? 2 : 1), kick = s.hand.filter(x => !r.use.includes(x.c)).map(x => x.c); this.plays++; this.playT = 0; this.busy = .3; if (lvl) g.items.trick(lvl > 5 ? 3 : lvl > 2 ? 2 : 1); g.items.load(); this.stage.clear(); this.shown = s.hand.map(x => ({ ...x, on: r.use.includes(x.c) }));
     if (C('H14')) p.hp = Math.max(Math.min(p.hp, 1), p.hp - 5); if (C('H10') && r.use.some(x => 'HJ'.includes(x.suit))) { g.heal(3); g.fx.sparkle(g.front(a, 1.5), GLOW.H); } if (C('H12') && lvl > 2 && !this.cover) { this.cover = true; g.fx.ring(a.copy(p.pos).setY(p.pos.y + .2), 2, GLOW.H, .5); }
     if (C('C13')) s.carry = Math.min(6, Math.max(0, s.draws)); if (C('D10') && lvl > 0) g.dumpChips(g.front(a, 2), 2 + lvl, 0, lvl * (4 + g.wave * .8)); playHand(this, lvl, r, k);
     g.stats.jackpots += r.i >= 6 ? 1 : 0; g.sfx('cards_play', null, .9, .92 + lvl * .03); g.addShake(.15 + lvl * .08); g.kickP += .012 + lvl * .004; g.buzz(20 + lvl * 8); g.addHeat(.15 + lvl * .22);
@@ -118,7 +118,7 @@ class Sharp extends Hero {
     const g = this.g, p = g.player, o = g.camera.getWorldPosition(V()), d = V(0, 0, -1).applyQuaternion(g.camera.quaternion), h = g.castEnemy(o, d, max, null, .6); let e = h.e; if (!e) { let bs = 1e9; for (const n of g.enemies) { if (n.dead || n.spawnT < .3) continue; const dx = n.pos.x - p.pos.x, dz = n.pos.z - p.pos.z, l = Math.hypot(dx, dz) || 1, f = (dx * d.x + dz * d.z) / l; if (l < max && f > .55) { const q = l * (2.2 - f); if (q < bs) { bs = q; e = n; } } } }
     if (e) return out.set(e.pos.x, e.hover ? 0 : e.pos.y, e.pos.z), e; const w = g.space.ray(o.x, 1, o.z, -Math.sin(p.yaw), 0, -Math.cos(p.yaw), 10); g.front(out, w.solid ? Math.max(1, w.t - .6) : 9); out.y = p.pos.y; return null;
   }
-  harm(e, dm, k, big) { this.byHand = true; this.g.damage(e, dm * .85 * k * this.g.dmgMul(), big ? 'crit' : 'normal'); this.byHand = false; }
+  harm(e, dm, k, big) { this.byHand = true; this.g.damage(e, dm * .85 * k * this.g.dmgMul(), big ? 'crit' : 'normal'); if (this.g.items.any) this.g.items.touch(e, .5); this.byHand = false; }
   area(p, R, dm, k, big, push = 0) { for (const e of [...this.g.enemies]) { if (e.dead || e.spawnT < .25) continue; const dx = e.pos.x - p.x, dz = e.pos.z - p.z, l = Math.hypot(dx, dz); if (l > R + e.r) continue; if (push && !e.cfg.boss) { e.vel.x += dx / (l || 1) * push; e.vel.z += dz / (l || 1) * push; e.vel.y = Math.max(e.vel.y, push * .5); e.grounded = false; } this.harm(e, dm, k, big); } }
   // ---- stage cards: big animated props. f(mesh, 0..1) poses them, done() fires at the end
   prop(id, dur, f, done, delay = 0) { let m = this.pool?.pop(); if (!m) { m = new THREE.Mesh(cardGeo('back'), cardMats().world); const r = new THREE.Mesh(cardGeo('back'), cardMats().world); r.rotation.y = Math.PI; r.position.z = -.012; m.add(r); m.traverse(x => x.frustumCulled = false); } m.geometry = cardGeo(id); m.visible = delay <= 0; m.rotation.set(0, 0, 0); m.quaternion.identity(); m.scale.setScalar(1); this.g.scene.add(m); this.big.push({ m, t: -delay, dur, f, done }); if (delay <= 0) f(m, 0); }
