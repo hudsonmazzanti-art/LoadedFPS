@@ -22,4 +22,15 @@ for (let i = 0; i < 60; i++) { b.vel.x = 4; S.move(b, .4, 1.7, 20, 1 / 60); } as
 let r = S.ray(-8, 1, 0, 1, 0, 0, 50); assert(r.solid && Math.abs(r.t - 6) < 1e-6 && r.nx === -1); assert(!S.los(-8, 1, 0, 8, 1, 0)); assert(S.los(-8, 1, 5, 8, 1, 5));
 S.flood(6, 6, 0); // agent opposite the block must reach the player
 b = { pos: { x: -6, y: 0, z: -.1 }, vel: { x: 0, y: 0, z: 0 }, grounded: true }; let k = 0; for (; k < 900; k++) { const d = S.dir(b.pos.x, b.pos.z); b.vel.x = d.x * 4; b.vel.z = d.z * 4; S.move(b, .5, 1.7, 20, 1 / 60); if (Math.hypot(b.pos.x - 6, b.pos.z - 6) < 1) break; } assert(k < 420, 'nav ' + k);
+// card tables and charms
+{ const { bjValue, bjResult, cmpHands, pokerResult, hiloOk, newDeck, dealerDraws } = await import('../src/tables.js'), { CHARMS, CHARM_IDS, rollCharms, prizeFor, tableAfter } = await import('../src/charms.js');
+  const H = (...a) => a.map(([r, s]) => c(r, s)), v = (...r) => bjValue(r.map(x => c(x, 'S'))).total;
+  assert.equal(v(14, 13), 21); assert.equal(v(14, 14, 9), 21); assert.equal(v(14, 14, 10, 9), 21); assert.equal(v(10, 9, 5), 24); assert(dealerDraws(H([10,'S'],[6,'S']))); assert(!dealerDraws(H([10,'S'],[7,'S'])));
+  const bj = (a, b) => bjResult(a.map(x => c(x, 'S')), b.map(x => c(x, 'H'))).r; assert.equal(bj([14, 13], [10, 9]), 3); assert.equal(bj([14, 13], [14, 12]), 1); assert.equal(bj([10, 6, 5], [14, 12]), 0); assert.equal(bj([10, 9], [10, 6, 9]), 2); assert.equal(bj([10, 9], [10, 9]), 1); assert.equal(bj([10, 8], [10, 9]), 0); assert.equal(bj([10, 8, 9], [10, 6, 9]), 0); assert.equal(bj([10, 6, 5], [10, 9]), 3);
+  const wheel = H([14,'S'],[2,'H'],[3,'C'],[4,'D'],[5,'S']), six = H([6,'S'],[2,'H'],[3,'C'],[4,'D'],[5,'S']), k2 = H([13,'S'],[13,'H'],[3,'C'],[4,'D'],[5,'S']), k9 = H([13,'C'],[13,'D'],[9,'C'],[4,'D'],[5,'S']), t2 = H([2,'S'],[2,'H'],[2,'C'],[4,'D'],[5,'S']);
+  assert.equal(cmpHands(wheel, six), -1); assert.equal(cmpHands(k9, k2), 1); assert.equal(cmpHands(k2, k2), 0); assert.equal(pokerResult(t2, k9).r, 3); assert.equal(pokerResult(k9, k2).r, 2); assert.equal(pokerResult(k2, t2).r, 0);
+  assert(hiloOk(c(5,'S'), c(5,'H'), true) && hiloOk(c(5,'S'), c(4,'H'), false) && !hiloOk(c(5,'S'), c(4,'H'), true)); assert.equal(newDeck(k2).length, 47); assert.equal(new Set(newDeck().map(x => x.id)).size, 52);
+  assert.equal(CHARM_IDS.length, 18); for (let n = 0; n <= 18; n++) for (const boss of [true, false]) for (let r = 0; r < 4; r++) { const own = CHARM_IDS.slice().sort(() => Math.random() - .5).slice(0, n), z = prizeFor(r, boss), got = rollCharms(own, z.tier, z.n); assert.equal(got.length, Math.min(z.n, 18 - n)); assert.equal(new Set(got).size, got.length); assert(!got.some(x => own.includes(x))); if (!n) assert(got.every(x => CHARMS[x].tier === z.tier)); }
+  assert.deepEqual([1, 2, 3, 4, 5, 8, 10].map(tableAfter), [null, null, 'side', null, 'boss', 'side', 'boss']);
+  for (let i = 0; i < 300; i++) assert(dealChoices([], 3).some(x => x.face), 'a special card in every deal'); }
 console.log('logic ok, nav frames', k);

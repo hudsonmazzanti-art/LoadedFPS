@@ -27,6 +27,7 @@ const [waves = 3, w = 390, h = 844, touch = 1, tag = 'bot', startWave = 0, god =
     if (k % 4 === 0 && k < 60) await shot('g' + String(k).padStart(3, '0')); if (s.state === 'fight' && k % 10 === 0) console.log(JSON.stringify(s));
     if (s.state === 'between') { hist.push({ w: s.wave, t: s.t, pot: s.pot, hp: s.hp }); console.log('BETWEEN', JSON.stringify(s)); await p.waitForTimeout(1600); await shot('between' + s.wave);
       if (s.wave - (startWave || 1) + 1 >= waves) break; const ok = await p.evaluate(async () => { const c = document.querySelectorAll('[data-pick],.choice,.card-choice'); return c.length; });
+      for (let q = 0; q < 40 && await p.evaluate(() => !!document.querySelector('.ctable')); q++) { await p.keyboard.press(q % 5 === 3 ? '2' : 'Enter'); await p.waitForTimeout(600); } console.log('charms', await p.evaluate(() => G.kit.owned.join())); await p.waitForTimeout(900);
       for (const key of ['1', 'Enter']) { await p.keyboard.press(key); await p.waitForTimeout(700); } for (let q = 0; q < 6 && await p.evaluate(() => G.state === 'between'); q++) { if (q === 1) await shot('ride' + s.wave); await p.keyboard.press(q % 2 ? '1' : 'Enter'); await p.waitForTimeout(900); }
       if (await p.evaluate(() => G.state === 'between')) { errs.push('stuck on between'); await shot('stuck'); break; } }
     if (!s.running) { console.log('ENDED', JSON.stringify(s)); await p.waitForTimeout(2500); await shot('results'); break; } if (k > 400) { errs.push('timeout'); await shot('timeout'); break; } }

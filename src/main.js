@@ -9,6 +9,9 @@ import { createInput } from './input.js';
 import { createWeaponModel } from './weapons-art.js';
 import { createEnemyModel, prewarmEnemies } from './enemies-art.js';
 import { Game } from './game.js';
+import { prewarmProps } from './charm-kit.js';
+import * as CARDS from './cards.js';
+import * as CHARMSX from './charms.js';
 import { createFilm } from './film.js';
 
 const canvas = document.getElementById('view'), save = loadSave(), S = save.settings, persist = () => store(save);
@@ -69,7 +72,7 @@ async function play() {
 game.onEnd = async r => { if (r === 'again') play(); else { await ui.fade(true); title(); ui.fade(false); } };
 game.onPause = () => { if (paused || !game.running) return; paused = true; input.setActive(false); audio.setMusic('off'); audio.setLowHealth(0); pauseMenu(); };
 const resume = () => { ui.hideAll(); paused = false; audio.setMusic(game.state === 'between' ? 'shop' : game.boss || game.wave % 5 === 0 ? 'boss' : 'fight'); input.setActive(true); input.lock(); clock = performance.now(); };
-const pauseMenu = () => { screen = 'pause'; ui.pause({ pot: Math.round(game.pot), wave: game.wave, hand: game.hand, on: { resume: () => { screen = 'game'; resume(); }, settings: () => settings(pauseMenu), quit: () => { ui.hideAll(); paused = false; screen = 'game'; game.finish(false); } } }); };
+const pauseMenu = () => { screen = 'pause'; ui.pause({ pot: Math.round(game.pot), wave: game.wave, hand: game.hand, charms: game.kit.owned, on: { resume: () => { screen = 'game'; resume(); }, settings: () => settings(pauseMenu), quit: () => { ui.hideAll(); paused = false; screen = 'game'; game.finish(false); } } }); };
 function settings(back) {
   screen = 'settings'; ui.settings({ values: S, on: { change: (k, v) => { S[k] = v; if (k === 'sfx' || k === 'music') vols(); if (k === 'quality') applyQuality(); if (k === 'fov') fov(0); if (k === 'reduceFlash') { fx.setReduceFlash(v); filmSet(); } if (k === 'film') filmSet(); if (k === 'buttonSize' || k === 'fireButton' || k === 'autoFire') touchSet(); persist(); }, reset: () => { Object.assign(S, DEFAULT_SETTINGS); vols(); applyQuality(); filmSet(); touchSet(); fx.setReduceFlash(S.reduceFlash); persist(); settings(back); }, back } });
 }
@@ -112,6 +115,6 @@ addEventListener('pointerdown', () => audio.unlock(), true); addEventListener('k
 document.addEventListener('visibilitychange', () => { if (document.hidden) audio.suspend(); else audio.resume(); });
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (game.running) game.onPause(); }); canvas.addEventListener('webglcontextrestored', () => applyQuality());
 vols(); applyQuality(); fx.setReduceFlash(S.reduceFlash); filmSet(); touchSet();
-const boot = () => { prewarmEnemies(); title(); renderer.compile(scene, camera); const b = document.getElementById('boot'); b.dataset.done = 1; b.style.opacity = 0; setTimeout(() => b.remove(), 400); requestAnimationFrame(t => { clock = t; frame(t); }); };
+const boot = () => { prewarmEnemies(); title(); prewarmProps(scene, () => renderer.compile(scene, camera)); const b = document.getElementById('boot'); b.dataset.done = 1; b.style.opacity = 0; setTimeout(() => b.remove(), 400); requestAnimationFrame(t => { clock = t; frame(t); }); };
 (document.fonts?.load ? Promise.race([Promise.all(['italic 40px Spicy Rice', '40px Spicy Rice', '40px "Bowlby One"', '600 20px "Grandstander"'].map(f => document.fonts.load(f, 'Loaded 0123'))).catch(() => {}), new Promise(r => setTimeout(r, 2500))]) : Promise.resolve()).then(() => setTimeout(boot, 30));
-if (__DEV__) Object.assign(window, { FILM: filmSet, G: game, UI: ui, R: renderer, SV: save, step, IN: input, AU: audio, CAM: camera, SCN: scene });
+if (__DEV__) Object.assign(window, { CARDS, CHARMSX, FILM: filmSet, G: game, UI: ui, R: renderer, SV: save, step, IN: input, AU: audio, CAM: camera, SCN: scene });

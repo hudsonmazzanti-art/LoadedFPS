@@ -80,7 +80,7 @@ export const HAND_SIZE = 5;
 export function dealChoices(hand, n = 3, rnd = Math.random) {
   const held = new Set(hand.map(c => c.id)), pool = [];
   for (const s of 'SHCD') for (let r = 2; r <= 14; r++) if (!held.has(s + r)) {
-    let w = r > 10 ? 1.15 : 1;
+    let w = r > 10 ? 1.9 : 1;
     if (hand.some(c => c.rank === r)) w *= 2.6;
     if (hand.filter(c => c.suit === s).length >= 2) w *= 1.7;
     pool.push([makeCard(r, s), w]);
@@ -91,5 +91,7 @@ export function dealChoices(hand, n = 3, rnd = Math.random) {
     while ((t -= pool[i][1]) > 0 && i < pool.length - 1) i++;
     res.push(pool.splice(i, 1)[0][0]);
   }
+  // every deal holds at least one card with a trick of its own
+  if (!res.some(c => c.face)) { const f = pool.filter(p => p[0].face); if (f.length) res[rnd() * n | 0] = f[rnd() * f.length | 0][0]; }
   return res;
 }

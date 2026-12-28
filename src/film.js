@@ -5,7 +5,7 @@ const V = `varying vec2 vUv; void main(){ vUv = position.xy * .5 + .5; gl_Positi
 const F = `
 precision highp float; precision highp sampler2D;
 varying vec2 vUv; uniform sampler2D tC, tD; uniform vec2 px; uniform float t, ink, wear, sepia, scale; uniform vec2 nfW, nfG;
-vec3 px3(vec2 u){ vec3 v = max(texture2D(tC, u).rgb, 0.); return min(mix(v * 12.92, 1.055 * pow(v, vec3(1. / 2.4)) - .055, step(.0031308, v)), 1.); }
+vec3 px3(vec2 u){ vec3 v = max(textureLod(tC, u, 0.).rgb, 0.); return min(mix(v * 12.92, 1.055 * pow(v, vec3(1. / 2.4)) - .055, step(.0031308, v)), 1.); }
 float h1(float n){ return fract(sin(n * 127.1) * 43758.5453); }
 float h2(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h2(i), h2(i + vec2(1,0)), f.x), mix(h2(i + vec2(0,1)), h2(i + 1.), f.x), f.y); }
@@ -25,9 +25,15 @@ void main(){
   float lap = max(abs(a + b - 2. * m), abs(p + q - 2. * m)) / max(base, .01);
   float thr = mix(.075 + z * .0045, .05, gun); float line = smoothstep(thr, thr * 2., lap); line = max(line, any * (1. - gun));
   line *= mix(1. - smoothstep(26., 60., z) * .85, 1., gun);
+  // ---- grounding: soft contact shade where a surface sits just behind something nearer
+  float occ = 0.; { float R = clamp(.16 * px.y * 900. / max(z, .8), 3. * px.y, .035) * 1.; vec2 k = vec2(R * px.x / px.y, R); 
+    for (int i = 0; i < 8; i++) { float q = .39 + float(i) * .7854; float h = iz(uv + vec2(cos(q), sin(q)) * k); h = h > 50. ? h - 60. : h; float dz = z - 1. / max(h, 1e-4); occ += smoothstep(.04, .22, dz) * (1. - smoothstep(.7, 1.6, dz)); } occ *= .125 * (1. - gun) * (1. - smoothstep(16., 34., z)); }
   // ---- soft anti-alias where there is no ink
   vec3 n = px3(uv + px * .5), s = px3(uv - px * .5); c = mix(c, (n + s) * .5, .45);
-  c = 1. - pow(1. - min(c, 1.), vec3(1.38)); // print it a stop brighter
+  c = 1. - pow(1. - min(c, 1.), vec3(1.5)); // print it a stop brighter
+  // ---- halation: bright bulbs bleed warm light into the print
+  vec3 gl = vec3(0.); for (int i = 0; i < 6; i++) { float q = float(i) * 1.0472 + .4; vec2 e2 = vec2(cos(q), sin(q)); gl += max(textureLod(tC, vUv + e2 * px * 9. * scale, 3.).rgb - .5, 0.) + max(textureLod(tC, vUv + e2.yx * px * 24. * scale, 4.5).rgb - .42, 0.) * .8; }
+  gl = min(gl * .11, vec3(.42)); c = 1. - (1. - c) * (1. - gl * vec3(1., .74, .42)); c *= 1. - occ * .4;
   // ---- cel paint: gently banded light, then aged inks on warm stock
   float l = dot(c, vec3(.3, .56, .14)); float bl = floor(l * 7. + .5) / 7.; c *= mix(1., (bl + .04) / (l + .04), .38); l = dot(c, vec3(.3, .56, .14));
   float k = l * l * (3. - 2. * l); k = mix(l, k, .45);
@@ -37,6 +43,8 @@ void main(){
   vec3 tech = mix(old, c * vec3(1.03, .97, .86) + vec3(.03, .02, .012), .5 + .24 * keep);
   float redness = clamp((c.r - max(c.g, c.b)) * 1.8, 0., 1.);
   c = mix(tech, mix(old, vec3(old.r * 1.12, old.g * .62, old.b * .5), redness * .5), sepia);
+  { vec2 hp = gl_FragCoord.xy / scale + wob / px * .8; float h1a = abs(fract((hp.x + hp.y) / 5.2) - .5), h2a = abs(fract((hp.x - hp.y) / 5.2) - .5); float dk = 1. - smoothstep(.10, .34, l);
+    float ha = smoothstep(.5 - .17 * clamp(dk, 0., 1.) - .1, .5, h1a + .02) * step(.12, dk), hb = smoothstep(.36, .5, h2a) * smoothstep(.75, 1.1, dk); c *= 1. - (ha * .15 + hb * .08) * (1. - gun * .6); }
   c = mix(c, vec3(.07, .04, .032), line * ink * .96);
   // ---- projector
   vec2 d = vUv - .5; float vg = dot(d, d); c *= 1. - smoothstep(.17, .62, vg) * .55;
@@ -58,7 +66,7 @@ export function createFilm(renderer, { samples = 0 } = {}) {
   function fit() {
     renderer.getDrawingBufferSize(size); if (rt && size.x === w && size.y === h) return; w = size.x; h = size.y; rt?.depthTexture?.dispose(); rt?.dispose();
     const dt = new THREE.DepthTexture(w, h, THREE.UnsignedIntType);
-    rt = new THREE.WebGLRenderTarget(w, h, { depthTexture: dt, samples, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false, type: hdr ? THREE.HalfFloatType : THREE.UnsignedByteType });
+    rt = new THREE.WebGLRenderTarget(w, h, { depthTexture: dt, samples, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: true, type: hdr ? THREE.HalfFloatType : THREE.UnsignedByteType });
     u.tC.value = rt.texture; u.tD.value = dt; u.px.value.set(1 / w, 1 / h);
   }
   return {
