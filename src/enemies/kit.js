@@ -3,6 +3,7 @@
 // Templates (geometry, bone layout) are shared; bones, skeleton and material are per instance.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { sculpt, stroke as line3, lump, press } from '../sculpt.js';
 
 const { PI, sin, cos, abs, min, max, exp, hypot, acos, atan2 } = Math;
 export const TAU = PI * 2;
@@ -179,6 +180,15 @@ export function suit(kind, s = 1) {
 export const SEVEN = [[-0.5, 0.5], [-0.5, 0.18], [0.08, 0.18], [-0.26, -0.5], [0.12, -0.5], [0.5, 0.24], [0.5, 0.5]];
 export const scalePts = (pts, sx, sy = sx) => pts.map(([x, y]) => [x * sx, y * sy]);
 
+// ------------------------------------------------------------------ soft parts: one melted surface, authored in metres. U: metres per sculpting metre, so folds come out finger sized
+export const S = line3, L = lump;
+export function soft(shapes, { melt = .06, cell = .07, U = 4, groove, line } = {}) {
+  const sh = shapes.map((q) => (q.S ? { ...q, S: q.S.map((v) => v / U) } : { ...q, c: q.c.map((v) => v / U), r: q.r.map((v) => v / U) })).map((q) => (q.melt ? { ...q, melt: q.melt / U } : q)), o = { melt: melt / U, cell: cell / U / Math.sqrt(DET) }; if (groove) o.groove = groove / U; if (line) o.line = line / U;
+  const g = sculpt(sh, o); g.scale(U, U, U); g.userData = { sculpt: true }; soft.U = U; return g;
+}
+// lays points onto the last soft part, for creases and stitches
+export const lay = (pts, lift = .004) => press(pts.map((p) => p.map((v) => v / soft.U)), lift / soft.U).map((p) => p.map((v) => v * soft.U));
+
 // ------------------------------------------------------------------ builder
 const _c = new THREE.Color();
 // aged ink: dark colours collapse to black, the rest fade a little toward warm paper
@@ -196,14 +206,14 @@ export class Builder {
   bone(name, parent, pos) { this.index[name] = this.bones.length; this.bones.push({ name, parent: parent == null ? -1 : this.index[parent], pos }); return name; }
   at(name) { return this.bones[this.index[name]].pos; }
   // o: c ink (if c2 is also given the lighter of the two wins), p/r/s transform, local: p relative to the bone,
-  //    glow 0..1 unlit, gloss 0..1 lacquer/metal, dyn 1 = glow driven by charge, 2..3 = bulb chase phase, fc(x,y,z,nx,ny,nz)->hex per face
+  //    glow 0..1 unlit, gloss 0..1 lacquer/metal (-1 white glove), dyn 1 = glow driven by charge, 2..3 = bulb chase phase, fc(x,y,z,nx,ny,nz)->hex per face
   add(g, bone, o = {}) {
     const bi = this.index[bone]; if (bi === undefined) throw new Error('no bone ' + bone);
-    if (o.cull) g = cull(g, o.cull, o.s);
+    const fold = !!g.userData.sculpt; if (o.cull) g = cull(g, o.cull, o.s);
     if (o.fc) g = g.index ? g.toNonIndexed() : g;
     else if (!g.index) g = g.clone(); else g = g.clone();
     const t = g.attributes.tt && g.attributes.tt.array; if (t) g.deleteAttribute('tt');
-    const pos = g.attributes.position, n = pos.count, col = new Float32Array(n * 3), fx = new Float32Array(n * 3), si = new Uint8Array(n * 4), sw = new Float32Array(n * 4);
+    const pos = g.attributes.position, n = pos.count, col = new Float32Array(n * 3), fx = new Float32Array(n * 3), si = new Uint8Array(n * 4), sw = new Float32Array(n * 4), ik = new Float32Array(n * 2), uv = fold && g.attributes.uv ? g.attributes.uv.array : null; if (g.attributes.uv) g.deleteAttribute('uv');
     _c.copy(ink(o.c || '#ffffff')); if (o.c2 && !o.flat && lum(ink(o.c2)) > lum(_c)) _c.copy(ink(o.c2)); // one flat ink per part
     const nrm = g.attributes.normal;
     for (let i = 0; i < n; i++) {
@@ -215,12 +225,12 @@ export class Builder {
       }
       col[i * 3] = clamp(r); col[i * 3 + 1] = clamp(gg); col[i * 3 + 2] = clamp(b);
       fx[i * 3] = o.glow || 0; fx[i * 3 + 1] = o.gloss || 0; fx[i * 3 + 2] = o.dyn || 0;
-      si[i * 4] = bi; sw[i * 4] = 1;
+      si[i * 4] = bi; sw[i * 4] = 1; ik[i * 2] = uv ? uv[i * 2] : 1; ik[i * 2 + 1] = uv ? uv[i * 2 + 1] : 0;
       if (o.w && t) { // tube skinning: o.w(t) -> [boneA, boneB, weightB]
         const [a, bb2, w] = o.w(t[i]); si[i * 4] = this.index[a]; si[i * 4 + 1] = this.index[bb2]; sw[i * 4] = 1 - w; sw[i * 4 + 1] = w;
       }
     }
-    g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('aFx', new THREE.BufferAttribute(fx, 3));
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('aFx', new THREE.BufferAttribute(fx, 3)); g.setAttribute('aInk', new THREE.BufferAttribute(ik, 2));
     g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
     const s = o.s ?? 1, r = o.r || [0, 0, 0], p = o.p || [0, 0, 0], bp = o.local ? this.at(bone) : [0, 0, 0];
     _s.set(...(Array.isArray(s) ? s : [s, s, s]));
@@ -256,8 +266,17 @@ export class Builder {
     const w = (t) => [up, lo, smooth((t - (J - 1.1)) / 2.2)];
     this.add(tube(pts, rad, o.seg || 8, o.caps || false), up, { ...o, w }); return this;
   }
-  build() {
-    const geometry = mergeGeometries(dropBuried(this.parts), false);
+  // looks: other outfits for the same skeleton. {swap:{hex:hex}, add(b)}: recoloured core, own extra parts. Returns one template per look
+  buildLooks(looks) {
+    const core = dropBuried(this.parts), same = (A, i, c) => abs(A[i] - c.r) + abs(A[i + 1] - c.g) + abs(A[i + 2] - c.b) < 1e-3;
+    return looks.map((L) => {
+      const sw = Object.entries(L.swap || {}).map(([a, c]) => [clampC(ink(a)), ink(c)]), dyed = !sw.length ? core : core.map((g) => { const at = g.attributes.color, A = at.array, o = new Float32Array(A), h = new THREE.BufferGeometry(); for (let i = 0; i < A.length; i += 3) for (const [f, t] of sw) if (same(A, i, f)) { o[i] = clamp(t.r); o[i + 1] = clamp(t.g); o[i + 2] = clamp(t.b); break; } for (const n in g.attributes) h.setAttribute(n, n === 'color' ? new THREE.BufferAttribute(o, 3) : g.attributes[n]); h.setIndex(g.index); return h; });
+      this.parts = []; L.add?.(this); this.parts = dyed.concat(dropBuried(this.parts));
+      return { ...this.build(true), k: L.k || 1 };
+    });
+  }
+  build(raw) {
+    const geometry = mergeGeometries(raw ? this.parts : dropBuried(this.parts), false);
     const c = geometry.attributes.color.array, u = new Uint16Array(c.length); for (let i = 0; i < c.length; i++) u[i] = Math.round(c[i] * 65535);
     geometry.setAttribute('color', new THREE.BufferAttribute(u, 3, true));
     const w = geometry.attributes.skinWeight.array, wu = new Uint16Array(w.length); for (let i = 0; i < w.length; i++) wu[i] = Math.round(w[i] * 65535);
@@ -268,6 +287,7 @@ export class Builder {
     return { geometry, bones: this.bones, index: this.index, inv, tris: geometry.index.count / 3 };
   }
 }
+const clampC = (c) => ({ r: clamp(c.r), g: clamp(c.g), b: clamp(c.b) });
 // drop triangles that face into whatever the part sits on. dir [x,y,z,threshold] in the part's own space
 function cull(g, [x, y, z, th], sc) {
   g = g.clone(); if (!g.index) g.setIndex(Array.from({ length: g.attributes.position.count }, (_, i) => i));
@@ -310,24 +330,26 @@ function dropBuried(parts) {
 function patch(shader) {
   const u = this.userData.u;
   shader.uniforms.uCharge = u.charge; shader.uniforms.uTime = u.time;
-  shader.vertexShader = 'attribute vec3 aFx;\nvarying vec3 vFx;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvFx = aFx;');
-  shader.fragmentShader = 'uniform float uCharge;\nuniform float uTime;\nvarying vec3 vFx;\n' + shader.fragmentShader.replace('#include <opaque_fragment>', `{
+  shader.vertexShader = 'attribute vec3 aFx; attribute vec2 aInk;\nvarying vec3 vFx; varying vec2 vInk;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvFx = aFx; vInk = aInk;');
+  shader.fragmentShader = 'uniform float uCharge;\nuniform float uTime;\nvarying vec3 vFx; varying vec2 vInk;\n' + shader.fragmentShader.replace('#include <opaque_fragment>', `{
     float g = vFx.x;
     if (vFx.z > 1.5) g *= .25 + .9 * step(.46, abs(fract(vFx.z - uTime) * 2. - 1.));
     else if (vFx.z > .5) g *= uCharge;
-    vec3 E = ambientLightColor, key = vec3(.35, .75, .55);
+    vec3 E = ambientLightColor;
     #if NUM_HEMI_LIGHTS > 0
       E += hemisphereLights[0].skyColor * .65 + hemisphereLights[0].groundColor * .35;
     #endif
     #if NUM_DIR_LIGHTS > 0
-      E += directionalLights[0].color * .75; key = directionalLights[0].direction;
+      E += directionalLights[0].color * .75;
     #endif
-    key = normalize(key + vec3(-.1, .35, .75)); // lean the key toward the camera so faces stay on the light side
     E *= RECIPROCAL_PI; E = mix(vec3(dot(E, vec3(.33))), E, .5); E /= max(1., max(E.r, max(E.g, E.b)) / 1.06);
-    float d = dot(normal, key) - .16, aa = fwidth(d) + .004, lit = smoothstep(-aa, aa, d);
-    vec3 cel = diffuseColor.rgb * mix(vec3(.56, .45, .43), vec3(1.), lit);
-    vec3 R = reflect(-normalize(vViewPosition), normal);
-    cel = mix(cel, vec3(1., .95, .82), step(.955, dot(R, normalize(vec3(-.30, .62, .70)))) * step(.3, vFx.y));
+    // cut paper, the same as everything you hold: one light, one shade, a hard edge, one hard highlight, ink in the folds
+    vec3 V = normalize(vViewPosition); float d = dot(normal, normalize(vec3(-.42, .72, .55))), aa = max(fwidth(d), .012), lit = smoothstep(.10 - aa, .10 + aa, d), vz = dot(normal, V);
+    vec3 cel = diffuseColor.rgb * mix(mix(vec3(.60, .42, .40), vec3(.80, .62, .52), step(vFx.y, -.5)), vec3(1.), lit);
+    float hs = dot(reflect(-V, normal), normalize(vec3(-.38, .74, .55))), wh = max(fwidth(hs), .012);
+    cel = mix(cel, mix(diffuseColor.rgb, vec3(1., .97, .88), .75), smoothstep(.955 - wh, .955 + wh, hs) * step(.3, vFx.y));
+    cel *= mix(.16, 1., smoothstep(.06, .06 + .08 + fwidth(vz), vz)); // the line thickens where a round shape turns away
+    float q = abs(vInk.x), th = vInk.y * 1.25; cel = mix(cel, vec3(.075, .04, .032), step(.12, vInk.y) * (1. - smoothstep(th, th + max(fwidth(vInk.x), .05), q)));
     outgoingLight = mix(cel * E, diffuseColor.rgb * max(1., g), min(g, 1.)) + totalEmissiveRadiance;
   }
   #include <opaque_fragment>`);
@@ -338,7 +360,7 @@ export function makeMaterial(extra) {
   m.onBeforeCompile = patch; m.customProgramCacheKey = matKey;
   return m;
 }
-const matKey = () => 'loaded-enemy-hose';
+const matKey = () => 'loaded-enemy-paper';
 
 // ------------------------------------------------------------------ rig: pose buffer with exponential blending (gives cross-fades and overlap for free)
 const LEG = { L: ['thL0', 'thL1', 'thL2', 'thL3', 'ftL'], R: ['thR0', 'thR1', 'thR2', 'thR3', 'ftR'] }, ARM = { L: ['shL0', 'shL1', 'shL2', 'shL3', 'shL'], R: ['shR0', 'shR1', 'shR2', 'shR3', 'shR'] };
@@ -429,29 +451,69 @@ export function grin(b, bone, { x = 0, y, z, w, h, up = 0.3, wrap = 0, teeth = 6
   if (gold >= 0) { const k0 = gold / teeth * 2 - 1, k1 = (gold + 1) / teeth * 2 - 1, q = [at(k0, 0), at(k0, 0.5), at(k1, 0.5), at(k1, 0)]; b.add(geo(q.flatMap((v) => [v[0], v[1], wrapZ(v[0], L * 0.5)]), [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], [0, 1, 2, 0, 2, 3]), bone, { c: '#ffc43d', glow: 0.6 }); }
   if (cheeks) for (const sd of [1, -1]) { const e = at(sd, 0.25), pts = []; for (let i = 0; i <= 3; i++) { const a = (i / 3 - 0.5) * 2.0; const px = e[0] + sd * (cos(a) * h * 0.42 - h * 0.18), py = e[1] + sin(a) * h * 0.52; pts.push([px, py, wrapZ(px, -h * 0.02)]); } b.add(tube(pts, [h * 0.05, h * 0.085, h * 0.085, h * 0.05], 4, false), bone, { c: '#170f0d' }); }
 }
-// White glove hanging from the wrist at p. s = palm half-width-ish. side +1 = character's left. back = which way (+Z/-Z) the darts face
+// White glove hanging from the wrist at p: one sculpted piece, three fingers and a thumb lying against each other, one rolled cuff. s = size. side +1 = character's left. back = which way (+Z/-Z) the stitches face
+const HAND = { // in the size of a real hand, thumb toward -X
+  open: () => [L([0, -.046, 0], [.036, .036, .024]), S([[0, .004, 0], [0, -.034, 0]], [.020, .026]), ...[-1, 0, 1].map((i) => S([[i * .022, -.058, 0], [i * .029, -.092, .002], [i * .031, -.118 - (i ? 0 : .008), -.008]], [.0135, .0150, .0172], { id: i + 1 })), S([[-.024, -.034, .004], [-.050, -.054, .006], [-.060, -.080, 0]], [.0160, .0155, .0178], { id: 3 })],
+  fist: () => [L([0, -.054, -.002], [.038, .036, .030]), S([[0, .004, 0], [0, -.034, 0]], [.020, .028]), ...[-1, 0, 1].map((i) => S([[i * .025, -.050, .020], [i * .027, -.076, .034], [i * .026, -.098, .016], [i * .024, -.092, -.008]], [.0150, .0172, .0168, .0160], { id: i + 1 })), S([[-.028, -.028, .012], [-.050, -.044, .022], [-.050, -.070, .034]], [.0165, .0165, .0180], { id: 3 })],
+};
 export function glove(b, bone, p, s, side, { back = 1, pose = 'open', c = '#ffffff' } = {}) {
-  const [x, y, z] = p, o = { c, glow: 0.12 };
-  b.add(torus(s * 0.40, s * 0.19, 5, 9), bone, { ...o, p: [x, y - s * 0.06, z], r: [PI / 2, 0, 0] });
-  b.add(blob(s * 0.62, s * 0.56, s * 0.42, 0.85, 10, 6), bone, { ...o, p: [x, y - s * 0.66, z] });
-  if (pose === 'fist') { for (let i = -1; i <= 1; i++) b.add(blob(s * 0.23, s * 0.30, s * 0.24, 0.9, 7, 5), bone, { ...o, p: [x + i * s * 0.40, y - s * 0.92, z + s * 0.34] }); b.add(blob(s * 0.21, s * 0.34, s * 0.23, 0.9, 7, 5), bone, { ...o, p: [x - side * s * 0.62, y - s * 0.62, z + s * 0.24], r: [0, 0, side * 0.35] }); }
-  else {
-    for (let i = -1; i <= 1; i++) b.add(tube([[x + i * s * 0.38, y - s * 0.95, z], [x + i * s * 0.52, y - s * 1.35, z - back * s * 0.05], [x + i * s * 0.56, y - s * 1.62, z - back * s * 0.20]], [s * 0.21, s * 0.225, s * 0.20], 6, 'tip'), bone, o);
-    b.add(tube([[x - side * s * 0.40, y - s * 0.52, z], [x - side * s * 0.78, y - s * 0.78, z], [x - side * s * 0.92, y - s * 1.08, z - back * s * 0.06]], [s * 0.21, s * 0.21, s * 0.185], 6, 'tip'), bone, o);
-  }
-  for (let i = -1; i <= 1; i++) { const zz = z + back * s * (i ? 0.40 : 0.435); b.add(tube([[x + i * s * 0.20, y - s * 0.36, zz - back * s * 0.03], [x + i * s * 0.25, y - s * (pose === 'fist' ? 0.64 : 0.80), zz]], [s * 0.035, s * 0.045], 4, false), bone, { c: '#170f0d' }); }
+  const k = s * 12.5, o = { c, glow: .04, gloss: -1, p, s: [side * k, k, back * k] }, g = sculpt(HAND[pose](), { cell: .0165, melt: .012, line: .0022 });
+  b.add(g, bone, o); if (pose !== 'fist') for (let i = -1; i <= 1; i++) b.add(stroke3(press([[i * .012, -.024, .030], [i * .014, -.040, .032], [i * .015, -.054, .030]], .0016), [.0012, .0062, .0012]), bone, { ...o, c: '#170f0d', glow: 0, gloss: 0 });
+  b.add(lathe([[.020, -.012], [.0310, -.010], [.0335, -.001], [.0300, .009], [.018, .010]], 10), bone, o);
 }
-// Big round shoe, sole on y = 0. s = half width
+// a flat ink mark through points in space, facing +Z
+const stroke3 = (q, w) => { const pos = [], nor = [], ix = []; q.forEach((v, i) => { for (const d of [1, -1]) { pos.push(v[0] - d * w[i] / 2, v[1], v[2]); nor.push(0, 0, 1); } if (i) { const k = i * 2; ix.push(k - 2, k - 1, k, k - 1, k + 1, k); } }); return geo(pos, nor, ix.reverse()); };
+// One fat shoe with a bulb of a toe, sole on y = 0. s = half width
 export function shoe(b, bone, [x, y, z], s, { c = '#170f0d', sole = '#c98a4a', spat } = {}) {
-  b.add(blob(s * 0.98, s * 0.80, s * 1.05, 0.95, 12, 7), bone, { c, p: [x, y + s * 0.88, z + s * 0.72] }); b.add(blob(s * 0.74, s * 0.80, s * 0.95, 0.85, 8, 5), bone, { c: spat || c, p: [x, y + s * 0.90, z - s * 0.28] });
-  b.add(cyl(1, 1, s * 0.24, 12, 0.06), bone, { c: sole, p: [x, y + s * 0.12, z + s * 0.32], s: [s * 0.98, 1, s * 1.62] });
-  b.add(ball(1, 7, 4), bone, { c: '#ffffff', glow: 1, cull: [0, 1, 0, 0.05], p: [x - s * 0.34, y + s * 1.50, z + s * 1.12], s: [s * 0.27, s * 0.12, s * 0.22], r: [0.5, 0, 0.35] });
+  const o = { p: [x, y, z], s };
+  b.add(soft([L([0, .66, .70], [.88, .74, 1.20]), S([[0, .66, -.62], [0, .70, .1]], [.52, .60]), S([[0, .7, -.42], [0, 1.45, -.46]], [.52, .48])], { cell: .56, melt: .6, U: 40 }), bone, { ...o, c, gloss: .6 });
+  if (spat) b.add(lathe([[.78, .72], [.74, 1.10], [.60, 1.66]], 10), bone, { ...o, c: spat, p: [x, y, z - s * .36], s: [s, s, s * 1.05] });
+  b.add(cyl(1, 1, .24, 12, .06), bone, { c: sole, p: [x, y + s * .12, z + s * .40], s: [s * .92, s, s * 1.55] });
 }
 export function crosses(b, bone, { x, y, z, r, c = '#1d0f0c', w = 0.26 }) {
   for (const sd of [1, -1]) for (const q of [1, -1]) b.add(bbox(r * 2, r * 2 * w, r * 0.5, r * 0.12), bone, { cull: SHELL, c, flat: true, p: [x * sd, y, z], r: [0, 0, q * PI / 4] });
 }
+// flat ink stroke facing +Z. wrap curls it round a head: z = z0 - wrap * (x - x0)^2
+export function stroke(pts, w, z = 0, wrap = 0, x0 = 0) {
+  const pos = [], nor = [], ix = [], n = pts.length, wd = (i) => (Array.isArray(w) ? w[i] : w) / 2;
+  for (let i = 0; i < n; i++) { const a = pts[max(0, i - 1)], c = pts[min(n - 1, i + 1)], l = hypot(c[0] - a[0], c[1] - a[1]) || 1, nx = -(c[1] - a[1]) / l * wd(i), ny = (c[0] - a[0]) / l * wd(i); for (const q of [1, -1]) { const x = pts[i][0] + nx * q, y = pts[i][1] + ny * q; pos.push(x, y, z - wrap * (x - x0) * (x - x0)); nor.push(0, 0, 1); } if (i) { const k = i * 2; ix.push(k - 2, k - 1, k, k - 1, k + 1, k); } }
+  return geo(pos, nor, ix);
+}
+// a brush stroke of a brow: fat at the nose, thin at the temple
+export const BROW = plate([[-.52, -.30], [-.50, .28], [-.30, .46], [.10, .50], [.40, .34], [.56, .02], [.34, .06], [0, -.06], [-.30, -.34]], .9);
+// Everything a face needs to act: eyes, brows, a grin and an open mouth, squeezed eyes, laughing eyes, dizzy spirals, sweat. mood() plays it.
+export function face(b, head, { eye, brow, mouth, oh, mark = '#170f0d', sweat, wrap = 0 }) {
+  const { x, y, z, r, ry = 1.35 } = eye, F = z + r * (eye.d ?? 0.5) * 0.98, B = (n, p) => b.bone(n, head, p);
+  B('eyes', [0, y, z]); b.bone('pupils', 'eyes', [0, y, z]); B('ouch', [0, y, F]); B('joy', [0, y, F]); B('dzL', [x, y, F + 0.012]); B('dzR', [-x, y, F + 0.012]);
+  eyes(b, eye); const w = r * 0.3, mk = { c: mark, flat: true, glow: mark === '#170f0d' ? 0 : 1 }, zz = (g, s) => { if (s) g.rotateY(s); return g; };
+  for (const s of [1, -1]) {
+    const q = r * 0.92; b.add(stroke([[x * s + q * 0.8 * s, y + q * 0.75], [x * s - q * 0.75 * s, y], [x * s + q * 0.8 * s, y - q * 0.75]], [w * 0.8, w * 1.25, w * 0.8], F * 0.99, wrap), 'ouch', mk);
+    const a = []; for (let i = 0; i <= 5; i++) { const t = PI * i / 5; a.push([x * s + cos(t) * q * 0.95, y - q * 0.35 + sin(t) * q * 0.95]); } b.add(stroke(a, w, F * 0.99, wrap), 'joy', mk);
+    const c = []; for (let i = 0; i <= 13; i++) { const t = i * 0.95, k = r * (0.1 + i * 0.052); c.push([x * s + cos(t * s) * k, y + sin(t) * k * 1.15]); } b.add(stroke(c, r * 0.17, F + 0.012), s > 0 ? 'dzL' : 'dzR', { c: '#170f0d', flat: true });
+  }
+  if (brow) for (const s of [1, -1]) { const n = s > 0 ? 'browL' : 'browR', p = [brow.x * s, brow.y, brow.z]; B(n, p); b.add(BROW, n, { c: brow.c || '#170f0d', p, s: [s * brow.w * .94, brow.h * 1.25, brow.d || brow.h], r: [0, (brow.ry || 0.2) * s, (brow.a ?? 0.34) * s] }); }
+  if (mouth) { const n = mouth.bone || 'mouth'; if (!mouth.bone) b.bone(n, mouth.parent || head, [mouth.x || 0, mouth.y - mouth.h / 2, mouth.z]); grin(b, n, { ...mouth, bone: 0 }); }
+  if (oh) { const { x: ox = 0, y: oy, z: oz, w: ow, h: ohh } = oh; b.bone('oh', oh.parent || head, [ox, oy, oz]); b.add(plateDisc(ow, ohh), 'oh', { c: '#170f0d', p: [ox, oy, oz] }); b.add(plateDisc(ow * 0.82, ohh * 0.8), 'oh', { c: '#8d1c22', p: [ox, oy - ohh * 0.05, oz + 0.004] }); b.add(plateDisc(ow * 0.56, ohh * 0.36), 'oh', { c: '#ff7a68', p: [ox, oy - ohh * 0.46, oz + 0.008] }); b.add(bbox(ow * 0.95, ohh * 0.26, 0.012, 0.004), 'oh', { c: '#fffdf0', glow: 0.7, cull: FRONT, p: [ox, oy + ohh * 0.62, oz + 0.008] }); }
+  if (sweat) { const k = sweat.r, g = lathe([[0, -k], [k * 0.8, -k * 0.55], [k * 0.75, 0.0], [0, k * 1.9]], 7); for (const [n, s] of [['swA', 1], ['swB', -1]]) { const p = [sweat.x * s, sweat.y, sweat.z]; B(n, p); b.add(g, n, { c: '#a9ecff', glow: 0.9, p }); } }
+}
+const plateDisc = (rx, ry) => { const g = strip(new THREE.CircleGeometry(1, 10)); g.scale(rx, ry, 1); return g; };
+// one place decides which face everyone makes. a: anger 0..1 the walk already has
+const SNAP = ['ouch', 'joy', 'eyes', 'oh', 'dzL', 'dzR'], NONE = {};
+export function mood(r, st, o0 = NONE) {
+  const look = o0.look || 0, open = o0.open ?? 1, by = o0.by || 0.03, ohk = o0.ohk || 1;
+  const I = r.i, D = st.dead > 0.02, dz = D || st.daze > 0.35, ow = !dz && st.ow > 0.3, joy = !dz && !ow && st.joy > 0.3, W = st.windup, sc = st.scare * (1 - st.joy), yell = st.attack > 0 && st.attack < 0.55 ? 1 : 0, boo = st.boo;
+  if (ow || joy) r.hide('eyes', 0); else r.S('eyes', 1 + W * 0.14 + boo * 0.22, (dz ? 1 : st.blink) * (1 + W * 0.12 + boo * 0.3 + sc * 0.08), 1);
+  r.hide('ouch', ow ? 1 : 0); r.hide('joy', joy ? 1 : 0); if (dz) r.hide('pupils', 0); else { const k = (1 - W * 0.12) * (1 - 0.36 * max(sc, boo)); r.S('pupils', k, k, 1); r.P('pupils', look, 0, 0); }
+  r.hide('dzL', dz ? 1 : 0); r.hide('dzR', dz ? 1 : 0); if (dz) { r.R('dzL', 0, 0, -st.t * 7 % TAU); r.R('dzR', 0, 0, st.t * 7 % TAU); }
+  for (let i = 0; i < SNAP.length; i++) if (I[SNAP[i]] !== undefined) r.setRate(SNAP[i], 60);
+  if (I.browL !== undefined) for (let d = 1; d > -2; d -= 2) { const n = d > 0 ? 'browL' : 'browR', up = max(sc, boo, st.joy, dz ? 1 : 0); r.P(n, 0, by * (up * 1.5 - W * 0.9 - (ow ? 0.8 : 0)), 0); r.R(n, 0, 0, d * (W * 0.14 - up * 0.72 + (ow ? 0.12 : 0))); r.setRate(n, 34); }
+  const o = dz || ow || joy || yell || sc > 0.5 || boo > 0.4; if (I.oh !== undefined) { const q = joy ? 1 + 0.35 * sin(st.t * 26) : yell ? 1.25 : dz ? 0.8 : ow ? 1.05 : 0.7 + 0.12 * sin(st.t * 17); if (o) r.S('oh', (joy ? 1.2 : yell ? 1.05 : 0.85) * ohk, q * ohk, 1); else r.hide('oh', 0); if (I.mouth !== undefined) { if (o) r.hide('mouth', 0); else r.S('mouth', 1 + W * 0.16, (1 + W * 0.3 + sin(st.t * 30) * 0.07 * W) * open, 1); r.setRate('mouth', 60); } }
+  if (I.swA !== undefined) for (let d = 1; d > -2; d -= 2) { const n = d > 0 ? 'swA' : 'swB', u = (st.t * 1.5 + (d > 0 ? 0 : 0.5)) % 1, on = max(sc, boo * 0.8); r.setRate(n, 200); if (on < 0.3 || D) r.hide(n, 0); else { r.P(n, d * u * 0.13, sin(u * PI) * 0.12 - u * 0.10, 0); r.hide(n, 1 - u * 0.5); } }
+}
 // poker chip lying in XZ. stripes alternate around the rim
 export function chip(r, h, seg = 18) { return lathe([[0, -h / 2], [r * 0.955, -h / 2, 1], [r, 0, 0], [r * 0.955, h / 2, 1], [0, h / 2]], seg); }
+// the same with its sides cut exactly on the stripes (n stripes, same n as chipPaint)
+export const poker = (r, h, n = 6) => { const q = DET; DET = 1; const g = chip(r, h, n * 3); DET = q; return g; };
 export const chipPaint = (r, base, block, n = 6, inset) => (x, y, z, nx, ny) => {
   const a = (atan2(x, z) / TAU + 1) * n % 1, rad = hypot(x, z);
   if (rad < r * 0.76 && abs(ny) > 0.5) return inset || block; return a < 0.34 ? block : base;

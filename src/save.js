@@ -29,6 +29,7 @@ export function loadSave() {
   s.totals = { kills: num(o.totals?.kills, 0), jackpots: num(o.totals?.jackpots, 0) };
   for (const q of ['items', 'combos']) for (const k of Object.keys(o.book?.[q] || {}).slice(0, 999)) if (/^\w{1,24}$/.test(k) && k !== '__proto__' && o.book[q][k]) s.book[q][k] = 1;
   for (const j of JOBS) { if (o.jobs?.[j.id]) s.jobs[j.id] = true; const c = num(o.counts?.[j.id], 0); if (c > 0) s.counts[j.id] = c; }
+  for (const k in o.met || {}) if (o.met[k]) (s.met ||= {})[k] = 1; // guests already introduced
   heroSave(s, o); if (!o.heroes) s.heroes.lucky.xp = Math.min(1500, Math.round(s.best.wave * 20 + s.runs * 25)); // played before ranks existed: those runs count
   settle(s); return s;
 }
