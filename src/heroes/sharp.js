@@ -1,8 +1,10 @@
-// The Sharp: poker. A live five-card hand is the weapon. Throw the junk and new cards come in, tap to play what you have built.
+// The Sharp: poker. A live five-card hand is the weapon. The junk is thrown and new cards come in. A finished hand, or the last draw, plays itself; tap to play sooner.
 import * as THREE from 'three';
 import { Hero } from './base.js';
 import { cardMats, trailMat, cardGeo, rimGeo, freshDeck, readHand, keep, buildHands, buildShopFan, GLOW } from './sharp-cards.js';
 import { playHand } from './sharp-plays.js';
+import { HANDS } from '../cards.js';
+import { deck } from './sharp-deck.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), a = V(), b = V(), c = V(), UP = V(0, 1, 0), Q = new THREE.Quaternion();
 const clamp = (v, l, h) => Math.max(l, Math.min(h, v)), back = k => { k = clamp(k, 0, 1) - 1; return 1 + 2.2 * k * k * k + 1.2 * k * k; }, ease = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
@@ -10,9 +12,9 @@ const NONE = { i: -1, id: 'none', name: 'Dealing', use: [] };
 
 const weapons = {
   flick:  { name: 'Loose Deck',  kind: 'Five-card draw', dmg: 30, rpm: 215, mag: 7, pellets: 1, spread: 0, auto: true, kick: .55, range: 60, falloff: 45, price: 0, silent: true, cards: 5, fan: .235,
-    desc: 'Throws the cards you do not need and draws new ones. Tap your hand to play it.' },
+    desc: 'Throws loose cards and draws new ones. A finished hand plays itself. Tap to play sooner.' },
   riffle: { name: 'Riffle',      kind: 'Three at a time', dmg: 21, rpm: 105, mag: 4, pellets: 3, spread: 0, auto: true, kick: .9, range: 34, falloff: 16, price: 2500, silent: true, cards: 5, fan: .235,
-    desc: 'Throws every loose card at once, up to three. Fewer draws, so play early.' },
+    desc: 'Throws every loose card at once, up to three. Fewer draws, but they come fast.' },
   stud:   { name: 'Seven Stud',  kind: 'Boomerang deck', dmg: 58, rpm: 92, mag: 6, pellets: 1, spread: 0, auto: true, kick: 1.1, range: 17, falloff: 60, price: 6000, silent: true, cards: 7, fan: .165,
     desc: 'Hold seven cards and play the best five. Thrown cards cut through a crowd and come back.' },
 };
@@ -26,50 +28,61 @@ const fanArt = (n, cs) => s => Array.from({ length: n }, (_, i) => { const r = (
 
 class Sharp extends Hero {
   constructor(g, def) { super(g, def); this.cards = []; this.big = []; this.free = []; this.stage = new Map(); this.d = { name: '', i: 0, left: 0, max: 1, tag: '' }; this.t = 0; this.flickT = 9; this.playT = 9; this.busy = 0; }
-  get st() { const u = this.g.gun; return u.sh ||= { hand: [], deck: [], draws: 0, max: 1, read: NONE, held: new Set(), k: 0 }; }
+  get st() { const u = this.g.gun; return u.sh ||= { hand: [], deck: [], draws: 0, max: 1, carry: 0, used: 0, thrown: 0, auto: 0, read: NONE, held: new Set(), k: 0 }; }
   get need() { return this.charm('fourflush') ? 4 : 5; }
-  start() { this.plays = 0; this.clear(); this.taught = this.g.save.heroes.sharp.xp > 400 ? 3 : 0; }
+  start() { this.plays = 0; this.clear(); }
+  get size() { return this.g.gun.cfg.cards + (this.card('C14') ? 2 : 0); }
+  get done() { const s = this.st; return s.read.i >= 4 && s.dealT <= 0; }                      // five cards that belong together (four with Four flusher)
+  get hold() { const s = this.st; return s.hand.length > 0 && !(s.dealT > 0) && (s.read.i >= 4 || s.draws <= 0); } // about to play itself: nothing is thrown
+  recalc(st) { if (this.card('H13')) { st.maxHp += 30; st.dmg *= 1 + Math.max(0, st.maxHp - 100) * .003; } const k = this.g.hand.map(c => c.id).sort().join(); if (k !== this.key) { this.key = k; for (const u of this.g.slots || []) if (u?.sh) u.sh.stale = true; } }
   // ---- the deck
   beginReload(first) { const s = this.st; if (s.dealT > 0) return true; if (first && s.hand.length) { this.sync(); return true; } this.deal(.12); return true; }
-  deal(wait) { const s = this.st, g = this.g; s.dealT = wait + .62 / (1 + .12 * this.perk('quick')) / (g.has('C11') ? 1.4 : 1); s.wait = s.dealT - .34; s.hand = []; s.read = NONE; s.held.clear(); s.fresh = false; g.gun.ammo = 0; g.gun.max = 1; }
+  deal(wait) { const s = this.st, g = this.g; s.dealT = wait + .62 / (1 + .12 * this.perk('quick')); s.wait = s.dealT - .34; s.hand = []; s.read = NONE; s.held.clear(); s.stale = false; s.auto = s.used = s.thrown = 0; g.gun.ammo = 0; g.gun.max = 1; }
   dealt() {
-    const s = this.st, g = this.g, w = g.gun.cfg; s.deck = freshDeck(this.charm('joker')); s.hand = []; s.max = s.draws = Math.round(w.mag * (g.has('C13') ? 1.5 : 1)) + this.perk('cuff') + (g.has('D11') ? 1 : 0);
-    for (let i = 0; i < w.cards; i++) s.hand.push(this.slot(s.deck.pop(), i * .045)); if (g.has('D14')) { const i = s.deck.findIndex(x => x.rank === 14); if (i >= 0) s.hand[0].c = s.deck.splice(i, 1)[0]; }
+    const s = this.st, g = this.g, w = g.gun.cfg; s.deck = this.pack(this.charm('joker')); s.hand = []; s.max = s.draws = w.mag + this.perk('cuff') + s.carry; s.carry = 0;
+    for (let i = 0; i < this.size; i++) s.hand.push(this.slot(s.deck.pop(), i * .045));
     if (this.perk('stack') && this.wv !== g.wave) { this.wv = g.wave; const i = s.deck.findIndex(x => x.rank === s.hand[0].c.rank); if (i >= 0) s.hand[1].c = s.deck.splice(i, 1)[0]; } // Stacked deck: a pair to open each wave
-    s.fresh = true; g.gun.first = true; g.sfx('cards_deal', null, .8); this.read(); this.sync();
+    g.gun.first = true; g.sfx('cards_deal', null, .8); this.read(); this.sync();
+  }
+  pack(joker) { const d = freshDeck(joker); if (this.card('D14')) for (const c of d) if (c.rank === 2) c.w = true; return d; }
+  /** the next card for a gap in the hand. Marked cards: the first one always improves it */
+  draw(x) {
+    const s = this.st; if (this.card('D13') && !s.used && !this.marked) { const cs = s.hand.filter(y => y !== x).map(y => y.c), now = s.read.i, i = s.deck.findIndex(c => readHand([...cs, c], this.need).i > now); this.marked = true; if (i >= 0) return s.deck.splice(i, 1)[0]; }
+    return s.deck.pop();
   }
   slot(card, delay = 0) { return { c: card, k: -delay / .2, up: 0, a: null }; }
-  read() { const s = this.st, cs = s.hand.map(x => x.c), o = s.read.i; s.read = cs.length ? readHand(cs, this.need) : NONE; s.held = new Set(keep(cs, s.read, this.need, s.draws > 0)); s.near = s.read.i < 2 && s.held.size === this.need - 1 ? (new Set([...s.held].map(x => x.suit).filter(x => x !== 'J')).size === 1 ? 'One off a flush' : 'One off a straight') : ''; if (s.read.i > o && o >= 0) { this.g.sfx('cards_made', null, .55, 1 + s.read.i * .06); this.popT = .35; } }
-  sync() { const s = this.st, u = this.g.gun; u.max = s.max + u.cfg.cards; u.ammo = s.dealT > 0 ? 0 : s.draws + s.hand.length; }
+  read() { const s = this.st, cs = s.hand.map(x => x.c), o = s.read.i; s.read = cs.length ? readHand(cs, this.need) : NONE; s.held = new Set(keep(cs, s.read, this.need, s.draws > 0)); s.near = s.read.i < 2 && s.held.size === this.need - 1 ? (new Set([...s.held].filter(x => !x.w).map(x => x.suit)).size === 1 ? 'One off a flush' : 'One off a straight') : ''; if (s.read.i > o && o >= 0) { this.g.sfx('cards_made', null, .55, 1 + s.read.i * .06); this.popT = .35; } }
+  sync() { const s = this.st, u = this.g.gun; u.max = s.max + this.size; u.ammo = s.dealT > 0 ? 0 : s.draws + s.hand.length; }
   // ---- throwing
   volley(w, u, o, d) {
     const s = this.st, g = this.g, free = g.buffs.loaded > 0; this.flickT = 0; this.side = -(this.side || 1);
     if (g.echoing) { if (this.last) this.toss(this.last, o, d, w, .8); return true; }
-    const first = u.first; let n = w.pellets, loose = s.hand.filter(x => !s.held.has(x.c)).sort((p, q) => p.c.rank - q.c.rank), sent = [];
-    if (s.draws <= 0 && !loose.length) loose = [...s.hand]; // out of draws: the good cards go too, unless you play them
-    for (const x of loose.slice(0, n)) { sent.push(x.c); if (s.draws > 0 && s.deck.length) { Object.assign(x, this.slot(s.deck.pop(), .05 * sent.length)); } else s.hand.splice(s.hand.indexOf(x), 1); }
-    while (sent.length < n && s.draws > 0 && s.deck.length) sent.push(s.deck.pop()); // everything in hand is worth keeping: throw off the top of the deck
-    if (s.draws > 0 && !free) { s.draws--; if (!s.draws) g.fireCd = Math.max(g.fireCd, 1.1); } // a beat to decide before your hand starts to go
-    if (s.deck.length < 4) s.deck.unshift(...freshDeck(false).filter(x => !s.hand.some(y => y.c.id === x.id)));
+    if (this.hold || !s.hand.length) { this.sync(); return true; } // kept cards are never thrown
+    const first = u.first, n = w.pellets, sent = []; this.marked = false; if (this.card('C10') && s.read.i > 0) g.fireCd /= 1.25;
+    for (const x of this.loose().slice(0, n)) { sent.push(x.c); Object.assign(x, this.slot(this.draw(x), .05 * sent.length)); }
+    while (sent.length < n) sent.push(s.deck.pop()); // everything in hand is worth keeping: throw off the top of the deck
+    if (!free) s.draws--; s.used++; s.thrown += sent.length;
+    if (s.deck.length < 8) s.deck.unshift(...this.pack(false).filter(x => !s.hand.some(y => y.c.id === x.id)));
     const m = sent.length; sent.forEach((x, i) => this.toss(x, o, this.turn(b, d, m > 1 ? (i - (m - 1) / 2) * .085 : 0), w, 1, first)); this.last = sent[0];
     if (this.charm('triple')) for (const q of [-1, 1]) this.toss(sent[0], o, this.turn(b, d, q * .14), w, .5, false);
     this.read(); this.sync(); return true;
   }
+  loose() { const s = this.st; return s.hand.filter(x => !s.held.has(x.c)).sort((p, q) => p.c.rank - q.c.rank); }
   turn(v, d, y) { const cs = Math.cos(y), sn = Math.sin(y); return v.set(d.x * cs + d.z * sn, d.y, d.z * cs - d.x * sn); }
   toss(card, o, d, w, k = 1, first = false, home = null) {
-    const g = this.g, M = cardMats(); if (this.cards.length > 40) return; let q = this.free.pop(); if (!q) { const m = new THREE.Mesh(cardGeo('back'), M.world), t = new THREE.Mesh(TRAIL, trailMat('S')); m.frustumCulled = t.frustumCulled = false; q = { m, t, pos: V(), vel: V(), off: V() }; }
-    q.m.geometry = cardGeo(card.id); q.m.scale.setScalar(.42); q.t.material = trailMat(card.suit); q.card = card; q.w = w; q.k = k * (.82 + card.rank * .026) * (1 + .06 * this.perk('razor')) * (this.charm('blackink') && 'SCJ'.includes(card.suit) ? 1.4 : 1); q.first = first; q.vid = ++g.volleyId; q.gun = g.gun; q.hit = []; q.bounce = card.suit === 'D' || card.suit === 'J' ? 2 : 0; q.pierce = card.suit === 'S' || card.suit === 'J' ? 3 : 0;
+    const g = this.g, S = g.stat, M = cardMats(); if (this.cards.length > 40) return; let q = this.free.pop(); if (!q) { const m = new THREE.Mesh(cardGeo('back'), M.world), t = new THREE.Mesh(TRAIL, trailMat('S')); m.frustumCulled = t.frustumCulled = false; q = { m, t, pos: V(), vel: V(), off: V() }; }
+    q.m.geometry = cardGeo(card.id); q.m.scale.setScalar(.42); q.t.material = trailMat(card.suit); q.card = card; q.w = w; q.k = k * (.82 + card.rank * .026) * (1 + .06 * this.perk('razor')) * (this.charm('blackink') && 'SCJ'.includes(card.suit) ? 1.4 : 1) * ('SJ'.includes(card.suit) ? 1 + (S.spade || 0) : 1); q.first = first; q.vid = ++g.volleyId; q.gun = g.gun; q.hit = []; q.bounce = card.suit === 'D' || card.suit === 'J' ? this.card('D11') ? 4 : 2 : 0; q.pierce = (card.suit === 'S' || card.suit === 'J' ? 3 : 0) + (this.card('S11') ? 2 : 0);
     if (w === weapons.stud || w.cards === 7) { q.pierce = 99; q.boom = home ? 0 : 1; } else q.boom = 0; q.t0 = 0; q.home = home; q.side = this.side || 1; q.dist = 0;
     q.pos.copy(o); q.vel.copy(d).multiplyScalar(q.boom ? 30 : 46); if (home) q.off.set(0, 0, 0); else { g.muzzleWorld(q.off); q.off.sub(o); } g.scene.add(q.m, q.t); this.cards.push(q); this.place(q, 0);
   }
   place(q, dt) { q.off.multiplyScalar(Math.exp(-dt * 9)); a.copy(q.pos).add(q.off); q.m.position.copy(a); q.m.rotation.set(-Math.PI / 2 + .25 * q.side, 0, q.t0 * 26 * q.side); const l = Math.min(2.4, q.t0 * 20); q.t.visible = l > .1; q.t.position.copy(a); Q.setFromUnitVectors(c.set(0, 0, 1), b.copy(q.vel).negate().normalize()); q.t.quaternion.copy(Q); q.t.scale.set(1, 1, l); }
   retire(i) { const q = this.cards[i]; this.g.scene.remove(q.m, q.t); this.cards.splice(i, 1); this.free.push(q); }
   strike(q, e, head, t, dir) {
-    const g = this.g, w = q.w, s = q.card.suit, red = this.charm('redink') ? 2 : 1, u = q.gun, f = u.first; q.hit.push(e); a.copy(q.pos).addScaledVector(dir, t); u.first = q.first; g.procs = 1; g.bulletHit(e, w, u, head, q.dist, a, b.copy(dir), q.k); u.first = f;
+    const g = this.g, S = g.stat, w = q.w, s = q.card.suit, red = this.charm('redink') ? 2 : 1, u = q.gun, f = u.first; q.hit.push(e); a.copy(q.pos).addScaledVector(dir, t); u.first = q.first; g.procs = 1; g.bulletHit(e, w, u, head, q.dist, a, b.copy(dir), q.k); u.first = f;
     const all = s === 'J', dm = w.dmg * q.k * g.dmgMul(); g.sfx('cards_hit', e.pos, .5, 1 + Math.random() * .2);
-    if ((s === 'H' || all) && g.player.hp < g.stat.maxHp && !e.guard) { g.heal(1.2 * red); g.fx.sparkle(a, GLOW.H); }
-    if (s === 'C' || all) { g.fx.ring(c.copy(a), 2.3, GLOW.C, .28); for (const n of [...g.enemies]) if (n !== e && !n.dead && n.spawnT > .25 && Math.hypot(n.pos.x - a.x, n.pos.z - a.z) < 2.3 + n.r && Math.abs(n.pos.y - a.y) < 3) g.damage(n, dm * .45, 'normal'); }
-    if ((s === 'D' || all) && !e.guard) g.dumpChips(a, 1, (1 + g.wave * .25) * red);
+    if ((s === 'H' || all) && g.player.hp < g.stat.maxHp && !e.guard) { g.heal(1.2 * red * (1 + (S.heart || 0))); g.fx.sparkle(a, GLOW.H); }
+    if (s === 'C' || all) { const R = 2.3 * (1 + (S.club || 0)); g.fx.ring(c.copy(a), R, GLOW.C, .28); for (const n of [...g.enemies]) if (n !== e && !n.dead && n.spawnT > .25 && Math.hypot(n.pos.x - a.x, n.pos.z - a.z) < R + n.r && Math.abs(n.pos.y - a.y) < 3) g.damage(n, dm * .45, 'normal'); }
+    if ((s === 'D' || all) && !e.guard) g.dumpChips(a, 1, (1 + g.wave * .25) * red * (1 + (S.dia || 0)));
   }
   updCards(dt) {
     const g = this.g; for (let i = this.cards.length - 1; i >= 0; i--) { const q = this.cards[i]; q.t0 += dt; let dead = q.t0 > 2.2;
@@ -86,46 +99,60 @@ class Sharp extends Hero {
       if (dead) this.retire(i); else this.place(q, dt); }
   }
   // ---- playing the hand
-  tap() {
-    const s = this.st, g = this.g; if (s.dealT > 0 || !s.hand.length || this.busy > 0 || g.player.dead || g.state === 'between') return true;
-    const r = s.read, k = (1 + .08 * this.perk('blinds')) * (this.charm('allin') && s.draws <= 0 ? 1.6 : 1), kick = s.hand.filter(x => !r.use.includes(x.c)).map(x => x.c); this.plays++; this.playT = 0; this.busy = .3; this.stage.clear(); this.shown = s.hand.map(x => ({ ...x, on: r.use.includes(x.c) }));
-    const lvl = r.i === 0 && this.charm('bluff') ? 1 : r.i; playHand(this, lvl, r, k); if (r.i > 0) this.taught++;
+  tap() { this.play(); return true; }
+  play() {
+    const s = this.st, g = this.g, p = g.player, C = id => this.card(id); if (s.dealT > 0 || !s.hand.length || this.busy > 0 || p.dead || g.state === 'between') return;
+    const r = s.read, lvl = Math.min(9, (r.i === 0 && this.charm('bluff') ? 1 : r.i) + (C('S14') ? 1 : 0)), more = 1 + (C('S10') && [4, 5, 8].includes(lvl) ? .5 : 0) + (C('S12') ? Math.min(.5, s.thrown * .05) : 0) + (C('C12') && s.used <= 2 ? .5 : 0) + (C('S13') && (lvl === 1 || lvl === 2) ? .6 : 0);
+    const k = (1 + .08 * this.perk('blinds')) * (this.charm('allin') && s.draws <= 0 ? 1.6 : 1) * more * (C('H14') ? 2 : 1), kick = s.hand.filter(x => !r.use.includes(x.c)).map(x => x.c); this.plays++; this.playT = 0; this.busy = .3; this.stage.clear(); this.shown = s.hand.map(x => ({ ...x, on: r.use.includes(x.c) }));
+    if (C('H14')) p.hp = Math.max(Math.min(p.hp, 1), p.hp - 5); if (C('H10') && r.use.some(x => 'HJ'.includes(x.suit))) { g.heal(3); g.fx.sparkle(g.front(a, 1.5), GLOW.H); } if (C('H12') && lvl > 2 && !this.cover) { this.cover = true; g.fx.ring(a.copy(p.pos).setY(p.pos.y + .2), 2, GLOW.H, .5); }
+    if (C('C13')) s.carry = Math.min(6, Math.max(0, s.draws)); if (C('D10') && lvl > 0) g.dumpChips(g.front(a, 2), 2 + lvl, 0, lvl * (4 + g.wave * .8)); playHand(this, lvl, r, k);
     g.stats.jackpots += r.i >= 6 ? 1 : 0; g.sfx('cards_play', null, .9, .92 + lvl * .03); g.addShake(.15 + lvl * .08); g.kickP += .012 + lvl * .004; g.buzz(20 + lvl * 8); g.addHeat(.15 + lvl * .22);
-    g.fx.text3d(g.front(a, 4.2).setY(a.y + .55), r.name + (r.i > 3 ? '!' : ''), lvl > 5 ? '#ff7fa5' : lvl > 2 ? '#f3b63a' : '#fff0d2');
+    g.fx.text3d(g.front(a, 4.2).setY(a.y + .55), HANDS[lvl].name + (lvl > 3 ? '!' : ''), lvl > 5 ? '#ff7fa5' : lvl > 2 ? '#f3b63a' : '#fff0d2');
     if (this.charm('kicker')) kick.forEach((x, i) => { const e = this.near(16, i); if (e) { g.front(a, .8); a.y -= .1; this.toss(x, a, b.set((i - 1.5) * .3, .5, 0).applyQuaternion(g.camera.quaternion).add(c.set(0, 0, -1).applyQuaternion(g.camera.quaternion)).normalize(), g.gun.cfg, 1, false, e); } });
     if (this.charm('twice') && Math.random() < .3) { const w = g.wave; g.after(.6, () => { if (g.wave === w && g.state === 'fight') { g.fx.text3d(g.front(a, 4), 'Again!', '#ff7fa5'); g.sfx('cards_play', null, .8, 1.2); playHand(this, lvl, r, k); } }); }
-    this.deal(.42); return true;
+    this.deal(.42);
   }
   near(max, i = 0) { const g = this.g, p = g.player; return g.enemies.filter(e => !e.dead && e.spawnT > .3 && Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z) < max).sort((x, y) => x.d - y.d)[i % Math.max(1, g.enemies.length)] || null; }
   /** where a played hand lands: whoever you aim at, else the closest in front, else the floor ahead */
-  target(out, max = 26) {
+  target(out, max = 60) {
     const g = this.g, p = g.player, o = g.camera.getWorldPosition(V()), d = V(0, 0, -1).applyQuaternion(g.camera.quaternion), h = g.castEnemy(o, d, max, null, .6); let e = h.e; if (!e) { let bs = 1e9; for (const n of g.enemies) { if (n.dead || n.spawnT < .3) continue; const dx = n.pos.x - p.pos.x, dz = n.pos.z - p.pos.z, l = Math.hypot(dx, dz) || 1, f = (dx * d.x + dz * d.z) / l; if (l < max && f > .55) { const q = l * (2.2 - f); if (q < bs) { bs = q; e = n; } } } }
     if (e) return out.set(e.pos.x, e.hover ? 0 : e.pos.y, e.pos.z), e; const w = g.space.ray(o.x, 1, o.z, -Math.sin(p.yaw), 0, -Math.cos(p.yaw), 10); g.front(out, w.solid ? Math.max(1, w.t - .6) : 9); out.y = p.pos.y; return null;
   }
-  harm(e, dm, k, big) { this.g.damage(e, dm * .85 * k * this.g.dmgMul(), big ? 'crit' : 'normal'); }
+  harm(e, dm, k, big) { this.byHand = true; this.g.damage(e, dm * .85 * k * this.g.dmgMul(), big ? 'crit' : 'normal'); this.byHand = false; }
   area(p, R, dm, k, big, push = 0) { for (const e of [...this.g.enemies]) { if (e.dead || e.spawnT < .25) continue; const dx = e.pos.x - p.x, dz = e.pos.z - p.z, l = Math.hypot(dx, dz); if (l > R + e.r) continue; if (push && !e.cfg.boss) { e.vel.x += dx / (l || 1) * push; e.vel.z += dz / (l || 1) * push; e.vel.y = Math.max(e.vel.y, push * .5); e.grounded = false; } this.harm(e, dm, k, big); } }
   // ---- stage cards: big animated props. f(mesh, 0..1) poses them, done() fires at the end
   prop(id, dur, f, done, delay = 0) { let m = this.pool?.pop(); if (!m) { m = new THREE.Mesh(cardGeo('back'), cardMats().world); const r = new THREE.Mesh(cardGeo('back'), cardMats().world); r.rotation.y = Math.PI; r.position.z = -.012; m.add(r); m.traverse(x => x.frustumCulled = false); } m.geometry = cardGeo(id); m.visible = delay <= 0; m.rotation.set(0, 0, 0); m.quaternion.identity(); m.scale.setScalar(1); this.g.scene.add(m); this.big.push({ m, t: -delay, dur, f, done }); if (delay <= 0) f(m, 0); }
   updProps(dt) { for (let i = this.big.length - 1; i >= 0; i--) { const p = this.big[i]; p.t += dt; if (p.t < 0) continue; p.m.visible = true; const k = Math.min(1, p.t / p.dur); p.f(p.m, k); if (k >= 1) { this.big.splice(i, 1); this.g.scene.remove(p.m); (this.pool ||= []).push(p.m); p.done?.(p.m); } } }
-  clear() { for (let i = this.cards.length - 1; i >= 0; i--) this.retire(i); for (const p of this.big) { this.g.scene.remove(p.m); (this.pool ||= []).push(p.m); } this.big.length = 0; this.storm = null; this.busy = 0; }
-  onDash() { this.dashK = 1; }
+  clear() { for (let i = this.cards.length - 1; i >= 0; i--) this.retire(i); for (const p of this.big) { this.g.scene.remove(p.m); (this.pool ||= []).push(p.m); } this.big.length = 0; this.storm = null; this.busy = 0; this.cover = false; }
+  onDash() { this.dashK = 1; const s = this.st, L = this.card('C11') && s.hand.length && !(s.dealT > 0) ? this.loose() : []; if (!L.length || s.deck.length < 8) return; L.forEach((x, i) => { s.deck.unshift(x.c); Object.assign(x, this.slot(s.deck.pop(), i * .04)); }); this.g.sfx('cards_deal', null, .6, 1.3); this.read(); this.sync(); }
+  onKill(e) { if (this.byHand && this.card('D12')) { const g = this.g; g.dumpChips(a.set(e.pos.x, e.pos.y + e.h * .5, e.pos.z), 4, 0, e.cfg.chips * (1 + (g.heat - 1) * .15) * (e.gold > 0 ? 5 : 1) * (e.vip ? 3 : 1)); } }
+  onHurt(dm) {
+    const g = this.g, p = g.player, s = this.st; if (this.cover) { this.cover = false; p.hp += dm; g.tr.waveHurt -= dm; g.sfx('pad', null, .9, .8); g.fx.text3d(g.front(a, 2.4).setY(p.pos.y + 2), 'Covered!', GLOW.H); g.fx.ring(a.copy(p.pos).setY(p.pos.y + .2), 3, GLOW.H, .35); return; }
+    if (this.card('H11') && s.hand.length && !(s.dealT > 0)) { s.draws = Math.min(s.max, s.draws + 3); this.sync(); }
+  }
+  /** a finished hand, or the best one when the draws are gone, plays itself after a short beat, as long as there is someone to hit */
+  autoPlay(dt) {
+    const s = this.st, g = this.g; if (!this.hold) { s.auto = 0; return; } g.fireCd = Math.max(g.fireCd, .15); if (g.state !== 'fight' || !g.enemies.some(e => !e.dead && e.spawnT > .3)) { s.auto = Math.min(s.auto, .3); return; }
+    const o = s.auto, w = s.read.i >= 4 ? .42 : .8; s.auto += dt; if (s.auto < w || (o >= w && (s.auto * 10 | 0) === (o * 10 | 0))) return; const i = s.read.i, e = this.target(a), l = e ? Math.hypot(e.pos.x - g.player.pos.x, e.pos.z - g.player.pos.z) : 0;
+    if (e ? l < (i === 4 ? 21 : i === 8 ? 9 : 99) || s.auto > 2 : g.props.length || (i < 4 && s.auto > 2.5)) this.play(); // no one in front: a good hand waits, a poor one is swapped for new cards
+  }
   // ---- every frame
   update(dt, raw) {
     const s = this.st, g = this.g; this.t += dt; this.flickT += dt; this.playT += raw; this.busy -= dt; this.popT = Math.max(0, (this.popT || 0) - raw); this.dashK = Math.max(0, (this.dashK || 0) - dt * 3.2);
     if (s.dealT > 0) { const o = s.dealT; s.dealT -= dt; if (o > s.wait && s.dealT <= s.wait) this.dealt(); if (s.dealT <= 0) { s.dealT = 0; this.sync(); } }
-    else { const have = s.draws + s.hand.length; if (g.gun.ammo > have && s.hand.length) { s.draws = Math.min(s.max, s.draws + g.gun.ammo - have); this.sync(); } if (!s.hand.length) this.deal(0); }
+    else { const have = s.draws + s.hand.length; if (g.gun.ammo > have && s.hand.length) { s.draws = Math.min(s.max, s.draws + g.gun.ammo - have); this.sync(); } if (!s.hand.length || s.stale) this.deal(0); this.autoPlay(dt); }
     this.updCards(dt); this.updProps(dt); this.storm?.(dt); this.pose(raw);
   }
   mount(u) { // hang a live fan on the model that just came into hand
-    const vm = this.g.vm; if (!vm.fan) { const M = cardMats(), G = vm.fan = new THREE.Group(); vm.rig.add(G); vm.slots = Array.from({ length: u.cfg.cards || 5 }, () => { const n = new THREE.Group(), f = new THREE.Mesh(cardGeo('back'), M.vm), k = new THREE.Mesh(cardGeo('back'), M.vm), r = new THREE.Mesh(rimGeo(), M.glow); k.rotation.y = Math.PI; k.position.z = -.012; r.position.z = -.02; n.add(f, k, r); n.f = f; n.r = r; for (const x of [f, k, r]) x.frustumCulled = false; G.add(n); return n; }); const box = new THREE.Mesh(new THREE.BoxGeometry(.200, .100, .02), M.vm); box.name = 'reels'; box.visible = false; box.position.set(0, .104, 0); vm.rig.add(box); vm.hand2 = vm.rig.children.find(x => x.name === 'right'); vm.home2 = vm.hand2?.position.clone(); }
+    const vm = this.g.vm; if (!vm.fan) { const M = cardMats(), G = vm.fan = new THREE.Group(); vm.rig.add(G); vm.slots = Array.from({ length: (u.cfg.cards || 5) + 2 }, () => { const n = new THREE.Group(), f = new THREE.Mesh(cardGeo('back'), M.vm), k = new THREE.Mesh(cardGeo('back'), M.vm), r = new THREE.Mesh(rimGeo(), M.glow); k.rotation.y = Math.PI; k.position.z = -.012; r.position.z = -.02; n.add(f, k, r); n.f = f; n.r = r; for (const x of [f, k, r]) x.frustumCulled = false; G.add(n); return n; }); const box = new THREE.Mesh(new THREE.BoxGeometry(.200, .100, .02), M.vm); box.name = 'reels'; box.visible = false; box.position.set(0, .104, 0); vm.rig.add(box); vm.hand2 = vm.rig.children.find(x => x.name === 'right'); vm.home2 = vm.hand2?.position.clone(); }
     for (const x of this.st.hand) x.k = Math.min(x.k, .25); this.sync();
   }
   pose(dt) {
-    const vm = this.g.vm, s = this.st, L = vm.slots; if (!L) return; const g = this.g, T = this.t, playing = this.playT < .34 && this.shown, src = playing ? this.shown : s.hand, n = src.length, w = g.gun.cfg, S = w.cards > 5 ? .076 : .084, R = w.cards > 5 ? .196 : .176, hot = s.draws <= 0 && s.hand.length && !s.dealT;
-    const pk = playing ? this.playT / .34 : 0, shut = 1 - .55 * this.dashK - .12 * Math.min(1, g.recoil), breathe = 1 + .02 * Math.sin(T * 2);
+    const vm = this.g.vm, s = this.st, L = vm.slots; if (!L) return; const g = this.g, T = this.t, playing = this.playT < .34 && this.shown, src = playing ? this.shown : s.hand, n = src.length, w = g.gun.cfg, N = Math.max(this.size, n), fan = N > 7 ? .128 : N > 5 ? .165 : w.fan, S = N > 5 ? .076 : .084, R = N > 5 ? .196 : .176, hot = !playing && this.hold; this.sq = (this.sq || 0) + ((hot && this.done ? 1 : 0) - (this.sq || 0)) * Math.min(1, dt * 14);
+    const pk = playing ? this.playT / .34 : 0, shut = 1 - .22 * this.sq - .55 * this.dashK - .12 * Math.min(1, g.recoil), breathe = 1 + .02 * Math.sin(T * 2);
     for (let i = 0; i < L.length; i++) { const m = L[i], x = src[i]; if (!x) { m.visible = false; continue; } m.visible = true;
-      const on = playing ? x.on : s.held.has(x.c); x.k = Math.min(1, x.k + dt * (playing ? 0 : 5)); x.up += ((on ? 1 : 0) - x.up) * Math.min(1, dt * 14); const ta = -(i - (n - 1) / 2) * w.fan * shut * breathe; x.a = x.a === null || x.a === undefined ? ta : x.a + (ta - x.a) * Math.min(1, dt * 16);
-      let k = back(x.k), r = R + x.up * .022 + (this.popT > 0 && on ? .012 * Math.sin(this.popT / .35 * Math.PI) : 0), an = x.a, z = i * .0035, sc = S, ry = 0, py = 0; const k0 = clamp(x.k, 0, 1);
+      const on = playing ? x.on : s.held.has(x.c); x.k = Math.min(1, x.k + dt * (playing ? 0 : 5)); x.up += ((on ? 1 : 0) - x.up) * Math.min(1, dt * 14); const ta = -(i - (n - 1) / 2) * fan * shut * breathe; x.a = x.a === null || x.a === undefined ? ta : x.a + (ta - x.a) * Math.min(1, dt * 16);
+      let k = back(x.k), r = R + x.up * .022 + (this.popT > 0 && on ? .012 * Math.sin(this.popT / .35 * Math.PI) : 0), an = x.a, z = i * .0035, sc = S * (1 + .08 * this.sq), ry = 0, py = 0; const k0 = clamp(x.k, 0, 1);
       r = r * (.25 + .75 * k); py = -.10 * (1 - k); an += (1 - k0) * .7; ry = (1 - ease(k0)) * Math.PI; if (x.k < 0) { m.visible = false; continue; }
       if (hot && on) { py += .004 * Math.sin(T * 16 + i); }
       if (playing) { const q = ease(pk * 1.5); if (x.on) { py += .06 * q; z += .02 * q; sc *= 1 + .18 * Math.sin(Math.min(1, pk * 1.4) * Math.PI) ; r += .05 * q; if (pk > .6) { sc *= 1 - (pk - .6) / .4; z -= .3 * (pk - .6); } } else { py -= .24 * q; an += (an < 0 ? -1 : 1) * q * .9; } }
@@ -133,15 +160,17 @@ class Sharp extends Hero {
     const h = vm.hand2; if (h) { // the right hand: flick on a throw, sweep on a play, riffle on a deal
       const f = clamp(this.flickT / .24, 0, 1), F = f < .28 ? ease(f / .28) : 1 - ease((f - .28) / .72), D = s.dealT > 0 && !playing ? Math.sin(clamp(1 - s.dealT / .5, 0, 1) * Math.PI) : 0, P = this.playT < .5 ? Math.sin(this.playT / .5 * Math.PI) : 0, H = vm.home2, idle = Math.sin(T * 1.9) * .003;
       h.position.set(H.x - .085 * F - .125 * D + .03 * P, H.y + .070 * F + .055 * D + .085 * P + idle, H.z - .060 * F + .012 * D - .10 * P); h.rotation.set(-.5 * F - .9 * P, .55 * F + .5 * D, .55 * F * (f < .28 ? 1 : .5) + .35 * D + Math.sin(T * 40) * .10 * D); }
-    vm.fan.rotation.set(-.12 * Math.sin(Math.min(1, pk) * Math.PI), 0, .05 * Math.sin(T * 1.3) * .4 - .06 * this.dashK); vm.fan.position.set(0, w.cards > 5 ? -.094 : -.076, .004);
+    vm.fan.rotation.set(-.12 * Math.sin(Math.min(1, pk) * Math.PI), 0, .05 * Math.sin(T * 1.3) * .4 - .06 * this.dashK); vm.fan.position.set(0, N > 5 ? -.094 : -.076, .004);
   }
-  hud(h) { const s = this.st, d = this.d; d.name = s.hand.length ? s.near || s.read.name : ''; d.i = s.read.i; d.left = s.draws; d.max = s.dealT > 0 ? 0 : s.max; d.hot = s.draws <= 0 && s.dealT <= 0 && s.hand.length > 0; d.ask = s.hand.length > 0 && !s.dealT && ((this.taught < 3 && s.read.i > 0) || d.hot || s.read.i >= 4); d.touch = this.g.input.st.device === 'touch'; h.hero = d; }
+  hud(h) { const s = this.st, d = this.d; d.name = s.hand.length ? s.near || s.read.name : ''; d.i = s.read.i; d.left = s.draws; d.max = s.dealT > 0 ? 0 : s.max; d.hot = s.draws <= 0 && this.hold; d.ask = s.hand.length > 0 && !s.dealT && s.read.i > 0 && s.read.i < 4; d.touch = this.g.input.st.device === 'touch'; h.hero = d; }
 }
 const c2 = V(), TRAIL = (() => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-.2, 0, 0, .2, 0, 0, 0, 0, 1, 0, -.07, 0, 0, .07, 0, 0, 0, 1], 3)); return g; })();
 
 const I = { K: '#211510', C: '#f3e3bf', R: '#c4412f', M: '#e2ad45', T: '#3d948c', P: '#e08a8c' }, art = b => `<g stroke="${I.K}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">${b}</g>`, cd = (x, y, r, s, f = I.K, w = 34, bg = '#fffaf0') => `<g transform="translate(${x} ${y}) rotate(${r})"><rect x="${-w / 2}" y="${-w * .7}" width="${w}" height="${w * 1.4}" rx="5" fill="${bg}"/><text y="${w * .28}" text-anchor="middle" font-size="${w * .8}" font-family="Spicy Rice" fill="${f}" stroke="none">${s}</text></g>`;
 export default {
-  id: 'sharp', name: 'The Sharp', game: 'Poker', tagline: 'Play the hand you are dealt', desc: 'Throw the cards you do not need, build a poker hand, then tap to play it.', color: '#0fa3a0', price: 1500, start: 'flick', weapons,
+  id: 'sharp', name: 'The Sharp', game: 'Poker', tagline: 'Play the hand you are dealt', desc: 'Throw loose cards and draw new ones. A finished poker hand plays itself. Tap to play sooner.', color: '#0fa3a0', price: 1500, start: 'flick', weapons, deck,
+  skip: ['eightball', 'clock', 'marked', 'lastcall', 'haunted'], // these hang on reels or on the last round in a gun
+  charmText: { refill: ['Bottomless glass', 'Every kill gives you two draws back'], overtime: ['Overtime', 'Heat 10 makes every draw free and hits 50% harder for 11 seconds'] },
   models: { flick: model('flick'), riffle: model('riffle'), stud: model('stud') },
   art: { flick: fanArt(5, ['#fff6e0']), riffle: fanArt(5, ['#fff6e0', '#f3b63a']), stud: fanArt(7, ['#fff6e0', '#8fd0c8']) },
   charms: {
@@ -151,7 +180,7 @@ export default {
     kicker:    { tier: 2, name: 'Kicker',         desc: 'Cards left out of a played hand hunt down enemies' },
     fourflush: { tier: 2, name: 'Four flusher',   desc: 'Straights and flushes need only four cards' },
     joker:     { tier: 2, name: 'Joker in the pack', desc: 'Adds a wild joker to every deck. Thrown, it does what all four suits do' },
-    allin:     { tier: 3, name: 'All in',         desc: 'Hands played with no draws left hit 60% harder' },
+    allin:     { tier: 3, name: 'All in',         desc: 'Hands played after your last draw hit 60% harder' },
     twice:     { tier: 3, name: 'Run it twice',   desc: '30% of the hands you play go off a second time' },
   },
   charmArt: {

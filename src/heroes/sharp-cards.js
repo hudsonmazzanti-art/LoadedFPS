@@ -42,7 +42,7 @@ export function cardGeo(id) {
 let rimG = null; export const rimGeo = () => rimG ||= new THREE.ShapeGeometry(rrShape(1.14, 1.54, .16), 5);
 
 // ------------------------------------------------------------------ deck and hand reading
-export function freshDeck(joker, rnd = Math.random) { const d = []; for (const s of S4) for (let r = 2; r <= 14; r++) d.push({ id: s + r, rank: r, suit: s }); if (joker) d.push({ id: 'joker', rank: 14, suit: 'J' }); for (let i = d.length - 1; i > 0; i--) { const j = rnd() * (i + 1) | 0; [d[i], d[j]] = [d[j], d[i]]; } return d; }
+export function freshDeck(joker, rnd = Math.random) { const d = []; for (const s of S4) for (let r = 2; r <= 14; r++) d.push({ id: s + r, rank: r, suit: s }); if (joker) d.push({ id: 'joker', rank: 14, suit: 'J', w: true }); for (let i = d.length - 1; i > 0; i--) { const j = rnd() * (i + 1) | 0; [d[i], d[j]] = [d[j], d[i]]; } return d; }
 const out = (i, use) => ({ i, id: HANDS[i].id, name: HANDS[i].name, use });
 function run(cs, need) { const by = {}; for (const c of cs) { by[c.rank] ||= c; if (c.rank === 14) by[1] ||= c; } for (let hi = 14; hi >= need; hi--) { const u = []; for (let k = 0; k < need && by[hi - k]; k++) u.push(by[hi - k]); if (u.length === need) { u.hi = hi; return u; } } return null; }
 function plain(cs, need) {
@@ -53,14 +53,18 @@ function plain(cs, need) {
   if (fl) return out(5, fl.sort((a, b) => b.rank - a.rank).slice(0, 5)); const s = run(cs, need); if (s) return out(4, s);
   if (g[0].length === 3) return out(3, g[0]); if (g[0].length === 2 && p2) return out(2, [...g[0], ...p2]); if (g[0].length === 2) return out(1, g[0]); return out(0, [g[0][0]]);
 }
-/** best poker hand inside any number of cards. A joker stands in for whatever helps most */
+/** best poker hand inside any number of cards. Wild ones (c.w) stand in for whatever helps most */
 export function readHand(cs, need = 5) {
-  const J = cs.find(c => c.id === 'joker'); if (!J) return plain(cs, need); const rest = cs.filter(c => c !== J); let b = null;
-  for (const s of S4) for (let r = 2; r <= 14; r++) { const w = { id: 'w', rank: r, suit: s }, h = plain([...rest, w], need); if (!b || h.i > b.i) b = { ...h, use: h.use.map(c => c === w ? J : c) }; } return b;
+  const W = cs.filter(c => c.w), n = W.length, R = cs.filter(c => !c.w); if (!n || !R.length) return plain(cs, need); const by = {}, su = {}; for (const c of R) { (by[c.rank] ||= []).push(c); (su[c.suit] ||= []).push(c); }
+  const g = Object.values(by).sort((a, b) => b.length - a.length || b[0].rank - a[0].rank), [x, y = []] = g, fill = (u, m) => [...u, ...W.slice(0, Math.max(0, m - u.length))];
+  const line = a => { const r = {}; for (const c of a) { r[c.rank] ||= c; if (c.rank === 14) r[1] ||= c; } for (let hi = 14; hi >= need; hi--) { const u = []; for (let k = 0; k < need; k++) if (r[hi - k]) u.push(r[hi - k]); if (u.length + n >= need) { const o = fill(u, need); o.hi = hi; return o; } } return null; };
+  let f = null; for (const s in su) if (su[s].length + n >= need) { const l = line(su[s]); if (l && !(f?.hi >= l.hi)) f = l; } if (f) return out(f.hi === 14 && need === 5 ? 9 : 8, f);
+  if (x.length + n >= 4) return out(7, fill(x.slice(0, 4), 4)); if (y.length && Math.max(0, 3 - x.length) + Math.max(0, 2 - y.length) <= n) return out(6, fill([...x.slice(0, 3), ...y.slice(0, 2)], 5));
+  const fl = Object.values(su).find(a => a.length + n >= need); if (fl) return out(5, fill(fl.sort((a, b) => b.rank - a.rank).slice(0, 5), need)); const l = line(R); if (l) return out(4, l); return x.length + n >= 3 ? out(3, fill(x, 3)) : out(1, fill(x, 2));
 }
 /** the cards worth keeping: the made hand, or four towards a flush or straight while there are still cards to come */
 export function keep(cs, h, need, more) {
-  if (h.i > 1 || !more) return h.use; for (const s of S4) { const f = cs.filter(c => c.suit === s || c.suit === 'J'); if (f.length === need - 1) return f; } if (h.i === 0) { const r = run(cs, need - 1); if (r) return r; } return h.use;
+  if (h.i > 1 || !more) return h.use; for (const s of S4) { const f = cs.filter(c => c.suit === s || c.w); if (f.length === need - 1) return f; } if (h.i === 0) { const r = run(cs, need - 1); if (r) return r; } return h.use;
 }
 
 // ------------------------------------------------------------------ gloved hands
