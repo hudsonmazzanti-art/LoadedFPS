@@ -171,7 +171,7 @@ export function getStripTexture() {
 
 // ------------------------------------------------------------------ decal atlas
 export const DECAL = { wheel: [0, 0, 512, 512], ace: [516, 4, 176, 248], king: [700, 4, 176, 248], back: [516, 260, 176, 248], coin: [700, 260, 180, 180], umbrella: [516, 516, 248, 248], chip: [772, 516, 248, 248] };
-WEAPON_IDS.forEach((id, i) => { DECAL['name_' + id] = [4, 516 + i * 84, 504, 80]; });
+WEAPON_IDS.forEach((id, i) => { DECAL['name_' + id] = i < 6 ? [4, 516 + i * 84, 504, 80] : [516, 774 + (i - 6) * 84, 504, 80]; });
 let decalTex = null;
 const spade = (g, x, y, s) => { g.save(); g.translate(x, y); g.scale(s, s); g.beginPath(); g.moveTo(0, -1); g.bezierCurveTo(.25, -.5, .95, -.2, .8, .35); g.bezierCurveTo(.65, .75, .2, .6, .1, .35); g.quadraticCurveTo(.12, .8, .38, .95); g.lineTo(-.38, .95); g.quadraticCurveTo(-.12, .8, -.1, .35); g.bezierCurveTo(-.2, .6, -.65, .75, -.8, .35); g.bezierCurveTo(-.95, -.2, -.25, -.5, 0, -1); g.fill(); g.restore(); };
 const heart = (g, x, y, s) => { g.save(); g.translate(x, y); g.scale(s, s); g.beginPath(); g.moveTo(0, 1); g.bezierCurveTo(-.4, .4, -1, .1, -1, -.4); g.bezierCurveTo(-1, -1, -.2, -1, 0, -.45); g.bezierCurveTo(.2, -1, 1, -1, 1, -.4); g.bezierCurveTo(1, .1, .4, .4, 0, 1); g.fill(); g.restore(); };
@@ -205,6 +205,6 @@ export function getDecals() {
   // chip face
   g.save(); g.translate(896, 640); g.fillStyle = PAL.red; g.fillRect(-128, -128, 256, 256); g.fillStyle = PAL.cream; for (let i = 0; i < 8; i++) { g.save(); g.rotate(i / 8 * TAU); g.fillRect(-20, -130, 40, 38); g.restore(); } g.beginPath(); g.arc(0, 0, 76, 0, TAU); g.fill(); g.fillStyle = PAL.red; g.beginPath(); g.arc(0, 0, 62, 0, TAU); g.fill(); g.fillStyle = PAL.cream; spade(g, 0, 0, 40); g.restore();
   // name plates
-  WEAPON_IDS.forEach((id, i) => { const y = 512 + i * 84; g.fillStyle = PAL.ink; g.fillRect(0, y, 512, 84); g.strokeStyle = PAL.mustard; g.lineWidth = 6; g.strokeRect(10, y + 9, 492, 66); g.fillStyle = PAL.cream; g.font = `52px Spicy Rice,"Cooper Black",${F}`; let w = g.measureText(WEAPONS[id].name).width; g.save(); g.translate(256, y + 45); g.scale(Math.min(1, 440 / w), 1); g.fillText(WEAPONS[id].name, 0, 0); g.restore(); });
+  WEAPON_IDS.forEach((id, i) => { const y = i < 6 ? 512 + i * 84 : 770 + (i - 6) * 84; g.save(); if (i > 5) g.translate(512, 0); g.fillStyle = PAL.ink; g.fillRect(0, y, 512, 84); g.strokeStyle = PAL.mustard; g.lineWidth = 6; g.strokeRect(10, y + 9, 492, 66); g.fillStyle = PAL.cream; g.font = `52px Spicy Rice,"Cooper Black",${F}`; let w = g.measureText(WEAPONS[id].name).width; g.save(); g.translate(256, y + 45); g.scale(Math.min(1, 440 / w), 1); g.fillText(WEAPONS[id].name, 0, 0); g.restore(); g.restore(); });
   decalTex = finish(c); return decalTex;
 }

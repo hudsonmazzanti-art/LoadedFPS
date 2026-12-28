@@ -43,6 +43,22 @@ const grip = (K, hands, o = {}) => {
 const FS = 1.2; export const FRONT = new THREE.Matrix4().makeTranslation(0, .040, -.06).multiply(new THREE.Matrix4().makeScale(FS, FS, 1.04)).multiply(new THREE.Matrix4().makeTranslation(0, -.040, .06));
 
 export const GUNS = {
+  // ------------------------------------------------ ACE OF BLADES: a long playing card with an edge, dice on the crossguard, reels in the hilt
+  sword: {
+    muzzle: [0, .22, -.66], kick: .35,
+    build(K, hands) {
+      const put = buildHousing(K, 'body', { bezel: 'ivory', cheek: 'skin' }); buildLever(K, put); grip(K, hands);
+      K.add('body', profile([[.03, .004, .01], [.03, .096, .01], [.15, .088, .012], [.168, .046, .012], [.15, .004, .012]], .060, .008), 'skin'); namePlate(K, 'sword', .0305, .012, -.092, .080);
+      K.add('body', xf(box(.215, .030, .034, .010), 0, .050, -.172), 'accent'); K.add('body', xf(torus(.036, .008, 7, 20), 0, .050, -.176), 'brass');
+      for (const s of [-1, 1]) addDie(K, 'body', [s * .122, .050, -.172], .0265, { px: 5, nx: 2, py: 3, ny: 4, pz: 6, nz: 1 }, s > 0 ? 'red' : 'ivory', s > 0 ? 'ivory' : 'red', [.2, .3 * s, .1], { s: 2, pr: .17 });
+      K.part('blade', 0, .050, -.178);
+      const S = new THREE.Shape(), w = .040; S.moveTo(-w * .8, 0); S.lineTo(w * .8, 0); S.lineTo(w, .30); S.bezierCurveTo(w * 1.1, .33, .082, .345, .072, .392); S.bezierCurveTo(.064, .428, .020, .440, 0, .505); S.bezierCurveTo(-.020, .440, -.064, .428, -.072, .392); S.bezierCurveTo(-.082, .345, -w * 1.1, .33, -w, .30); S.closePath();
+      K.add('blade', at(plate(S, .010, .004, 8), 0, .050, -.183), 'ivory'); { const E = new THREE.Shape(); E.moveTo(-.013, .012); E.lineTo(.013, .012); E.lineTo(.013, .300); E.lineTo(0, .322); E.lineTo(-.013, .300); E.closePath(); for (const z of [-.1885, -.1705]) K.add('blade', at(plate(E, .002, .001), 0, .050, z), 'red'); }
+      for (const z of [-.1895, -.1700]) K.add('blade', at(plate(suit('spade', .046), .003, .001, 5), 0, .050 + .392, z), 'ink'); for (const y of [.07, .15, .23]) K.add('blade', at(plate(suit('diamond', .011), .003, .001), 0, .050 + y, -.1690), 'brass');
+      if (hands) handLeft(K, 'body', 0, .024, -.128, { r: .028 });
+    },
+    anim(p, s, st, dt) { const w = s.recoil; p.blade.scale.set(1.45, 1.3, 1.2); p.blade.rotation.set(-1.06 - .30 * Math.sin(w * PI) - .5 * st.open, 0, -.36 + .04 * Math.sin(s.t * 1.8)); p.blade.position.z = st.home.blade.z - .012 * Math.sin(w * PI * 3) * w; },
+  },
   // ------------------------------------------------ SNAKE EYES: two barrels, each ending in an ivory die showing one pip (the bore)
   snake: {
     muzzle: [0, .07, -.50], kick: 1,

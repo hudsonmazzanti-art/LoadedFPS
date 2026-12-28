@@ -21,7 +21,7 @@ const wav = (name, s) => { const d = Buffer.from(s, 'base64'), h = Buffer.alloc(
 console.log('bake', await p.evaluate(async () => { const t = performance.now(), a = A.createAudio(); await a.ready; const s = a._stats(); return { ms: Math.round(performance.now() - t), MB: +(s.bytes / 1e6).toFixed(1), errors: s.bakeErrors }; }));
 const sfx = await p.evaluate(async (w) => { const out = []; for (const n of A.SFX_NAMES) { const oc = new OfflineAudioContext(2, 44100 * 6, 44100), a = A.createAudio(oc); a.play(n, { delay: 0.5 }); const r = await oc.startRendering(); out.push({ n, ...measure(r), live: a._stats().live, w: w && b64(r) }); } return out; }, !!wavDir);
 for (const s of sfx.sort((a, c) => c.loud - a.loud)) { if (s.w) wav('sfx_' + s.n, s.w); console.log(s.n.padEnd(20), 'loud', s.loud, 'peak', s.peak, 'mid%', s.mid, 'len', s.len); if (s.nan || s.peak >= 1 || s.loud < -45) fail(s.n); }
-const cases = [['menu'], ['shop'], ['fight', 0], ['fight', .5], ['fight', 1], ['fight', 1, 1], ['boss', .5], ['boss', 1, 1], ['results'], ['fight', .5, 0, 1], ['off']];
+const cases = [['menu'], ['shop'], ['fight', 0], ['fight', .5], ['fight', 1], ['fight', 1, 1], ['boss', .5], ['boss', 1, 1], ['final', 1], ['allin', 1], ['results'], ['fight', .5, 0, 1], ['off']];
 for (const c of cases) {
   const r = await p.evaluate(async ([m, i = .5, ld, low, w]) => { const T = 60, oc = new OfflineAudioContext(2, 44100 * T, 44100), a = A.createAudio(oc); a.setIntensity(i); a.setLoaded(!!ld); a.setLowHealth(low || 0); a.setMusic(m);
     // drive the scheduler in step with the render, as the timer would

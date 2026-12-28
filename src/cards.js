@@ -9,6 +9,10 @@ export const RANK_LABEL = { 11: 'J', 12: 'Q', 13: 'K', 14: 'A' };
 export const rankLabel = r => RANK_LABEL[r] || String(r);
 
 const FACE = {
+  S10: ['Cold open', 'Half again as much damage to anyone at full health'],
+  H10: ['Poker face', 'Take 20% less damage'],
+  C10: ['Quickstep', 'Fire 40% faster for 2 seconds after a dash'],
+  D10: ['Tip jar', 'Headshots shake loose an extra chip'],
   S11: ['Cutthroat', 'Headshots deal 60% more damage'],
   S12: ['Black widow', 'Kills explode'],
   S13: ['Executioner', 'Regular enemies under 20% health die on hit'],

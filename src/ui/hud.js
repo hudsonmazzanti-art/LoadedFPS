@@ -17,7 +17,7 @@ export function createHud(root, play) {
     <div class="h-side"><div class="h-info"><div class="h-wave"><b></b><span></span></div><div class="h-mod"></div><div class="h-charms"></div></div><div class="h-hand"><div class="hh-cards"></div><div class="hh-name"><span></span><b class="num"></b></div></div></div>
     <div class="h-top"><div class="h-pot">${I.chip}<b class="num pot-n">0</b><b class="num ride"></b></div>
       <div class="h-heat"><span class="ht-ic">${I.flame}</span><b class="num ht-n">1</b><div class="bar"><i class="fill"></i></div></div>
-      <div class="h-boss"><b></b><div class="bar"><i class="lag"></i><i class="fill"></i></div></div></div>
+      <div class="h-boss"><b></b><div class="bar"><i class="lag"></i><i class="fill"></i></div><p class="bs-t"></p></div></div>
     <div class="h-cross"><i></i><i></i><i></i><i></i><u></u></div><div class="h-hits"></div><div class="h-hurt"></div>
     <div class="h-prompt"></div>
     <div class="h-gun"><div class="h-eff"></div><div class="h-reels">${bulbs(17, 5)}<div class="rl"></div><div class="rl"></div><div class="rl"></div>
@@ -26,7 +26,7 @@ export function createHud(root, play) {
   root.append(hud);
   const q = s => $(hud, s), c = {};
   const E = { hpN: q('.hp-n'), hpM: q('.hp-max'), hpF: q('.hp-bar .fill'), hpL: q('.hp-bar .lag'), hp: q('.h-hp'), low: q('.h-low'), dash: q('.h-dash'), pot: q('.h-pot'), potN: q('.pot-n'), ride: q('.ride'), heat: q('.h-heat'), heatN: q('.ht-n'), heatF: q('.h-heat .fill'),
-    wave: q('.h-wave b'), left: q('.h-wave span'), mod: q('.h-mod'), boss: q('.h-boss'), bossN: q('.h-boss b'), bossF: q('.h-boss .fill'), bossL: q('.h-boss .lag'), cross: q('.h-cross'), ticks: $$(hud, '.h-cross i'), prompt: q('.h-prompt'), eff: q('.h-eff'),
+    wave: q('.h-wave b'), left: q('.h-wave span'), mod: q('.h-mod'), boss: q('.h-boss'), bossN: q('.h-boss b'), bossF: q('.h-boss .fill'), bossL: q('.h-boss .lag'), bossT: q('.bs-t'), cross: q('.h-cross'), ticks: $$(hud, '.h-cross i'), prompt: q('.h-prompt'), eff: q('.h-eff'),
     reels: q('.h-reels'), rl: $$(hud, '.rl'), am: q('.h-ammo b'), mag: q('.h-ammo span'), amF: q('.am-bar .fill'), weap: q('.h-weap b'), second: q('.h-second'), hand: q('.h-hand'), handC: q('.hh-cards'), handN: q('.hh-name span'), handM: q('.hh-name b'), frenzy: q('.h-frenzy') };
   const strips = E.rl.map(r => { const s = stripCanvas(); r.append(s); r.append(el('<em></em>')); return s; });
   const effs = {};
@@ -57,12 +57,12 @@ export function createHud(root, play) {
     if (set('ride', s.ride)) { E.ride.textContent = mult(s.ride || 1); E.ride.hidden = !(s.ride > 1); }
     if (c.heat !== s.heat) { if (s.heat > (c.heat || 0)) bump(E.heat, 1.22); c.heat = s.heat; E.heatN.textContent = s.heat; E.heat.dataset.l = s.heat >= 8 ? 3 : s.heat >= 4 ? 2 : s.heat >= 2 ? 1 : 0; }
     sx(E.heatF, 'heatf', s.heatFrac);
-    if (set('wave', s.wave)) E.wave.textContent = 'Wave ' + s.wave;
-    if (set('left', s.left)) E.left.textContent = s.boss ? '' : s.left > 0 ? s.left + ' left' : 'Clear';
+    if (set('wave', s.wave)) E.wave.innerHTML = `Wave ${s.wave}<small> of 25</small>`;
+    if (set('left', s.boss ? 'b' : s.left)) E.left.textContent = s.boss ? '' : s.left > 0 ? s.left + ' left' : 'Clear';
     const mk = s.mod?.name || ''; if (set('mod', mk)) { E.mod.hidden = !mk; if (mk) { E.mod.textContent = mk; E.mod.style.setProperty('--c', s.mod.color); } }
     const cn = s.charms?.length || 0; if (set('charms', cn)) { const box = q('.h-charms'); box.innerHTML = (s.charms || []).map(id => charmSVG(id)).join(''); box.hidden = !cn; }
-    const bk = s.boss?.name || ''; if (set('boss', bk)) { E.boss.hidden = !bk; lagBoss = 1; hud.classList.toggle('bossy', !!bk); if (bk) { E.bossN.textContent = bk; anim(E.boss, [{ opacity: 0, transform: 'scaleX(.3)' }, { opacity: 1, transform: 'none' }], 600, { easing: SPRING }); } }
-    if (s.boss) { sx(E.bossF, 'bf', s.boss.frac); lagBoss += (s.boss.frac - lagBoss) * Math.min(1, dt * 3); sx(E.bossL, 'bl', lagBoss); }
+    const bk = s.boss?.name || ''; if (set('boss', bk)) { E.boss.hidden = !bk; lagBoss = 1; hud.classList.toggle('bossy', !!bk); root.classList.toggle('bossing', !!bk); if (bk) { E.bossN.textContent = bk; anim(E.boss, [{ opacity: 0, transform: 'scaleX(.3)' }, { opacity: 1, transform: 'none' }], 600, { easing: SPRING }); } }
+    if (s.boss) { if (set('bst', s.boss.text || '')) { E.bossT.textContent = s.boss.text || ''; E.bossT.hidden = !s.boss.text; if (s.boss.text) anim(E.bossT, [{ transform: 'scale(1.12)' }, { transform: 'none' }], 240, { easing: SPRING }); } if (set('bso', !!s.boss.open)) E.boss.classList.toggle('open', !!s.boss.open); if (set('bsg', !!s.boss.guard)) E.boss.classList.toggle('guard', !!s.boss.guard); sx(E.bossF, 'bf', s.boss.frac); lagBoss += (s.boss.frac - lagBoss) * Math.min(1, dt * 3); sx(E.bossL, 'bl', lagBoss); }
     const sp = Math.round(Math.max(4, s.spread || 0)); if (set('spr', sp)) for (let i = 0; i < 4; i++) E.ticks[i].style.transform = `rotate(${i * 90}deg) translateY(${-sp}px)`;
     const pr = s.prompt || ''; if (set('prompt', pr)) { if (pr) { E.prompt.textContent = pr; anim(E.prompt, [{ transform: 'translateY(8px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 220); } hud.classList.toggle('prompting', !!pr); }
     const cu = !!(s.canUse ?? pr); if (set('cu', cu)) touch?.classList.toggle('can-use', cu);
@@ -182,7 +182,7 @@ export function createPops(root, play) {
     },
     announce(title, sub = '', tone = 'info') {
       if (wheeling) { if (tone === 'bad') held = [title, sub, tone]; return; }
-      swap('announce'); const boss = Object.values(ENEMIES).some(e => e.boss && e.name === title), ms = boss ? 2300 : 2100, wave = /^wave \d+$/i.test(title);
+      swap('announce'); const boss = Object.values(ENEMIES).some(e => e.boss && e.name === title), ms = boss ? 2300 : 2100, wave = /^wave \d+/i.test(title);
       const n = kill(el(boss ? `<div class="announce versus"><div class="vs-l"><div>${chipGuy('point', { legs: false })}</div></div><div class="vs-r"><div>${bossArt(title)}</div></div><i class="vs-s">vs</i><div class="vs-t"><span>Now showing</span><b>${esc(title)}</b></div></div>`
         : `<div class="announce card-t ${tone}">${star()}<div>${wave ? '<em>Presenting</em>' : ''}<b>${esc(title)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</div>${star()}</div>`), ms); add(n);
       if (boss) { inOut(n, { transform: 'scale(.96)' }, ms); anim($(n, '.vs-l'), [{ transform: 'translateX(-100%)' }, { transform: 'none' }], 380); anim($(n, '.vs-r'), [{ transform: 'translateX(100%)' }, { transform: 'none' }], 380); anim($(n, '.vs-s'), [{ transform: 'scale(3.2) rotate(-40deg)', opacity: 0 }, { transform: 'scale(1) rotate(-8deg)', opacity: 1 }], 340, { delay: 260, fill: 'backwards', easing: SPRING }); }

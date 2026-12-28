@@ -41,6 +41,8 @@ export const WEAPONS = {
             desc: 'One shot goes through the whole queue.' },
   craps:  { name: 'Craps',       kind: 'Dice launcher',  dmg: 34, rpm: 110, mag: 5,  pellets: 1, spread: .01,  auto: false, kick: 1.4, range: 60, falloff: 60, price: 9000, projectile: 'die',
             desc: 'Fires dice that explode for whatever they roll. Six is loud.' },
+  sword:  { name: 'Ace of Blades', kind: 'Sword',        dmg: 95, rpm: 135, mag: 11, pellets: 1, spread: 0,    auto: true,  kick: .8,  range: 15, falloff: 60, price: 1000, melee: 4.3,
+            desc: 'Cuts everyone in front of you, cuts shots out of the air, and throws a blade of wind.' },
 };
 export const WEAPON_IDS = Object.keys(WEAPONS);
 
@@ -100,11 +102,32 @@ export const ENEMIES = {
   bouncer: { name: 'Bouncer',  hp: 320, speed: 2.2, dmg: 26, chips: 45, radius: .85, height: 2.7, head: { y: 2.40, r: .34 }, cost: 5, from: 6 },
   joker:   { name: 'Joker',    hp: 110, speed: 4.2, dmg: 15, chips: 32, radius: .45, height: 2.0, head: { y: 1.78, r: .30 }, cost: 4, from: 7 },
   bandit:  { name: 'Bandit',   hp: 130, speed: 6.4, dmg: 0,  chips: 90,  radius: .50, height: 1.5, head: { y: 1.20, r: .34 }, cost: 0, from: 99 },
-  pitboss: { name: 'The Pit Boss',        hp: 2400, speed: 2.4, dmg: 24, chips: 350, radius: 1.3, height: 4.2, head: { y: 3.70, r: .55 }, boss: true },
-  onearm:  { name: 'The One-Armed Bandit',hp: 3600, speed: 1.7, dmg: 26, chips: 600, radius: 1.8, height: 5.0, head: { y: 4.40, r: .60 }, boss: true },
+  pitboss: { name: 'The Pit Boss',         hp: 2600,  speed: 2.4, dmg: 22, chips: 350,  radius: 1.3, height: 4.2, head: { y: 3.70, r: .55 }, boss: true },
+  onearm:  { name: 'The One-Armed Bandit', hp: 5200,  speed: 1.7, dmg: 24, chips: 600,  radius: 1.6, height: 5.0, head: { y: 4.40, r: .60 }, boss: true },
+  queen:   { name: 'Lady Twenty-One',      hp: 9000,  speed: 2.8, dmg: 24, chips: 900,  radius: 1.3, height: 5.0, head: { y: 4.05, r: .60 }, boss: true },
+  piggy:   { name: 'The Piggy Banker',     hp: 14500, speed: 2.6, dmg: 26, chips: 1400, radius: 1.9, height: 4.6, head: { y: 3.10, r: .80 }, boss: true },
+  house:   { name: 'The House',            hp: 24000, speed: 2.6, dmg: 23, chips: 5000, radius: 1.3, height: 6.0, head: { y: 4.70, r: .85 }, boss: true },
 };
+// ---------------------------------------------------------------- The run: 25 waves, a boss every fifth
+export const LAST_WAVE = 25;
+// game: what you must win to open the boss up. cap: the most health one win can cost it, so the games always matter.
+export const BOSSES = [
+  { type: 'pitboss', map: 'wheelroom', game: ['wheel'], cap: .34 },
+  { type: 'onearm',  map: 'slotroom',  game: ['slots'], cap: .34 },
+  { type: 'queen',   map: 'cardroom',  game: ['cards'], cap: .27 },
+  { type: 'piggy',   map: 'bankroom',  game: ['hilo'],  cap: .27 },
+  { type: 'house',   map: 'stage',     game: ['wheel', 'slots', 'cards', 'hilo'], cap: .19 },
+];
+export const bossAt = w => w % 5 === 0 ? BOSSES[Math.min(BOSSES.length, w / 5) - 1] : null;
 export const MAPS = [
   { id: 'lounge',  name: 'The Sunburst Lounge' },
   { id: 'vault',   name: 'The Count Room' },
   { id: 'rooftop', name: 'The Rooftop Pool' },
+  // boss rooms
+  { id: 'wheelroom', name: 'The Wheel Room',      boss: true },
+  { id: 'slotroom',  name: 'The Machine Hall',    boss: true },
+  { id: 'cardroom',  name: 'The House of Cards',  boss: true },
+  { id: 'bankroom',  name: 'The Piggy Bank',      boss: true },
+  { id: 'stage',     name: 'The Main Stage',      boss: true },
 ];
+export const mapAt = w => { const b = bossAt(w); return b ? MAPS.findIndex(m => m.id === b.map) : Math.floor((w - 1) / 5) % 3; };

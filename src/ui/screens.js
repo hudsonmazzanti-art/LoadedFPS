@@ -9,7 +9,7 @@ import { logoSVG } from './logo.js';
 import { miniSVG } from './cardart.js';
 import { gunSVG } from './gunart.js';
 import { putSyms } from './sym.js';
-import { chipGuy, star } from './mascot.js';
+import { chipGuy, bossArt, star } from './mascot.js';
 
 const pill = (n, cls = '') => `<span class="pill ${cls}">${I.chip}<b class="num">${fmt(n)}</b></span>`;
 const head = (title, extra = '') => `<header class="s-head"><button type="button" class="btn icon back" aria-label="Back">${I.back}</button><h1>${title}</h1>${extra}</header>`;
@@ -24,7 +24,7 @@ export function title(ctx, d) {
     <div class="t-main"><div class="t-logo">${logoSVG()}</div>
       <nav class="t-menu"><button type="button" class="btn play">${bulbs(26, 8)}<span>Play</span></button>
         <div class="t-row"><button type="button" class="btn t-shop">Shop</button><button type="button" class="btn t-how ${d.first ? 'new' : ''}">How to play</button><button type="button" class="btn icon t-set" aria-label="Settings">${I.gear}</button></div>
-        <p class="t-best">${b.wave ? `Best run: wave ${b.wave}, ${fmt(b.pot)} chips` : 'Play money only. Chips can’t be bought'}</p></nav></div></div>`);
+        <p class="t-best">${b.wave ? `Best run: wave ${b.wave} of 25, ${fmt(b.pot)} chips` : 'Play money only. Chips can’t be bought'}</p></nav></div></div>`);
   tap(ctx, $(n, '.play'), () => on.play?.(), 'reel_stop'); tap(ctx, $(n, '.t-shop'), () => on.shop?.()); tap(ctx, $(n, '.t-how'), () => on.how?.()); tap(ctx, $(n, '.t-set'), () => on.settings?.());
   ctx.mount(n, e => arrows(n, e)); ctx.focus($(n, '.play'));
   anim($(n, '.t-sun'), [{ transform: 'scale(.55)' }, { transform: 'none' }], 760); anim($(n, '.t-logo'), [{ transform: 'scale(.6) rotate(-10deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], 640, { easing: SPRING, delay: 90, fill: 'backwards' });
@@ -150,16 +150,17 @@ export function how(ctx, d) {
     ['Reload to spin', touch ? 'Every reload spins three reels. Tap the drums on your gun to spin, then tap to stop each one.' : 'Every reload spins three reels. Press R again to stop each reel yourself.', `<div class="hw-reels"><span data-sym="cherry" data-px="90"></span><span data-sym="cherry" data-px="90"></span><span data-sym="gem" data-px="90"></span></div>`],
     ['Bullets do what lands', 'Two alike hits harder. Three alike is a jackpot. Seven matches anything.', `<ul class="hw-sym">${SYMBOL_IDS.map(s => `<li><span data-sym="${s}" data-px="54"></span><b>${SYMBOLS[s].effect}</b></li>`).join('')}</ul>`],
     ['Build a poker hand', 'Take a card after each wave. Each one is a perk, and your best hand multiplies all damage.', `<div class="hw-hand">${[[12, 'H'], [12, 'C'], [7, 'S'], [7, 'D'], [7, 'H']].map(c => `<div class="mc">${mc(...c)}</div>`).join('')}</div><div class="hw-tag">Full house <b class="num">×2.4</b></div>`],
+    ['Beat 25 waves', 'A boss waits every fifth wave, in its own room. Bullets barely scratch it until you beat it at its game. The last one is The House.', `<div class="hw-bosses">${['The Pit Boss', 'The One-Armed Bandit', 'Lady Twenty-One', 'The Piggy Banker', 'The House'].map(bossArt).join('')}</div>`],
     ['Ride or cash out', 'Kills fill the pot. Bank it, or ride for a bigger multiplier and risk it. Chips are play money and can’t be bought.', `<div class="hw-pot">${[5, 8, 3].map((k, i) => `<div>${Array.from({ length: k }, () => `<i class="c${i}"></i>`).join('')}</div>`).join('')}${chipGuy('thumb')}</div>`],
   ];
   const n = el(`<div class="screen how" role="dialog" aria-label="How to play">${head('How to play')}<div class="hw-row" tabindex="-1">${P.map(([t, b, a], i) => `<section class="hw p${i}"><div class="hw-art">${a}</div><h2>${t}</h2><p>${b}</p></section>`).join('')}</div>
     <footer class="hw-foot">${touch ? '<p>Left thumb moves, right thumb aims. Your gun fires by itself once it is on target.</p>' : keyRow()}<div class="hw-nav"><div class="dots">${P.map(() => '<i></i>').join('')}</div><button type="button" class="btn go hw-next"><span>Next</span></button></div></footer></div>`);
   putSyms(n); const r = $(n, '.hw-row'), dots = $$(n, '.dots i'), nx = $(n, '.hw-next'); let at = 0;
-  const paged = () => r.scrollWidth > r.clientWidth + 8, page = () => (r.scrollWidth - r.clientWidth ? Math.round(r.scrollLeft / (r.scrollWidth - r.clientWidth) * 3) : 0);
-  const upd = () => { at = page(); dots.forEach((x, i) => x.classList.toggle('on', i === at)); nx.firstElementChild.textContent = !paged() || at === 3 ? 'Got it' : 'Next'; };
-  const to = i => { const c = r.children[Math.max(0, Math.min(3, i))]; r.scrollTo({ left: c.offsetLeft - r.offsetLeft - parseFloat(getComputedStyle(r).paddingLeft), behavior: calm() ? 'auto' : 'smooth' }); };
+  const paged = () => r.scrollWidth > r.clientWidth + 8, page = () => (r.scrollWidth - r.clientWidth ? Math.round(r.scrollLeft / (r.scrollWidth - r.clientWidth) * (P.length - 1)) : 0);
+  const upd = () => { at = page(); dots.forEach((x, i) => x.classList.toggle('on', i === at)); nx.firstElementChild.textContent = !paged() || at === P.length - 1 ? 'Got it' : 'Next'; };
+  const to = i => { const c = r.children[Math.max(0, Math.min(P.length - 1, i))]; r.scrollTo({ left: c.offsetLeft - r.offsetLeft - parseFloat(getComputedStyle(r).paddingLeft), behavior: calm() ? 'auto' : 'smooth' }); };
   r.onscroll = upd; const ro = new ResizeObserver(upd); ro.observe(r);
-  nx.onclick = () => { if (paged() && at < 3) { ctx.play('card_flip'); to(at + 1); } else { ctx.play('ui_back'); on.back?.(); } }; tap(ctx, $(n, '.back'), () => on.back?.(), 'ui_back');
+  nx.onclick = () => { if (paged() && at < P.length - 1) { ctx.play('card_flip'); to(at + 1); } else { ctx.play('ui_back'); on.back?.(); } }; tap(ctx, $(n, '.back'), () => on.back?.(), 'ui_back');
   ctx.mount(n, e => { if (isBack(e)) { $(n, '.back').click(); return true; } if (paged() && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { to(at + (e.key === 'ArrowRight' ? 1 : -1)); return true; } return false; }, () => ro.disconnect()); upd(); ctx.focus(nx);
   $$(n, '.hw').forEach((x, i) => anim(x, [{ transform: `translateY(50px) rotate(${i % 2 ? 3 : -3}deg)`, opacity: 0 }, { transform: 'none', opacity: 1 }], 480, { easing: SPRING, delay: i * 70, fill: 'backwards' }));
 }
@@ -167,7 +168,7 @@ export function how(ctx, d) {
 // ---------------------------------------------------------------- pause
 export function pause(ctx, d) {
   const on = d.on || {}, h = d.hand || [], ev = evalHand(h);
-  const n = el(`<div class="screen pause" role="dialog" aria-label="Paused"><div class="pz"><div class="pz-stripe"><i></i><i></i><i></i></div><h1>Intermission</h1><div class="pz-info"><span>Wave ${d.wave}</span>${pill(d.pot)}</div>${h.length || d.charms?.length ? `<div class="pz-hand">${h.map(c => `<div class="pz-c"><div class="mc">${miniSVG(c)}</div><p><b>${esc(c.name)}</b>${esc(c.desc)}</p></div>`).join('')}${(d.charms || []).map(id => `<div class="pz-c">${charmSVG(id)}<p><b>${esc(CHARMS[id].name)}</b>${esc(CHARMS[id].desc)}</p></div>`).join('')}</div>` : ''}${h.length ? `<div class="be-line"><span class="be-name">${ev.name}</span><b class="num be-mult">${mult(ev.mult)}</b></div>` : ''}
+  const n = el(`<div class="screen pause" role="dialog" aria-label="Paused"><div class="pz"><div class="pz-stripe"><i></i><i></i><i></i></div><h1>Intermission</h1><div class="pz-info"><span>Wave ${d.wave} of 25</span>${pill(d.pot)}</div>${h.length || d.charms?.length ? `<div class="pz-hand">${h.map(c => `<div class="pz-c"><div class="mc">${miniSVG(c)}</div><p><b>${esc(c.name)}</b>${esc(c.desc)}</p></div>`).join('')}${(d.charms || []).map(id => `<div class="pz-c">${charmSVG(id)}<p><b>${esc(CHARMS[id].name)}</b>${esc(CHARMS[id].desc)}</p></div>`).join('')}</div>` : ''}${h.length ? `<div class="be-line"><span class="be-name">${ev.name}</span><b class="num be-mult">${mult(ev.mult)}</b></div>` : ''}
     <div class="pz-b"><button type="button" class="btn go res"><span>Resume</span></button><div class="t-row"><button type="button" class="btn wine pset">Settings</button><button type="button" class="btn wine quit">Quit run</button></div></div>${ctx.device() === 'touch' ? '' : keyRow()}</div></div>`);
   tap(ctx, $(n, '.res'), () => on.resume?.()); tap(ctx, $(n, '.pset'), () => on.settings?.()); const q = $(n, '.quit'); let sure = 0;
   q.onclick = () => { if (sure) { ctx.play('ui_back'); on.quit?.(); return; } sure = 1; ctx.play('ui_tap'); q.textContent = 'Tap to confirm'; setTimeout(() => { sure = 0; if (q.isConnected) q.textContent = 'Quit run'; }, 2600); };
@@ -179,9 +180,9 @@ export function pause(ctx, d) {
 export function results(ctx, d) {
   return new Promise(res => {
     const h = d.hand || [], ev = evalHand(h), mm = `${Math.floor((d.time || 0) / 60)}:${String(Math.floor((d.time || 0) % 60)).padStart(2, '0')}`, keep = d.won ? 1 : d.kept, got = Math.round((d.won || keep <= 1 ? d.payout : keep) || 0);
-    const rows = [['Wave reached', d.wave, fmt], ['Kills', d.kills, fmt], ['Headshots', d.headshots, fmt], ['Jackpots', d.jackpots, fmt], ['Best heat', d.bestHeat, fmt], ['Time', mm]].filter(r => r[1] != null);
-    const n = el(`<div class="screen results ${d.won ? 'won' : 'lost'}" role="dialog" aria-label="${d.won ? 'Cashed out' : 'Busted'}"><div class="r-sun"><div class="ts-rays"></div></div><div class="r-in">
-      <div class="r-hero"><div class="r-end"><i class="rib">The end</i></div>${chipGuy(d.won ? 'cheer' : 'sad', { cls: 'r-m' })}<h1>${d.won ? 'Cashed out' : 'Busted'}</h1>${d.newBest ? '<div class="r-best">New best</div>' : ''}${h.length ? `<div class="r-hand">${h.map(c => `<div class="mc">${miniSVG(c)}</div>`).join('')}</div><p class="r-hn">${ev.name} ${mult(ev.mult)}</p>` : ''}</div>
+    const rows = [['Wave', `${d.wave} of 25`], ['Kills', d.kills, fmt], ['Headshots', d.headshots, fmt], ['Jackpots', d.jackpots, fmt], ['Best heat', d.bestHeat, fmt], ['Time', mm]].filter(r => r[1] != null);
+    const n = el(`<div class="screen results ${d.won ? 'won' : 'lost'} ${d.beat ? 'beat' : ''}" role="dialog" aria-label="${d.beat ? 'You broke the House' : d.won ? 'Cashed out' : 'Busted'}"><div class="r-sun"><div class="ts-rays"></div></div><div class="r-in">
+      <div class="r-hero"><div class="r-end"><i class="rib">The end</i></div>${chipGuy(d.won ? 'cheer' : 'sad', { cls: 'r-m' })}<h1>${d.beat ? 'You broke the House' : d.won ? 'Cashed out' : 'Busted'}</h1>${d.newBest ? '<div class="r-best">New best</div>' : ''}${h.length ? `<div class="r-hand">${h.map(c => `<div class="mc">${miniSVG(c)}</div>`).join('')}</div><p class="r-hn">${ev.name} ${mult(ev.mult)}</p>` : ''}</div>
       <div class="ticket"><ul>${rows.map(([l, v]) => `<li><span>${l}</span><b class="num">${typeof v === 'string' ? v : ''}</b></li>`).join('')}</ul><div class="tk-sum"><span>${d.won ? (d.ride > 1 ? `Pot ${fmt(d.pot)} ${mult(d.ride)}` : 'Pot') : `Pot ${fmt(d.pot)}${d.ride > 1 ? ' ' + mult(d.ride) : ''}. You keep${keep > 0 && keep < 1 ? ` ${Math.round(keep * 100)}%` : ''}`}</span><b class="num"><i>0</i></b></div><div class="tk-bank"><span>In the bank</span>${pill(d.bank - got)}</div></div>
       <div class="r-b"><button type="button" class="btn go again"><span>Play again</span></button><button type="button" class="btn wine menu">Menu</button></div></div></div>`);
     let done = false, skip = false, fin = false; const stops = [], end = v => { if (fin) return; fin = true; ctx.play('ui_tap'); ctx.close(n); res(v); };

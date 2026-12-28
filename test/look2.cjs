@@ -1,0 +1,9 @@
+// Sword in hand and mid-swing, on a phone both ways round. usage: node test/look2.cjs
+const { chromium } = require('playwright'), path = require('path');
+(async () => { const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  await Promise.all([[844, 390, 'land'], [390, 844, 'port']].map(async ([w, h, t]) => { const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true }), p = await c.newPage(); p.on('pageerror', e => console.log(e.stack.slice(0, 400)));
+    await p.goto('file://' + path.resolve(__dirname, '../dist/dev.html')); await p.waitForFunction(() => window.G && !document.getElementById('boot'), null, { timeout: 60000 });
+    await p.evaluate(() => { SV.tutorial = true; [...document.querySelectorAll('button')].find(b => /play/i.test(b.textContent) && b.offsetParent).click(); }); await p.waitForFunction(() => G.running);
+    await p.evaluate(() => { const raf = requestAnimationFrame.bind(window); window.requestAnimationFrame = f => f.name === 'frame' ? 0 : raf(f); G.giveGun('sword'); for (let k = 0; k < 200; k++) { G.player.hp = 100; if (G.reloading && k % 30 === 0) IN.st.reload = true; G.update(1 / 60); } step(1 / 60); });
+    const shot = n => p.screenshot({ path: path.resolve(__dirname, `../shots/sword-${t}-${n}.png`) }); await p.waitForTimeout(200); await shot(0);
+    for (const n of [1, 2, 3, 4]) { await p.evaluate(n => { G.reloading = false; G.gun.ammo = 6; G.player.hp = 100; const s = IN.st; for (let k = 0; k < (n === 1 ? 2 : 3); k++) { s.fire = s.firePressed = true; const e = G.enemies[0]; if (e) { e.pos.set(G.player.pos.x - Math.sin(G.player.yaw) * 3, 0, G.player.pos.z - Math.cos(G.player.yaw) * 3); } G.update(1 / 60); } step(1 / 240); }, n); await shot(n); } await c.close(); })); await b.close(); })();

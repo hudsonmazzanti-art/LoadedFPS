@@ -11,9 +11,10 @@ import * as K from './enemies/kit.js';
 import { stacker, dealer, dicer, eye } from './enemies/crowd.js';
 import { bouncer, joker, bandit } from './enemies/heavies.js';
 import { pitboss, onearm } from './enemies/bosses.js';
+import { queen, piggy, house } from './enemies/headliners.js';
 
 const { THREE, Rig, Builder, makeMaterial, clamp, smooth, TAU } = K;
-const DEFS = { stacker, dealer, dicer, eye, bouncer, joker, bandit, pitboss, onearm };
+const DEFS = { stacker, dealer, dicer, eye, bouncer, joker, bandit, pitboss, onearm, queen, piggy, house };
 const TPL = {};
 const EMPTY = {};
 const BEAT = 124 / 60; // everybody bounces to the band

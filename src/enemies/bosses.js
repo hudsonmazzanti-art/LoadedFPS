@@ -117,6 +117,7 @@ function reelAssets() {
   g.fillStyle = 'rgba(60,20,10,.35)'; g.fillRect(0, 0, 7, S * 6); g.fillRect(S - 7, 0, 7, S * 6);
   reelTex = new THREE.CanvasTexture(cv); reelTex.colorSpace = THREE.SRGBColorSpace; reelTex.wrapT = THREE.RepeatWrapping; reelTex.anisotropy = 4;
 }
+export const bossReel = () => { reelAssets(); return { geo: reelGeo, map: reelTex }; };
 const CELL = TAU / 6, WY = 2.80;
 export const onearm = {
   build(b) {

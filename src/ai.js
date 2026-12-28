@@ -148,10 +148,57 @@ const B = {
     if (d < 2.6 && e.dy < 3 && (e.tp -= dt) < 0) { e.tp = 1; g.hurtPlayer(e.dmg * .7, e.pos, 1); }
   },
 };
+// ------------------------------------------------------------------ the three late bosses: pick an attack, warn, do it, breathe
+const PLAN = {
+  queen: { wind: { fan: .7, wall: .9, rain: .8, glide: .75 }, go: { fan: 1.3, wall: 1.5, rain: 1.5, glide: 1.1 }, near: ['glide', 'wall', 'fan'], far: ['fan', 'wall', 'rain', 'glide'], cd: [.8, 1.5] },
+  piggy: { wind: { leap: .75, coins: .7, charge: .9, burst: .9 }, go: { leap: 1.2, coins: 1.7, charge: 1.6, burst: 1.5 }, near: ['leap', 'charge', 'burst'], far: ['leap', 'coins', 'charge', 'burst'], cd: [.9, 1.5] },
+  house: { wind: { dice: .8, spiral: .8, cane: .85, cross: .8, snake: .9 }, go: { dice: 1.6, spiral: 2.1, cane: 1.6, cross: 2.2, snake: 1.7 }, near: ['cane', 'cross', 'dice'], far: ['dice', 'spiral', 'cross', 'snake', 'cane'], cd: [.7, 1.3] },
+};
+const aimY = (e, g) => Math.atan2(g.player.pos.x - e.pos.x, g.player.pos.z - e.pos.z);
+function plan(e, g, dt, d, moves) {
+  const P = PLAN[e.type], rage = e.hp < e.maxHp * .45, pl = g.player.pos, D = e.s.data;
+  if (e.mode === 'move') { D.attack = null; moves.walk(rage);
+    if (e.cd < 0) { let k; const o = d < 6 ? P.near : P.far; do k = o[Math.random() * o.length | 0]; while (k === e.next); e.next = k; D.attack = k; setMode(e, 'windup', P.wind[k] * (rage ? .82 : 1)); g.sfx('warning', e.pos); e.n = 0; moves.warn?.(k); } }
+  else if (e.mode === 'windup') { walk(e, g, 0, dt, 0, 0); face(e, pl.x, pl.z, dt, 8); if (e.st >= e.stT) { setMode(e, 'attack', P.go[e.next]); e.n = 0; e.hitDone = false; e.y0 = aimY(e, g); moves.start?.(e.next, rage); } }
+  else { moves[e.next](rage); if (e.st >= e.stT) { e.ballistic = false; D.attack = null; setMode(e, 'move', 1); e.cd = rnd(...P.cd) * (rage ? .65 : 1); } }
+}
+const every = (e, gap, max) => e.n < max && e.st > e.n * gap ? (e.n++, true) : false;
+function ram(e, g, d, s, k = 1) { e.vel.x = Math.sin(e.yaw) * s; e.vel.z = Math.cos(e.yaw) * s; if (!e.hitDone && d < e.r + (e.cfg.boss ? 1.6 : .9) && e.dy < 2.4) { e.hitDone = true; g.hurtPlayer(e.dmg * k, e.pos, 1); g.player.vel.x += Math.sin(e.yaw) * 12; g.player.vel.z += Math.cos(e.yaw) * 12; g.player.vel.y = 5; g.player.grounded = false; } }
+B.queen = (e, g, dt, d) => { const pl = g.player.pos; plan(e, g, dt, d, {
+  walk: r => keepRange(e, g, e.speed * (r ? 1.3 : 1), dt, 6, 13),
+  warn: k => { if (k === 'glide') for (let i = 1; i < 6; i++) g.fx.telegraph(e.pos.x + Math.sin(aimY(e, g)) * i * 2.6, e.pos.z + Math.cos(aimY(e, g)) * i * 2.6, 1.3, .75); },
+  fan: r => { walk(e, g, 0, dt, 0, 0); face(e, pl.x, pl.z, dt, 9); if (every(e, .3, r ? 4 : 3)) { throwFan(e, g, 'card', 6 + e.n % 2, .8, 15, e.dmg * .45); g.sfx('enemy_card', e.pos); } },
+  wall: r => { walk(e, g, 0, dt, 0, 0); if (every(e, .55, r ? 3 : 2)) { const gap = aimY(e, g) + rnd(-.7, .7); for (let i = 0; i < 30; i++) { const q = i / 30 * Math.PI * 2; if (Math.abs(angDiff(q, gap)) < .3 || Math.abs(angDiff(q, gap + 2.4)) < .3) continue; b.set(e.pos.x + Math.sin(q) * 1.8, .9, e.pos.z + Math.cos(q) * 1.8); a.set(Math.sin(q) * 8.5, 0, Math.cos(q) * 8.5); g.enemyShot('card', b, a, e.dmg * .5); } g.sfx('card_deal', e.pos); } }, // a ring of cards with two gaps in it
+  rain: r => { walk(e, g, 0, dt, 0, 0); if (every(e, .16, r ? 9 : 7)) { const q = Math.random() * 6.28, l = Math.random() * 3.4; g.mortar(pl.x + g.player.vel.x * .5 + Math.cos(q) * l, pl.z + g.player.vel.z * .5 + Math.sin(q) * l, 2.3, 1, e.dmg * .8, e); } },
+  glide: () => { ram(e, g, d, e.st < .55 ? 21 : 3); if (every(e, .09, 6)) radial(e, g, 'card', 2, e.yaw + Math.PI / 2, 5, e.dmg * .35, .9); },
+}); };
+B.piggy = (e, g, dt, d) => { const pl = g.player.pos; plan(e, g, dt, d, {
+  walk: r => chase(e, g, e.speed * (r ? 1.4 : 1), dt),
+  start: (k, r) => { if (k === 'leap') { const T = .85, m = Math.min(1, 13 / (d || 1)); const x = e.pos.x + (pl.x + g.player.vel.x * .3 - e.pos.x) * m, z = e.pos.z + (pl.z + g.player.vel.z * .3 - e.pos.z) * m; e.vel.set((x - e.pos.x) / T, .5 * g.gravity * T, (z - e.pos.z) / T); e.grounded = false; e.ballistic = true; g.fx.telegraph(x, z, 5, T); g.sfx('enemy_jump', e.pos, 1, .6); } },
+  leap: r => { if (e.ballistic) { if (e.grounded && e.st > .2) { e.ballistic = false; e.vel.set(0, 0, 0); slam(e, g, 5, e.dmg, PAL.pink); e.rings.push({ r: 2, hit: false, x: e.pos.x, z: e.pos.z }); g.fx.coinFountain(a.copy(e.pos), 1); if (r) radial(e, g, 'coin', 12, Math.random(), 9, e.dmg * .4, .8); } } else walk(e, g, 0, dt, 0, 0); },
+  coins: r => { walk(e, g, 0, dt, 0, 0); face(e, pl.x, pl.z, dt, 2.6); if (every(e, .07, 24)) { e.model.muzzle.getWorldPosition(b); chest(g, c).sub(b).normalize(); const y = e.yaw + Math.sin(e.n * .7) * .32, h = Math.hypot(c.x, c.z); a.set(Math.sin(y) * h, c.y, Math.cos(y) * h).multiplyScalar(17); g.enemyShot('coin', b, a, e.dmg * .32); if (e.n % 3 === 0) g.sfx('enemy_card', e.pos, .5, 1.3); } },
+  charge: r => { if (e.st < 1.2) { e.yaw += angDiff(e.yaw, aimY(e, g)) * Math.min(1, dt * 1.6); ram(e, g, d, r ? 16 : 13.5, 1.1); if (e.wall && e.st > .15) { e.st = 1.2; g.shakeAt(e.pos, 1.2); g.sfx('enemy_slam', e.pos); radial(e, g, 'coin', 14, 0, 8, e.dmg * .4, .9); } } else walk(e, g, 0, dt, 0, 0); },
+  burst: r => { walk(e, g, 0, dt, 0, 0); if (every(e, .13, r ? 11 : 8)) { const q = e.n * 2.4, l = 1.5 + e.n * .7; g.mortar(pl.x + Math.cos(q) * l, pl.z + Math.sin(q) * l, 2.5, 1.05, e.dmg * .8, e); } },
+}); };
+B.house = (e, g, dt, d) => { const pl = g.player.pos, all = g.show?.allIn, busy = g.show?.kind === 'pads' && g.show.state === 'game';
+  if (busy) { const l = Math.hypot(e.pos.x, e.pos.z); if (l > 1) walk(e, g, 6, dt, -e.pos.x / l, -e.pos.z / l); else walk(e, g, 0, dt, 0, 0); face(e, pl.x, pl.z, dt, 5); e.s.data.attack = 'laugh'; if (e.mode !== 'attack') setMode(e, 'attack', 2); if (e.st > 1.8) { setMode(e, 'attack', 2); radial(e, g, 'chip', 12, Math.random(), 8, e.dmg * .4, .9); g.sfx('enemy_laugh', e.pos); } e.next = null; e.cd = 1; return; }
+  if (!e.next && e.mode !== 'move') setMode(e, 'move', 1);
+  e.tp -= dt; if (e.mode === 'move' && e.tp < 0) { e.tp = rnd(6, 9); if (g.teleport(e)) { g.sfx('enemy_tp', e.pos); g.sfx('enemy_laugh', e.pos, .7); } }
+  plan(e, g, dt, d, {
+    walk: r => keepRange(e, g, e.speed * (r ? 1.3 : 1), dt, 6, 13),
+    dice: r => { walk(e, g, 0, dt, 0, 0); face(e, pl.x, pl.z, dt, 6); if (every(e, .15, all ? 10 : 7)) { const q = Math.random() * 6.28, l = e.n % 3 ? Math.random() * 4 : 0; g.mortar(pl.x + g.player.vel.x * .7 + Math.cos(q) * l, pl.z + g.player.vel.z * .7 + Math.sin(q) * l, 2.5, .95, e.dmg * .85, e); if (e.n % 2) g.sfx('dice_roll', e.pos, .6); } },
+    spiral: r => { walk(e, g, 0, dt, 0, 0); if (every(e, .11, 18)) { radial(e, g, e.n % 2 ? 'card' : 'chip', all ? 4 : 3, e.y0 + e.n * .24 * e.strafe, 10, e.dmg * .45, 1); if (e.n % 3 === 0) g.sfx('enemy_card', e.pos, .7); } },
+    cane: r => { walk(e, g, 0, dt, 0, 0); if (every(e, .42, all ? 4 : 3)) { e.rings.push({ r: 1.4, hit: false, x: e.pos.x, z: e.pos.z }); g.sfx('enemy_slam', e.pos, 1, 1.2); g.shakeAt(e.pos, .7); if (d < 4 && e.dy < 1) g.hurtPlayer(e.dmg * .7, e.pos, 1); } },
+    cross: r => { walk(e, g, 0, dt, 0, 0); if (every(e, .28, 7)) { radial(e, g, 'ball', all ? 16 : 13, e.n * .13, 8.5, e.dmg * .5, e.n % 2 ? 1.15 : .7); g.sfx('wheel_tick', e.pos); } },
+    snake: r => { // two eyes, two beams that close in from both sides. Jump them or stay between
+      walk(e, g, 0, dt, 0, 0); if (!e.n) { e.n = 1; g.sfx('enemy_laser', e.pos, 1, .6); } const w = 1.25 - e.st / e.stT * 1.12; e.beamT = (e.beamT || 0) - dt; const draw = e.beamT <= 0; if (draw) e.beamT = .045;
+      for (const s of [-1, 1]) { const y = e.y0 + w * s; b.set(e.pos.x, e.pos.y + e.cfg.head.y * e.k, e.pos.z); const l = Math.max(5, d); c.set(b.x + Math.sin(y) * l, .7, b.z + Math.cos(y) * l); a.copy(c).sub(b).normalize(); const hit = g.space.ray(b.x, b.y, b.z, a.x, a.y, a.z, 45), wall = hit.t; if (draw) g.fx.beam(b, c.set(hit.x, hit.y, hit.z), PAL.red, .1, 2.2); chest(g, c).sub(b); const t = c.dot(a); if (t > 0 && t < wall + .6) { c.addScaledVector(a, -t); if (Math.hypot(c.x, c.z) < .55 && Math.abs(c.y) < 1) g.hurtPlayer(e.dmg, e.pos, .8); } } },
+  }); };
 export function think(e, g, dt) {
   const p = g.player.pos; e.st += dt; e.cd -= dt;
   e.seenT -= dt; if (e.seenT < 0) { e.seenT = .18 + Math.random() * .08; e.seen = g.space.los(e.pos.x, e.pos.y + e.h * .75, e.pos.z, p.x, p.y + 1.4, p.z); }
   const d = Math.hypot(p.x - e.pos.x, p.z - e.pos.z) || .01; e.dy = Math.abs(p.y - e.pos.y); e.d = d;
-  B[e.type](e, g, dt, d);
+  if (e.open > 0) { walk(e, g, 0, dt, 0, 0); e.cd = 1; if (e.mode !== 'move') setMode(e, 'move', 1); } // knocked silly
+  else B[e.type](e, g, dt, d);
   for (let i = e.rings.length - 1; i >= 0; i--) { const q = e.rings[i]; q.r += dt * 10; g.drawRing(q); const l = Math.hypot(p.x - q.x, p.z - q.z); if (!q.hit && Math.abs(l - q.r) < .55 && p.y < .55) { q.hit = true; g.hurtPlayer(e.dmg * .8, e.pos, .8); } if (q.r > 17) { g.dropRing(q); e.rings.splice(i, 1); } }
 }
