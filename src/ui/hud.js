@@ -62,7 +62,7 @@ export function createHud(root, play) {
     const mk = s.mod?.name || ''; if (set('mod', mk)) { E.mod.hidden = !mk; if (mk) { E.mod.textContent = mk; E.mod.style.setProperty('--c', s.mod.color); } }
     const cn = s.charms?.length || 0; if (set('charms', cn)) { const box = q('.h-charms'); box.innerHTML = (s.charms || []).map(id => charmSVG(id)).join(''); box.hidden = !cn; }
     const bk = s.boss?.name || ''; if (set('boss', bk)) { E.boss.hidden = !bk; lagBoss = 1; hud.classList.toggle('bossy', !!bk); root.classList.toggle('bossing', !!bk); if (bk) { E.bossN.textContent = bk; anim(E.boss, [{ opacity: 0, transform: 'scaleX(.3)' }, { opacity: 1, transform: 'none' }], 600, { easing: SPRING }); } }
-    const say = s.boss?.cue || ''; if (set('cue', say)) { E.cue.classList.toggle('on', !!say); if (say) { E.cue.textContent = say; anim(E.cue, [{ transform: 'translate(-50%,0) scale(1.5)' }, { transform: 'translate(-50%,0)' }], 220, { easing: SPRING }); } }
+    const say = s.boss?.cue || ''; if (set('cue', say)) { E.cue.classList.toggle('on', !!say); hud.classList.toggle('cueing', !!say); if (say) { E.cue.textContent = say; anim(E.cue, [{ transform: 'translate(-50%,0) scale(1.2)' }, { transform: 'translate(-50%,0)' }], 220, { easing: SPRING }); } }
     if (s.boss) { if (set('bst', s.boss.text || '')) { E.bossT.textContent = s.boss.text || ''; E.bossT.hidden = !s.boss.text; if (s.boss.text) anim(E.bossT, [{ transform: 'scale(1.12)' }, { transform: 'none' }], 240, { easing: SPRING }); } if (set('bso', !!s.boss.open)) E.boss.classList.toggle('open', !!s.boss.open); if (set('bsg', !!s.boss.guard)) E.boss.classList.toggle('guard', !!s.boss.guard); sx(E.bossF, 'bf', s.boss.frac); lagBoss += (s.boss.frac - lagBoss) * Math.min(1, dt * 3); sx(E.bossL, 'bl', lagBoss); }
     const sp = Math.round(Math.max(4, s.spread || 0)); if (set('spr', sp)) for (let i = 0; i < 4; i++) E.ticks[i].style.transform = `rotate(${i * 90}deg) translateY(${-sp}px)`;
     const pr = s.prompt || ''; if (set('prompt', pr)) { if (pr) { E.prompt.textContent = pr; anim(E.prompt, [{ transform: 'translateY(8px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 220); } hud.classList.toggle('prompting', !!pr); }
@@ -95,7 +95,7 @@ export function createHud(root, play) {
   return {
     root: hud, update,
     bindTouch(t, dash) { touch = t; tDash = dash; delete c.dm; },
-    show() { hud.hidden = false; }, hide() { hud.hidden = true; for (const k in c) delete c[k]; },
+    show() { hud.hidden = false; }, hide() { hud.hidden = true; root.classList.remove('bossing'); hud.classList.remove('bossy'); hud.classList.remove('cueing'); E.cue.classList.remove('on'); for (const k in c) delete c[k]; },
     hit(kind) {
       const n = hits[hi++ % hits.length], k = kind === 'kill' ? 1.5 : kind === 'head' ? 1.25 : kind === 'crit' ? 1.15 : .9; n.setAttribute('class', 'hitm ' + kind);
       anim(n, [{ transform: `scale(${k * 1.5}) rotate(${kind === 'kill' ? 45 : 0}deg)`, opacity: 1 }, { transform: `scale(${k * .8}) rotate(${kind === 'kill' ? 45 : 0}deg)`, opacity: 1, offset: .35 }, { transform: `scale(${k}) rotate(${kind === 'kill' ? 45 : 0}deg)`, opacity: 0 }], kind === 'kill' ? 380 : 230);
@@ -118,6 +118,8 @@ export function createTouch(root) {
   // Thumb layout is worked out around the gun's reel drums, which are themselves the reload button.
   let rect = null; const probe = el('<div style="position:absolute;visibility:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)"></div>'); t.append(probe);
   o.scale = 1.1; o.showFire = false;
+  // Only the reload button moves (boss fights shrink the gun); thumbs keep their other buttons where they were.
+  o.reels = r => { const s = o.reload.style, P = 14; o.small = r; s.left = Math.round(r.x - P) + 'px'; s.top = Math.round(r.y - P) + 'px'; s.width = Math.round(r.w + P * 2) + 'px'; s.height = Math.round(r.h + P * 2) + 'px'; };
   o.layout = r => {
     if (r) rect = { x: r.x, y: r.y, w: r.w, h: r.h, W: innerWidth, H: innerHeight };
     const W = innerWidth, H = innerHeight, land = W > H, cs = getComputedStyle(probe), sr = parseFloat(cs.paddingRight) || 0, sb = parseFloat(cs.paddingBottom) || 0, sl = parseFloat(cs.paddingLeft) || 0;
@@ -125,7 +127,7 @@ export function createTouch(root) {
     const L = root.classList.contains('lefty'), P = 14, M = 16, GAP = 18, k = o.scale, rl = o.reload.style, setv = (a, b) => root.style.setProperty(a, Math.round(b) + 'px');
     // work as if right-handed, mirror at the end
     const D = { x: L ? W - R.x - R.w : R.x, y: R.y, w: R.w, h: R.h }, mr = L ? sl : sr, ml = L ? sr : sl, toRect = (x, y) => Math.hypot(x - Math.max(D.x, Math.min(D.x + D.w, x)), y - Math.max(D.y, Math.min(D.y + D.h, y)));
-    rl.left = Math.round(R.x - P) + 'px'; rl.top = Math.round(R.y - P) + 'px'; rl.width = Math.round(R.w + P * 2) + 'px'; rl.height = Math.round(R.h + P * 2) + 'px';
+    if (r) o.small = null; o.reels(o.small || R);
     // resting stick: as big as fits in the corner without touching the drums (it grows to full size under the thumb)
     let sR = land ? 75 : 75 - Math.max(0, o.scale - 1) * 62; /* bigger buttons borrow from the resting ring */ const sm = land ? 16 : 10; while (sR > 46 && toRect(ml + sm + sR, H - sb - sm - sR) < sR + 4) sR -= 2; const sx = ml + sm + sR, sy = H - sb - sm - sR;
     setv('--stick', sR * 2); setv('--sx', sx); setv('--sy', H - sy);

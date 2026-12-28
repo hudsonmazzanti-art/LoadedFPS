@@ -42,7 +42,7 @@ export function createUI(rootEl, { play: rawPlay } = {}) {
     root, touch,
     setTouch(v) { touch.root.hidden = !v; root.classList.toggle('touching', !!v); compact(); },
     setDevice(d) { device = d; root.dataset.device = d; },
-    setReelRect(r) { touch.layout(r); }, // the gun's drums on screen, css px
+    setReelRect(r, only) { only ? touch.reels(r) : touch.layout(r); }, // the gun's drums on screen, css px
     title(d) { pops.clear(); if (d.settings) for (const k of ['leftHanded', 'reduceFlash']) ctx.setting(k, d.settings[k]); S.title(ctx, d); },
     shop: d => S.shop(ctx, d), settings: d => S.settings(ctx, d), how: d => S.how(ctx, d), pause: d => S.pause(ctx, d),
     results: d => { pops.clear(); return S.results(ctx, d); }, between: d => { pops.clear(); return between(ctx, d); },
