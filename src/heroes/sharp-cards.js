@@ -1,10 +1,12 @@
 // The Sharp's deck: card faces painted once into an atlas, card meshes, poker reading, and the gloved hands that hold the fan.
 import * as THREE from 'three';
 import { rankLabel, SUITS, HANDS } from '../cards.js';
-import { xf, ball, lathe, plate, rrShape } from '../weapons/kit.js';
-import { limb } from '../weapons/hands.js';
+import { xf, box, ball, torus, plate, rrShape, hose } from '../weapons/kit.js';
+import { sleeve, glove, stitch } from '../weapons/hands.js';
+import { spr, ease, hump } from '../weapons/critters.js';
 
 // ------------------------------------------------------------------ faces
+const PI = Math.PI;
 const CW = 128, CH = 180, COLS = 14, S4 = 'SHCD', INK = '#211510', PAPER = '#fbf0d6', SC = { S: '#211510', H: '#c4301f', C: '#1f6b4c', D: '#d9691a' };
 export const GLOW = { S: '#5a7fd0', H: '#ff5a5a', C: '#37c98a', D: '#ffb347', J: '#ff7fa5' };
 let mats = null;
@@ -36,8 +38,8 @@ export const trailMat = s => atlas().trail[s] ||= new THREE.MeshBasicMaterial({ 
 const geos = {};
 /** plane 1 wide, 1.4 tall, facing +Z, showing a card id, 'back' or 'joker' */
 export function cardGeo(id) {
-  if (geos[id]) return geos[id]; const g = new THREE.PlaneGeometry(1, 1.4), u = g.attributes.uv, [i, j] = id === 'back' ? [13, 0] : id === 'joker' ? [13, 1] : [+id.slice(1) - 2, S4.indexOf(id[0])];
-  for (let k = 0; k < 4; k++) u.setXY(k, (i + .015 + u.getX(k) * .97) / COLS, 1 - (j + .012 + (1 - u.getY(k)) * .976) / 4); return geos[id] = g;
+  if (geos[id]) return geos[id]; const g = new THREE.PlaneGeometry(1, 1.4, 4, 1), u = g.attributes.uv, P = g.attributes.position, [i, j] = id === 'back' ? [13, 0] : id === 'joker' ? [13, 1] : [+id.slice(1) - 2, S4.indexOf(id[0])];
+  for (let k = 0; k < u.count; k++) { P.setZ(k, .10 * (.5 - 2 * P.getX(k) ** 2)); u.setXY(k, (i + .015 + u.getX(k) * .97) / COLS, 1 - (j + .012 + (1 - u.getY(k)) * .976) / 4); } g.computeVertexNormals(); return geos[id] = g; // real cards are never flat
 }
 let rimG = null; export const rimGeo = () => rimG ||= new THREE.ShapeGeometry(rrShape(1.14, 1.54, .16), 5);
 
@@ -67,20 +69,32 @@ export function keep(cs, h, need, more) {
   if (h.i > 1 || !more) return h.use; for (const s of S4) { const f = cs.filter(c => c.suit === s || c.w); if (f.length === need - 1) return f; } if (h.i === 0) { const r = run(cs, need - 1); if (r) return r; } return h.use;
 }
 
-// ------------------------------------------------------------------ gloved hands
-function arm(K, part, from, to) {
-  const D = new THREE.Vector3(...to).sub(new THREE.Vector3(...from)), L = D.length(), m = new THREE.Matrix4().compose(new THREE.Vector3(...from), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), D.normalize()), new THREE.Vector3(1, 1, 1)), A = (g, f) => K.add(part, g.applyMatrix4(m), f);
-  A(lathe([[.026, .050], [.032, .044], [.032, .030], [.026, .022], [.022, 0]], 14), 'glove'); A(lathe([[.034, .066], [.037, .062], [.037, .044], [.028, .040]], 14), 'ivory'); A(lathe([[.054, L], [.043, .066], [.039, .058], [.032, .058]], 14), 'teal');
-}
+// ------------------------------------------------------------------ gloved hands, and what each deck comes out of
 /** left hand cupping the bottom of the fan, right hand ready to flick. Fan pivot is the origin */
-export function buildHands(K, tint) {
-  const A = (p, g, f = 'glove') => K.add(p, g, f);
-  A('body', xf(ball(.034, 12, 8), .000, -.012, -.030, 0, 0, 0, 1.15, 1, .75)); for (let i = 0; i < 4; i++) { const x = -.036 + i * .024; A('body', limb([x, -.020, -.030], [x * 1.25, .034, -.020], .0125)); }
-  A('body', xf(ball(.024, 10, 7), -.030, -.016, .004)); A('body', limb([-.034, -.018, .012], [-.010, .010, .022], .0135)); A('body', limb([-.010, .010, .022], [.016, .026, .017], .0115)); arm(K, 'body', [-.012, -.036, -.020], [-.075, -.27, .13]);
-  K.part('right', .150, .030, .050); const o = [.150, .030, .050], q = (x, y, z) => [o[0] + x, o[1] + y, o[2] + z];
-  A('right', xf(ball(.031, 12, 8), ...q(0, 0, 0), 0, 0, 0, .95, 1.1, .85)); A('right', limb(q(-.010, .020, -.010), q(-.030, .046, -.024), .0125)); A('right', limb(q(-.030, .046, -.024), q(-.052, .042, -.030), .0112)); A('right', limb(q(-.020, .000, .008), q(-.046, .024, -.016), .0125));
-  for (let i = 0; i < 3; i++) { A('right', limb(q(.004 + i * .013, .020 - i * .008, -.012), q(.002 + i * .013, .040 - i * .013, -.034), .0115)); A('right', limb(q(.002 + i * .013, .040 - i * .013, -.034), q(-.010 + i * .012, .018 - i * .010, -.040), .0108)); }
-  arm(K, 'right', q(.006, -.026, .010), q(.075, -.20, .16));
+export function buildHands(K, id) {
+  const A = (p, g, f = 'glove', o) => K.add(p, g, f, o);
+  A('body', glove([[0, -.014, -.028], [.042, .036, .025]], [[-.004, -.022, -.024], [-.012, -.034, -.016], [-.022, -.058, .006]], [-1, 0, 1].map(i => [[i * .026, -.018, -.030], [i * .033, .010, -.031], [i * .036, .030, -.027], [i * .037, .048, -.016]]), [[-.024, -.026, -.002], [-.050, -.012, .018], [-.041, .012, .024], [-.018, .026, .020]]));
+  K.part('la', -.085, -.27, .15); sleeve(K, 'body', 'la', [-.012, -.034, -.016], [-.085, -.27, .15], .92); K.part('right', .150, .030, .050); const o = [.150, .030, .050], q = (x, y, z) => [o[0] + x, o[1] + y, o[2] + z];
+  A('right', glove([q(0, -.002, 0), [.032, .036, .028]], [q(0, -.008, .002), q(.006, -.024, .010), q(.022, -.048, .028)], [[q(-.004, .016, -.008), q(-.024, .046, -.020), q(-.042, .050, -.028), q(-.058, .042, -.032)], [q(.012, .016, -.010), q(.006, .040, -.034), q(-.004, .032, -.048), q(-.010, .014, -.046)], [q(.024, .002, -.008), q(.024, .022, -.036), q(.014, .014, -.050), q(.006, -.002, -.046)]], [q(-.014, -.002, .012), q(-.038, .006, .006), q(-.050, .018, -.006), q(-.056, .028, -.020)]));
+  stitch(K, 'right', [0, 1, 2].map(i => [q(.014 + i * .008, .022 - i * .012, .016 + i * .001), q(.017 + i * .008, .012 - i * .012, .0225 - i * .003), q(.020 + i * .007, .002 - i * .011, .0245 - i * .004)]));
+  K.part('ra', .235, -.19, .25); sleeve(K, 'right', 'ra', q(.006, -.024, .010), [.235, -.19, .25], .95); K.spot('handL', 'body', -.044, -.004, .034); K.spot('handR', 'right', ...q(.034, .004, .014)); K.spot('ringL', 'body', .034, .018, -.012); K.spot('ringR', 'right', ...q(-.030, .058, -.022)); K.spot('barrel', 'body', .046, -.040, .030); K.spot('top', 'body', 0, .02, .034); K.spot('butt', 'body', -.02, -.07, .02);
+  if (id === 'flick') { // the tuck box the deck came in. Its lid snaps at every throw
+    const C = [.012, -.022, .018]; A('body', xf(box(.076, .058, .034, .005), ...C), 'red'); A('body', xf(box(.078, .010, .036, .003), C[0], C[1] - .016, C[2]), 'engrave'); A('body', xf(plate(suitShape(.017), .003, .001, 5), C[0], C[1] + .010, C[2] + .0175), 'ivory', { em: .3 });
+    K.part('lid', C[0], C[1] + .029, C[2] + .017); A('lid', xf(box(.074, .026, .005, .002), C[0], C[1] + .036, C[2] + .024, .9), 'red'); A('lid', xf(box(.040, .010, .0055, .002), C[0], C[1] + .044, C[2] + .034, .9), 'ivory');
+  } else if (id === 'riffle') { // a brass shuffler with a little crank
+    const C = [.008, -.022, .020]; A('body', xf(box(.090, .060, .040, .010), ...C), 'engrave'); for (const s of [-1, 1]) { A('body', xf(box(.004, .046, .030, .001), C[0] + s * .020, C[1] + .022, C[2], 0, 0, -s * .22), 'ivory'); A('body', xf(box(.0055, .046, .031, .001), C[0] + s * .0255, C[1] + .021, C[2], 0, 0, -s * .22), 'red'); } A('body', xf(box(.050, .020, .003, .001), C[0], C[1] - .006, C[2] + .0205), 'ink'); A('body', xf(plate(suitShape(.009), .002, .0008, 4), C[0], C[1] - .006, C[2] + .022), 'red', { em: .4 });
+    K.part('crank', C[0] - .052, C[1], C[2] + .004); A('crank', xf(torus(.017, .0038, 6, 18), C[0] - .053, C[1], C[2] + .004, 0, PI / 2), 'steel'); for (let i = 0; i < 2; i++) A('crank', xf(box(.004, .034, .006, .001), C[0] - .053, C[1], C[2] + .004, i * PI / 2), 'steel'); A('crank', xf(ball(.0085, 9, 6), C[0] - .061, C[1] + .017, C[2] + .004), 'red');
+  } else { // a spur rowel holds the seven together, and spins like one
+    const C = [.004, -.014, .040]; K.part('spur', ...C); const S = new THREE.Shape(); for (let i = 0; i < 14; i++) { const a = i / 14 * PI * 2 + PI / 2, r = i & 1 ? .021 : .043; i ? S.lineTo(Math.cos(a) * r, Math.sin(a) * r) : S.moveTo(Math.cos(a) * r, Math.sin(a) * r); } S.closePath(); A('spur', xf(plate(S, .007, .0025, 1), ...C), 'engrave'); for (let i = 0; i < 7; i++) { const a = i / 7 * PI * 2 + PI / 2; A('spur', xf(ball(.0048, 7, 5), C[0] + Math.cos(a) * .043, C[1] + Math.sin(a) * .043, C[2] + .003), 'pearl'); }
+    A('body', xf(ball(.0125, 11, 7), C[0], C[1], C[2] + .006, 0, 0, 0, 1, 1, .6), 'ruby', { em: .2 }); A('body', hose([[C[0], C[1], C[2] - .010], [C[0] + .030, C[1] - .022, C[2] - .018], [C[0] + .034, C[1] - .040, C[2] - .030]], [.009, .008, .007], 7, 3), 'steel');
+  }
+}
+const suitShape = s => { const S = new THREE.Shape(); S.moveTo(0, s * 1.2); S.bezierCurveTo(s * .3, s * .7, s, s * .3, s * .9, -s * .3); S.bezierCurveTo(s * .8, -s * .7, s * .3, -s * .7, s * .12, -s * .35); S.lineTo(s * .4, -s); S.lineTo(-s * .4, -s); S.lineTo(-s * .12, -s * .35); S.bezierCurveTo(-s * .3, -s * .7, -s * .8, -s * .7, -s * .9, -s * .3); S.bezierCurveTo(-s, s * .3, -s * .3, s * .7, 0, s * 1.2); return S; };
+export function deckAct(p, s, st, dt) {
+  const f = st.fi === 1 ? st.fk : -1, joy = st.win + st.joy;
+  if (p.lid) p.lid.rotation.x = -.15 - Math.max(-.2, spr(st, 'lid', joy > .1 ? .9 + .5 * Math.sin(s.t * 13) : f >= 0 ? 1.1 * Math.max(0, Math.sin(f * 25)) : 0, 260, 9, dt, st.fired ? 20 : 0)); // snap
+  if (p.crank) { const v = spr(st, 'spin', joy > .1 ? 14 : f >= 0 ? 16 * hump(f) : .5, 22, 7, dt, st.fired ? 30 : 0); st.a -= v * dt; p.crank.rotation.x = st.a; }
+  if (p.spur) { const v = spr(st, 'spin', joy > .1 ? 12 : f >= 0 ? 18 * hump(f) : .25, 14, 4, dt, st.fired ? 26 : 0); st.a -= v * dt; p.spur.rotation.z = st.a; p.spur.scale.setScalar(1 + .10 * ease(Math.abs(v) / 18)); }
 }
 /** a plain fan for the shop, where there is no live hand */
 export function buildShopFan(K, n, spread, style) {

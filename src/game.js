@@ -13,7 +13,7 @@ import { Items } from './items/engine.js';
 import { COMBOS, finishes } from './items/index.js';
 import { CHARMS, rollCharms, tableAfter, prizeFor } from './charms.js';
 import { createEnemyModel } from './enemies-art.js';
-import { SWING, swing } from './weapons/guns.js';
+import { SWING, swing, swordAt } from './weapons/guns.js';
 import { viewPose, createWeaponModel, createPickup, createProjectile, getChipInstanced } from './weapons-art.js';
 
 import { makeHero, weaponsOf } from './heroes/index.js';
@@ -263,7 +263,7 @@ export class Game {
   reach(c) { return c.melee * (this.kit.has('triple') ? 1.25 : 1) * this.items.reach(); }
   inSweep(e, c, wide = -.12) { const o = this.camera.position, p = this.player, dx = e.pos.x - o.x, dz = e.pos.z - o.z, l = Math.hypot(dx, dz) || .01, dy = e.pos.y + e.h * .5 - o.y; if (l - e.r > this.reach(c) || Math.abs(dy) - e.h * .5 > 3 || (l > e.r + .9 && (dx * -Math.sin(p.yaw) + dz * -Math.cos(p.yaw)) / l < wide)) return 0; return this.space.los(o.x, o.y, o.z, e.pos.x - dx / l * Math.min(e.r, l), Math.max(.4, Math.min(o.y, e.pos.y + e.h * .7)), e.pos.z - dz / l * Math.min(e.r, l)) ? l : 0; }
   slashes(c, g) { // the blade lands when it crosses the middle of the screen
-    const f = g.first, l = g.last, x = this.lastSw, paid = this.buffs.loaded <= 0 && !this.echoing; this.lastSw = false; this.swS = -(this.swS || 1); this.swoosh(); const fx = this.items.born({});
+    const f = g.first, l = g.last, x = this.lastSw, paid = this.buffs.loaded <= 0 && !this.echoing; this.lastSw = false; this.swS = -(this.swS || 1); this.swK = l && paid ? 4 : (this.swN = ((this.swN ?? -1) + 1) % 4); this.swoosh(); const fx = this.items.born({});
     this.after(SWING.hit / (SWING.rate * this.stat.rate), () => { if (!this.running || this.player.dead || this.gun !== g) return; this.items.carry(fx); const F = g.first, L = g.last; g.first = f; g.last = l; { const q = this.swS; this.vmPunch(-q * 1.5, -.5, -.2, -.7, q * 1.8, q * 2.6); this.kickY = (this.kickY || 0) + q * .012; } const n = this.cleave(l && paid ? c.heavy ||= { ...c, dmg: c.dmg * 2 } : c, g); g.first = F; if (l && paid && n) { this.addShake(.5); this.fx.ring(this.front(v1, 3), 4, PAL.mustard, .35); } g.last = L;
       if (x) this.kit.boom(this.front(V(), 3).setY(this.player.pos.y + 1), 4.6, 190, PAL.mustard); if (!n && paid && this.kit.has('bounce') && !this.reloading && g.ammo < g.max) { g.ammo++; this.sfx('pad', null, .4, 1.4); } }); // Rubber check: a swing at nothing is free
   }
@@ -276,8 +276,7 @@ export class Game {
     if (n) { this.hitstop = Math.max(this.hitstop, .06); this.addShake(.5); this.sfx('sword_hit', null, 1, rnd(.92, 1.04)); }
     return n + cut + (best ? 1 : 0);
   }
-  // where the greatsword is at swing position q, in viewmodel space: hands in h, along the blade in f, its flat side in up
-  swingAt(q, h, f, up) { const s = this.swS || 1, t = clamp(this.camera.aspect / 1.5, .55, 1), a = q * s * (.55 + .77 * t); f.set(Math.sin(a), .16 + .20 * q, -Math.cos(a)).normalize(); h.set(q * s * .17 * t + .02, -.235 + .05 * q - .05 * (1 - t) / .45, -.46 - .20 * (1 - t) / .45); up.set(0, .80, .60); up.addScaledVector(f, -up.dot(f)).normalize(); }
+  swingAt(q, h, f, up) { swordAt(q, this.swS || 1, this.swK || 0, this.camera.aspect, h, f, up); } // the cuts themselves live in weapons/guns.js
   // the trail is the very path the edge just took
   swoosh() {
     const N = 28, m = this._sw ||= (() => { const I = [], G = new THREE.BufferGeometry(); for (let i = 0; i < N; i++) for (let j = 0; j < 2; j++) { const a = i * 3 + j; I.push(a, a + 1, a + 3, a + 1, a + 4, a + 3); } G.setAttribute('position', new THREE.BufferAttribute(new Float32Array((N + 1) * 9), 3)); G.setAttribute('color', new THREE.BufferAttribute(new Float32Array((N + 1) * 12), 4)); G.setIndex(I); const m = new THREE.Mesh(G, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, side: THREE.DoubleSide, depthWrite: false, fog: false })); m.frustumCulled = false; m.renderOrder = 4; m.N = N; return m; })();
@@ -476,8 +475,11 @@ export class Game {
     s.bank += payout; s.best.wave = Math.max(s.best.wave, this.wave); s.best.pot = Math.max(s.best.pot, payout); s.runs++; const T = this.tr; T.cash = won ? payout : 0; T.heat = this.bestHeat; T.charms = Math.max(T.charms, this.kit.owned.length); const prog = award(s, T); this.persist(); this.input.setActive(false); this.ui.hideHud(); this.audio.setLoaded(false); this.audio.setLowHealth(0); this.audio.setMusic('results'); this.sfx(won ? 'cashout' : 'lose'); this.world.setMood(won ? 'jackpot' : 'calm');
     const r = await this.ui.results({ won, beat: this.beat, wave: this.wave, pot, ride: this.ride, kept, payout, kills: this.stats.kills, headshots: this.stats.headshots, jackpots: this.stats.jackpots, bestHeat: this.bestHeat, time: this.stats.time, bank: s.bank, newBest, hand: this.hand, charms: this.kit.owned, prog, stake: this.stake }); this.onEnd(r);
   }
+  warm(left = 3) { // builds guns you may win next while the menu between rounds is up, never during play
+    setTimeout(() => { if (this.state !== 'between' || !this.running) return; const k = weaponsOf(this.hero.def.id).find(w => !this.models[w + '|' + this.save.skin]); if (!k) return; this.models[k + '|' + this.save.skin] = createWeaponModel(k, this.save.skin); if (left > 1) this.warm(left - 1); }, 500);
+  }
   async betweenWaves() {
-    this.state = 'between'; this.input.setActive(false); this.mod = null; this.hud.mod = null; const boss = !!bossAt(this.wave), next = Math.round((this.ride + (boss ? .25 : .07)) * 100) / 100; let choices = dealChoices(this.hand); const reroll = () => { const c = this.rerollCost(); if (this.pot < c) return null; this.pot -= c; if (this.freeDeal) this.freeDeal = 0; else this.rerolls++; choices = dealChoices(this.hand); data.pot = Math.round(this.pot); data.payout = Math.round(this.pot * this.ride); data.rerollCost = this.rerollCost(); data.canReroll = this.pot >= data.rerollCost; return choices; };
+    this.warm(); this.state = 'between'; this.input.setActive(false); this.mod = null; this.hud.mod = null; const boss = !!bossAt(this.wave), next = Math.round((this.ride + (boss ? .25 : .07)) * 100) / 100; let choices = dealChoices(this.hand); const reroll = () => { const c = this.rerollCost(); if (this.pot < c) return null; this.pot -= c; if (this.freeDeal) this.freeDeal = 0; else this.rerolls++; choices = dealChoices(this.hand); data.pot = Math.round(this.pot); data.payout = Math.round(this.pot * this.ride); data.rerollCost = this.rerollCost(); data.canReroll = this.pot >= data.rerollCost; return choices; };
     const data = { wave: this.wave, pot: Math.round(this.pot), ride: this.ride, nextRide: next, payout: Math.round(this.pot * this.ride), choices, hand: this.hand, nextBoss: !!bossAt(this.wave + 1), bossName: bossAt(this.wave + 1) ? ENEMIES[bossAt(this.wave + 1).type].name : '', last: this.wave + 1 === LAST_WAVE, rerollCost: this.rerollCost(), canReroll: this.pot >= this.rerollCost(), on: { reroll } };
     this.audio.setMusic('shop'); this.world.setMood('calm'); this.kit.clear(); this.kit.showCompanions(false); const kind = tableAfter(this.wave); if (kind) { await this.cardTable(kind === 'boss'); if (!this.running) return; } const r = await this.ui.between(data); if (!this.running) return;
     if (r.pick != null && choices[r.pick]) { const old = this.stat.hand.mult, c = choices[r.pick], h = this.hand.slice(); if (h.length >= 5) { if (r.discard != null) h.splice(r.discard, 1, c); } else h.push(c); const hp0 = this.stat.maxHp; this.hand = h; this.recalc(); if (this.stat.maxHp > hp0) this.player.hp += this.stat.maxHp - hp0; this.player.hp = Math.min(this.player.hp, this.stat.maxHp); if (this.stat.hand.mult > old) { this.ui.toast(`${this.stat.hand.name}: ×${this.stat.hand.mult} damage`, 'gold'); } }
@@ -601,7 +603,7 @@ export class Game {
     this.fovB = (this.fovB || 0) + ((this.boss && !this.boss.dead ? 1.01 : 0) - (this.fovB || 0)) * Math.min(1, raw * 1.6); this.fovL = ease(this.fovL || 0, this.buffs.loaded > 0 ? 5 : 0, 6); this.zoom = Math.max(0, (this.zoom || 0) - raw * 1.5); this.zoomS = ease(this.zoomS || 0, this.zoom, 16); this.fovAdd = this.fovS + this.fovL - this.zoomS * 9 * calm;
     this.poseVM(raw, { lx, ly, side, fwd, sp: v }); const r = this.vm.root;
     if (g.cfg.melee && this.recoil > 0) { const w = swing(1 - this.recoil), h = this._sh ||= V(), f = this._sf ||= V(), up = this._su ||= V(), M = this._sm ||= new THREE.Matrix4(), Q = this._sq ||= new THREE.Quaternion(); this.swingAt(w.q, h, f, up); f.negate(); M.makeBasis(v1.crossVectors(up, f).normalize(), up, f); r.quaternion.slerp(Q.setFromRotationMatrix(M), w.env); r.position.lerp(h, w.env); } if (g.cfg.melee && this.recoil > 0) { const u = 1 - this.recoil, f = Math.sin(clamp((u - .42) / .58, 0, 1) * Math.PI), S = this._spr; r.position.x += S.x[0] * .8 - (this.swS || 1) * .035 * f; r.position.y -= .045 * f; r.rotation.z += S.x[5] * .8; }
-    const a = this._as ||= {}; a.t = this.time; a.recoil = this.recoil; a.reload = this.reloading ? Math.min(1, this.rlT / 1.6 * this.rlSpeed) : -1; a.bobX = 0; a.bobY = 0; a.ammo = g.ammo / g.max; a.loaded = this.buffs.loaded > 0; this.vm.animate(dt, a);
+    const a = this._as ||= {}; a.t = this.time; a.recoil = this.recoil; a.reload = this.reloading ? Math.min(1, this.rlT / 1.6 * this.rlSpeed) : -1; a.bobX = 0; a.bobY = 0; a.ammo = g.ammo / g.max; a.loaded = this.buffs.loaded > 0; a.g = this; this.vm.animate(dt, a);
   }
   // ---- the thing in your hands hangs on six damped springs. Every hero's weapon gets this for free.
   // punch: sudden velocity on x, y, z (hands) and pitch, yaw, roll. Units are roughly "metres per second" for the hands
