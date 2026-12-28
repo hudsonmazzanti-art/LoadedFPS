@@ -430,6 +430,18 @@ toon('dip_reveal', (s) => { [79, 83, 86, 91].forEach((m, i) => s.xyl(m, i * 0.05
 toon('dip_legend', (s) => { s.cym(0.58, 1.6, 0.6); s.wahT(83, 0.58, 1.5, 0.35, { shake: 50 }); });
 toon('wheel_tick', (s) => s.wood(88, 0, 0.7));
 toon('dice_roll', (s) => { for (let i = 0; i < 6; i++) s.wood(s.rnd(82, 92), i * 0.07 + s.rnd(0, 0.03), 0.35); });
+// ---------------- Big Bones (src/heroes/roller.js): all his sounds live in this block
+Object.assign(SFX, {
+  shot_bones: { d: 0.5, n: 4, lv: -14, max: 3, duck: 0.05, f(s) { s.n('bandpass', 420, 0, 0.2, 1.8, { to: 1500, tt: 0.12, a: 0.03, q: 0.9 }); s.o('sine', 150, 0, 0.16, 0.7, { to: 320 }); for (let i = 0; i < 3; i++) s.clack(s.rnd(1300, 2100), i * 0.03, 0.5, { d: 0.03, q: 10 }); s.wood(s.rnd(78, 84), 0.02, 0.4); } },
+  shot_fistful: { d: 0.6, n: 4, lv: -12.5, max: 3, duck: 0.08, f(s) { s.n('bandpass', 360, 0, 0.26, 2.2, { to: 1300, tt: 0.14, a: 0.03, q: 0.8 }); s.sub(130, 60, 0, 0.16, 0.7); for (let i = 0; i < 8; i++) s.clack(s.rnd(1200, 2600), i * 0.024, 0.55 - i * 0.04, { d: 0.03, q: 10 }); } },
+  shot_boulder: { d: 0.8, n: 3, lv: -11.5, max: 2, duck: 0.14, f(s) { s.n('lowpass', 520, 0, 0.4, 2, { to: 160, a: 0.05 }); s.sub(110, 38, 0.1, 0.4, 1.4); s.o('triangle', 170, 0, 0.3, 0.7, { to: 90 }); s.wood(60, 0.12, 0.6); } },
+  bones_tick: { d: 0.16, n: 5, lv: -19, max: 5, f(s) { s.clack(s.rnd(1100, 2200), 0, 0.9, { d: 0.035, q: 9 }); s.wood(s.rnd(74, 84), 0, 0.4); } },
+  bones_catch: { d: 0.22, n: 3, lv: -22, max: 2, f(s) { s.n('lowpass', 900, 0, 0.07, 1.4, { to: 300 }); s.wood(s.rnd(70, 74), 0, 0.5); } },
+  bones_set: { d: 0.8, lv: -15, max: 1, wet: 1, f(s) { s.wood(72, 0, 0.6); s.xyl(79, 0.03, 0.3, 0.4); s.xyl(86, 0.13, 0.4, 0.4); } },
+  bones_win: { d: 1.9, lv: -9.5, max: 1, wet: 2, dr: 1.4, duck: 0.45, dt: 0.9, jit: 0, f(s) { [67, 71, 74, 79, 83, 86].forEach((m, i) => s.xyl(m, i * 0.05, 0.3, 0.4, { pan: i % 2 ? 0.4 : -0.4 })); s.sub(150, 36, 0.3, 0.6, 1.8); s.cym(0.3, 1.2, 0.6); [74, 79, 83].forEach(m => s.wahT(m, 0.3, 0.9, 0.3, { shake: 40 })); } },
+  bones_cash: { d: 0.9, lv: -12, max: 1, wet: 1, duck: 0.15, f(s) { s.sub(170, 50, 0, 0.3, 1.2); s.clack(900, 0, 0.8); [83, 88, 91].forEach((m, i) => s.bell(mtof(m), 0.05 + i * 0.05, 0.5, 0.3)); } },
+  bones_out: { d: 1.5, lv: -13, max: 1, wet: 1, duck: 0.2, jit: 0, f(s) { [67, 66, 65].forEach((m, i) => s.wahT(m, i * 0.2, i === 2 ? 0.7 : 0.2, 0.5, i === 2 ? { shake: 30 } : {})); for (let i = 0; i < 5; i++) s.clack(s.rnd(900, 1500), 0.1 + i * 0.09, 0.4, { d: 0.04, q: 8 }); } },
+});
 export const SFX_NAMES = Object.keys(SFX).filter((n) => n[0] !== '_');
 
 // ================================================================ The band. at = midi notes to sample (none = unpitched)
