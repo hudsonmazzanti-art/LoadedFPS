@@ -34,7 +34,7 @@ export class Chests {
   chips(c, v) { const n = clamp(6 + v / 25 | 0, 8, this.g.lowEnd ? 18 : 26); this.R.tally.paid += v; this.g.dumpChips(a.set(c.x, c.y + .9, c.z), n, 0, v / PAY); }
   item(c, tiers) { const g = this.g, id = rollItems(g.save, g.hero.def.id, g.kit.set, 1, tiers)[0]; if (!id || g.noPrizes) return false; g.items.prizes.send(id, c.x, c.y + 1, c.z); return true; }
   give(c, quick) {
-    const g = this.g, v = worth(g.wave), k = c.kind; if (k === 'wood') this.chips(c, v * .4); if (k === 'silver') { this.chips(c, v * .55); if (Math.random() < .25) this.item(c, [6, 4, 0]); } if (k === 'gold') { this.chips(c, v * .5); if (!this.item(c, [0, 6, 4])) this.chips(c, v); } if (k === 'cursed') { this.chips(c, v * .7); if (Math.random() < .65) this.item(c, [0, 5, 5]); else this.chips(c, v * .6); }
+    const g = this.g, v = worth(g.wave), k = c.kind; c.yaw ??= 0; if (k === 'wood') this.chips(c, v * .4); if (k === 'silver') { this.chips(c, v * .55); if (Math.random() < .25) this.item(c, [6, 4, 0]); } if (k === 'gold') { this.chips(c, v * .5); if (!this.item(c, [0, 6, 4])) this.chips(c, v); } if (k === 'cursed') { this.chips(c, v * .7); if (Math.random() < .65) this.item(c, [0, 5, 5]); else this.chips(c, v * .6); }
     if (!quick && !this.R.dry && k !== 'cursed' && (k !== 'wood' || Math.random() < .4) && g.player.hp < g.stat.maxHp * .95) g.drop('heart', c.x - Math.sin(c.yaw) * .5 + Math.cos(c.yaw) * 1.3, c.z - Math.cos(c.yaw) * .5 - Math.sin(c.yaw) * 1.3); // beside it, not in your face
   }
   burst(c) {
