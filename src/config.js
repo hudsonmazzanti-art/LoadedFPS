@@ -139,6 +139,7 @@ export const ENEMIES = {
   lou:     { name: 'Longshot Lou',         hp: 2600,  speed: 3.0, dmg: 12, chips: 350,  radius: 1.3, height: 4.4, head: { y: 3.72, r: .55 }, boss: true },
   jack:    { name: 'Bumper Jack',          hp: 5200,  speed: 1.9, dmg: 16, chips: 600,  radius: 1.6, height: 5.0, head: { y: 4.10, r: .70 }, boss: true },
   nine:    { name: 'Count Nine',           hp: 9000,  speed: 2.8, dmg: 13, chips: 900,  radius: 1.3, height: 5.0, head: { y: 3.95, r: .60 }, boss: true },
+  slim:    { name: 'Slim Chance',          hp: 14500, speed: 2.4, dmg: 13.5, chips: 1400, radius: 1.3, height: 5.4, head: { y: 4.20, r: .60 }, boss: true },
   house:   { name: 'The House',            hp: 24000, speed: 2.6, dmg: 15, chips: 5000, radius: 1.3, height: 6.0, head: { y: 4.70, r: .85 }, boss: true },
 };
 // ---------------------------------------------------------------- The run: 25 waves, a boss every fifth
@@ -156,6 +157,7 @@ export const ALTS = [
   { type: 'lou',     map: 'paddock',   game: ['race'],  cap: .31 },
   { type: 'jack',    map: 'playfield', game: ['ball'],  cap: .31 },
   { type: 'nine',    map: 'midnight', game: ['nines'], cap: .31 },
+  { type: 'slim',    map: 'studio',   game: ['green'], cap: .31 },
 ];
 export const CAST = [];
 export const bossAt = w => w % 5 === 0 ? CAST[w / 5 - 1] || BOSSES[Math.min(BOSSES.length, w / 5) - 1] : null;
@@ -173,6 +175,7 @@ export const MAPS = [
   { id: 'paddock',   name: 'The Homestretch',     boss: true },
   { id: 'playfield', name: 'The Pinball Parlour', boss: true },
   { id: 'midnight', name: 'The Midnight Room', boss: true },
+  { id: 'studio',    name: 'Studio Seven',        boss: true },
   // levels: four zones to walk through, one a round. See world/LEVELS.md
   { id: 'hotel',     name: 'The Grand Hotel',     big: true },
   { id: 'showboat',  name: 'The Showboat',        big: true },

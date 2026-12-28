@@ -3,5 +3,6 @@
 import { lou } from './lou.js';
 import { jack } from './jack.js';
 import { nine } from './nine.js';
-export const ALT = { lou, jack, nine };
+import { slim } from './slim.js';
+export const ALT = { lou, jack, nine, slim };
 export const altCue = Object.assign({}, ...Object.values(ALT).map(p => p.cue));
