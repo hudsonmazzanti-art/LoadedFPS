@@ -92,7 +92,7 @@ export const roly = {
 };
 
 // ================================================================== CARD SHARK: swims under the carpet, only an ace showing
-const SH = '#5fa8c4', SB = '#fff2dc';
+const SH = '#2f93ab', SB = '#fff2dc';
 export const shark = {
   detail: 0.95,
   build(b) {
