@@ -228,6 +228,8 @@ export class Kit {
     const parts = []; for (const b of this.batches.values()) { const a = was.get(b.name) || 0, e = b.pos.length / 3; if (e > a) parts.push([b.name, a, e]); } V1.set(x, y, z).applyMatrix4(this.top);
     this.reacts.push({ kind, x: V1.x, y: V1.y, z: V1.z, r, parts, bulbs: [nb, this.bulbs.length], off: 0, ...o }); return this;
   }
+  // a small thing that moves by itself and can be shot off: ducks on a belt
+  target(kind, name, x, y, z, r, fn, o = {}) { this.batch(name, { rig: true, origin: [x, y, z], ry: o.ry || 0, zone: o.zone ?? null }); this.use(name, () => fn(this)); this.reacts.push({ kind, x, y, z, r, parts: [], bulbs: [0, 0], off: 0, mesh: name, ...o }); return this; }
   // a set piece that moves and that you can stand on or hide behind. path(t, o) fills o.x o.y o.z (offset) and o.ry. sweep: how far its boxes ever get, [x0, y0, z0, x1, y1, z1]
   mover(name, x, y, z, path, sweep, fn, o = {}) {
     this.batch(name, { origin: [x, y, z], rig: true, ...o }); const m = { name, x, y, z, path, box: [], src: [] };

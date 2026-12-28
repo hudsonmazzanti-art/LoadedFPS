@@ -29,7 +29,8 @@ export class Live {
     for (const m of this.movers) { P0.x = m.o.x; P0.y = m.o.y; P0.z = m.o.z; O.x = O.y = O.z = O.ry = 0; m.path(t, O, S); const dx = O.x - P0.x, dy = O.y - P0.y, dz = O.z - P0.z; if (!dx && !dy && !dz && O.ry === m.o.ry) continue;
       this.carry(m, P, dx, dy, dz); for (const e of g.enemies) if (!e.hover && !e.dead) this.carry(m, e, dx, dy, dz); m.o.x = O.x; m.o.y = O.y; m.o.z = O.z; m.o.ry = O.ry || 0; }
     if (this.movers.length) { this.pose(); for (const e of g.enemies) if (!e.hover && !e.dead) this.round(e, dt); }
-    for (const s of this.spins) { this.turn(s, P, dt); for (const e of g.enemies) if (!e.hover && !e.dead) this.turn(s, e, dt); }
+    for (const s of this.spins) { this.turn(s, P, dt); for (const e of g.enemies) if (!e.hover && !e.dead && e.seen && e.d < 13) this.turn(s, e, dt * .7); /* far away they lean into it, or the slow ones would walk on the spot */ }
+    for (const r of this.list) if (r.mesh) { const M = this.K.meshes[r.mesh].position; r.x = M.x; r.y = M.y + (r.oy || 0); r.z = M.z; }
     for (let i = this.wait.length - 1; i >= 0; i--) { const r = this.wait[i]; if ((r.off -= dt) > 0) continue; this.restore(r); this.wait.splice(i, 1); }
   }
   carry(m, b, dx, dy, dz) { if (!b.grounded || !b.vel) return; const A = b.pos; for (const c of m.box) if (Math.abs(A.y - c.maxY) < .16 && A.x > c.minX - .25 && A.x < c.maxX + .25 && A.z > c.minZ - .25 && A.z < c.maxZ + .25) { A.x += dx; A.y += dy; A.z += dz; return; } }
@@ -51,8 +52,8 @@ export class Live {
   }
   each(r, attr, f) { for (const [n, a, b] of r.parts) { const m = this.K.meshes[n], A = m?.geometry.attributes[attr]; if (!A) continue; f(A, a, b, n); A.addUpdateRange(a * A.itemSize, (b - a) * A.itemSize); A.needsUpdate = true; } }
   bulbs(r, on) { const A = this.K.meshes.bulbs?.geometry.attributes.iP; if (!A || r.bulbs[1] <= r.bulbs[0]) return; r.bw ||= []; for (let i = r.bulbs[0]; i < r.bulbs[1]; i++) { const w = A.getW(i); if (on) A.setW(i, r.bw[i - r.bulbs[0]]); else { r.bw[i - r.bulbs[0]] = w; A.setW(i, 0); } } A.addUpdateRange(r.bulbs[0] * 4, (r.bulbs[1] - r.bulbs[0]) * 4); A.needsUpdate = true; }
-  hide(r, dark) { r.keep = []; this.bulbs(r, false); if (dark) this.each(r, 'aC', (A, a, b) => { r.keep.push(A.array.slice(a * 4, b * 4)); for (let i = a; i < b; i++) if (A.array[i * 4 + 3] > 40) { A.array[i * 4] *= .45; A.array[i * 4 + 1] *= .4; A.array[i * 4 + 2] *= .4; A.array[i * 4 + 3] = 0; } });
+  hide(r, dark) { r.keep = []; if (r.mesh) { this.K.meshes[r.mesh].visible = false; return; } this.bulbs(r, false); if (dark) this.each(r, 'aC', (A, a, b) => { r.keep.push(A.array.slice(a * 4, b * 4)); for (let i = a; i < b; i++) if (A.array[i * 4 + 3] > 40) { A.array[i * 4] *= .45; A.array[i * 4 + 1] *= .4; A.array[i * 4 + 2] *= .4; A.array[i * 4 + 3] = 0; } });
     else this.each(r, 'position', (A, a, b) => { if (r.back ?? KINDS[r.kind].back) r.keep.push(A.array.slice(a * 3, b * 3)); A.array.fill(-99, a * 3, b * 3); }); r.dark = dark; }
-  glow(r, on) { r.keep = []; r.lit = true; this.each(r, 'aC', (A, a, b) => { r.keep.push(A.array.slice(a * 4, b * 4)); for (let i = a; i < b; i++) A.array[i * 4 + 3] = Math.min(255, A.array[i * 4 + 3] + 120); }); }
-  restore(r) { r.off = 0; let i = 0; if (r.lit || r.dark) { this.each(r, 'aC', (A, a) => A.array.set(r.keep[i++], a * 4)); if (r.dark) this.bulbs(r, true); } else { this.each(r, 'position', (A, a) => A.array.set(r.keep[i++], a * 3)); this.bulbs(r, true); } r.lit = r.dark = false; r.keep = null; }
+  glow(r, on) { r.keep = []; if (r.mesh) return; r.lit = true; this.each(r, 'aC', (A, a, b) => { r.keep.push(A.array.slice(a * 4, b * 4)); for (let i = a; i < b; i++) A.array[i * 4 + 3] = Math.min(255, A.array[i * 4 + 3] + 120); }); }
+  restore(r) { r.off = 0; if (r.mesh) { this.K.meshes[r.mesh].visible = true; return; } let i = 0; if (r.lit || r.dark) { this.each(r, 'aC', (A, a) => A.array.set(r.keep[i++], a * 4)); if (r.dark) this.bulbs(r, true); } else { this.each(r, 'position', (A, a) => A.array.set(r.keep[i++], a * 3)); this.bulbs(r, true); } r.lit = r.dark = false; r.keep = null; }
 }

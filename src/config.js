@@ -164,6 +164,7 @@ export const MAPS = [
   { id: 'backhouse', name: 'Back of House',       big: true },
   { id: 'express',   name: 'The Midnight Express', big: true },
   { id: 'deepend',   name: 'The Deep End',        big: true },
+  { id: 'midway',    name: 'The Midnight Fair',   big: true },
 ];
 export const mapIndex = id => MAPS.findIndex(m => m.id === id);
 // plan: five room ids, one an act, made fresh for every run. Without one it is the old order
