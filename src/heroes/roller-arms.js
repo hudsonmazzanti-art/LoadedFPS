@@ -7,8 +7,8 @@ import { toyMesh, toyMany, TOP_SIDES } from './roller-arms-art.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), a = V(), b = V(), c = V(), d0 = V(), h0 = V(), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), M = new THREE.Matrix4(), ONE = V(1, 1, 1), TAU = Math.PI * 2;
 const rnd = (l, h) => l + Math.random() * (h - l), clamp = (x, l, h) => Math.max(l, Math.min(h, x)), ease = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, six = () => 1 + (Math.random() * 6 | 0), G0 = 24;
-export const ARMS = ['knuckles', 'tops', 'longshot', 'yoyos', 'dominoes', 'flail', 'mortar'];
-const W = { knuckles: 1.5, tops: 2.4, longshot: 1.9, yoyos: 2.2, dominoes: 2, flail: 1.3, mortar: 2.4 }; // how loud a roll is. Slow weapons roll less, so each one counts for more
+export const ARMS = ['fists', 'tops', 'sling', 'yoyos', 'dominoes', 'flail', 'mortar'];
+const W = { fists: 1.5, tops: 2.4, sling: 1.9, yoyos: 2.2, dominoes: 2, flail: 1.3, mortar: 2.4 }; // how loud a roll is. Slow weapons roll less, so each one counts for more
 const flat = cfg => cfg.flat ||= { ...cfg, melee: 0, falloff: 999 };
 
 export class Arms {
@@ -36,8 +36,8 @@ export class Arms {
   hand(s, o) { const g = this.g, B = g.vm?.bits, m = B && (s > 0 ? B.handR : B.handL); if (!m) return g.muzzleWorld(o); m.getWorldPosition(o); if (!(o.lengthSq() < 99)) return g.muzzleWorld(o); return o.multiplyScalar(1.15).applyQuaternion(g.camera.quaternion).add(g.camera.position); }
   fire(id, cfg, o, d, mz) { this[id](cfg, o, d, mz); }
 
-  // ------------------------------------------------------------ dice on the knuckles: arms like rubber hoses, a number on every punch
-  knuckles(cfg) { this.toy('jab', cfg, { s: HANDS.side, cfg, cd: .05 }); HANDS.jab = 1; }
+  // ------------------------------------------------------------ dice on the fists: arms like rubber hoses, a number on every punch
+  fists(cfg) { this.toy('jab', cfg, { s: HANDS.side, cfg, cd: .05 }); HANDS.jab = 1; }
   jab(T) {
     if (T.t < .07) return false; const g = this.g, H = this.H, cam = g.camera, P = g.player, d = d0.set(0, 0, -1).applyQuaternion(cam.quaternion), o = h0.copy(cam.position), R = g.reach(T.cfg); g.items.carry(T); let e = g.castEnemy(o, d, R, null, .4).e;
     if (!e) { let best = 1e9; for (const q of g.enemies) { const l = this.ok(q) && g.inSweep(q, T.cfg, .5); if (l && l < best) { best = l; e = q; } } }
@@ -54,7 +54,7 @@ export class Arms {
   // ------------------------------------------------------------ spinning tops: let go of them and they look for trouble on their own
   tops(cfg, o, d, mz) {
     const H = this.H, A = this.aim(o, d, 30), tgt = A.p.clone(), rx = c.crossVectors(d, UP).normalize().clone(), L = [[0, 1], ...this.g.items.fan().slice(0, 4).map(s => [s, 0])], T0 = Math.max(.12, A.far / 21); let old = null, n = 0; for (const T of this.toys) if (T.kind === 'top' && T.s > 0 && T.count) { n++; old ||= T; } if (n > 6) old.s = .001;
-    for (const [s, count] of L) { const T = this.toy('top', cfg, { look: count ? 'top' : 'topw', count: !!count, size: count ? 'red' : 'ivory', cd: .34, r: (count ? .42 : .32) * H.fat, s: 1, life: (count ? 3.3 : 2.4) * (H.card('C11') ? .7 : 1), air: true, y: rnd(0, 6), wob: rnd(0, 6), face: 0, last: null, skip: 0, turn: Math.random() < .5 ? -1 : 1 }); T.p.copy(mz); T.v.copy(tgt).addScaledVector(rx, s * 1.4).sub(T.p).divideScalar(T0); T.v.y += .5 * G0 * T0; }
+    for (const [s, count] of L) { const T = this.toy('top', cfg, { look: count ? 'top' : 'topw', count: !!count, size: count ? 'red' : 'ivory', cd: .34, r: (count ? .42 : .32) * H.fat, s: 1, life: (count ? 2.7 : 2.1) * (H.card('C11') ? .7 : 1), air: true, y: rnd(0, 6), wob: rnd(0, 6), face: 0, last: null, skip: 0, turn: Math.random() < .5 ? -1 : 1 }); T.p.copy(mz); T.v.copy(tgt).addScaledVector(rx, s * 1.4).sub(T.p).divideScalar(T0); T.v.y += .5 * G0 * T0; }
     this.g.sfx('bones_hum', null, .7, rnd(.95, 1.1));
   }
   top(T, dt) {
@@ -78,13 +78,13 @@ export class Arms {
   }
 
   // ------------------------------------------------------------ slingshot: hold to stretch it. A full pull goes through the whole queue, then off the back wall
-  longshot(cfg) { const g = this.g; this.pull = { t: 0, T: .62 / this.H.pace, own: g.input.st.fire, cfg, fx: g.items.born({}) }; g.recoil = 0; HANDS.thr = 9; g.fireCd = 9; }
+  sling(cfg) { const g = this.g; this.pull = { t: 0, T: .62 / this.H.pace, own: g.input.st.fire, cfg, fx: g.items.born({}) }; g.recoil = 0; HANDS.thr = 9; g.fireCd = 9; }
   updPull(raw) {
     const P = this.pull, g = this.g; if (!P) { HANDS.pull = Math.max(0, HANDS.pull - raw * 16); return; } P.t += raw; const k = clamp(P.t / P.T, 0, 1); HANDS.pull = k * (2 - k);
-    if (g.gun.id !== 'longshot' || g.player.dead) { this.pull = null; g.fireCd = .2; return; } if (k < 1 && !(P.own && !g.input.st.fire && P.t > .10)) return; this.pull = null; this.loose(P, k);
+    if (g.gun.id !== 'sling' || g.player.dead) { this.pull = null; g.fireCd = .2; return; } if (k < 1 && !(P.own && !g.input.st.fire && P.t > .10)) return; this.pull = null; this.loose(P, k);
   }
   loose(P, k) {
-    const g = this.g, H = this.H, cam = g.camera, o = cam.getWorldPosition(V()), d = V(0, 0, -1).applyQuaternion(cam.quaternion); g.assistDir(o, d); g.items.carry(P.fx); g.volleyId = (g.volleyId || 0) + 1; const full = k > .97, pw = full ? 1 : .2 + .5 * k, cfg = P.cfg['p' + pw.toFixed(1)] ||= { ...P.cfg, dmg: P.cfg.dmg * pw }, A = this.aim(o, d, 40), mz = g.muzzleWorld(V()), rx = c.crossVectors(d, UP).normalize().clone(), sp = full ? 44 : 18 + 20 * k, roll = { id: g.volleyId, cfg, dice: [], hit: false, t: 0, void: false, w: full ? W.longshot : 1.1 };
+    const g = this.g, H = this.H, cam = g.camera, o = cam.getWorldPosition(V()), d = V(0, 0, -1).applyQuaternion(cam.quaternion); g.assistDir(o, d); g.items.carry(P.fx); g.volleyId = (g.volleyId || 0) + 1; const full = k > .97, pw = full ? 1 : .2 + .5 * k, cfg = P.cfg['p' + pw.toFixed(1)] ||= { ...P.cfg, dmg: P.cfg.dmg * pw }, A = this.aim(o, d, 40), mz = g.muzzleWorld(V()), rx = c.crossVectors(d, UP).normalize().clone(), sp = full ? 44 : 18 + 20 * k, roll = { id: g.volleyId, cfg, dice: [], hit: false, t: 0, void: false, w: full ? W.sling : 1.1 };
     HANDS.thr = 0; HANDS.back = 0; g.recoil = 1; g.vmPunch(0, .35, 1.1, 1.8, 0, 0); g.sfx('bones_twang', null, .5 + .5 * k, 1.15 - .2 * k); g.fireCd = .2 / H.pace;
     const L = [[-.13, 'red', 'red'], [.13, 'red', 'red']]; if (H.charm('b_third')) L.push([0, 'ivory', 'gold']); for (const s of g.items.fan()) L.push([s * .3, 'ivory', 'ivory', s * .12]);
     for (const [x, size, look, side = 0] of L) { const p = mz.clone().addScaledVector(rx, x); if (g.space.ray(o.x, o.y, o.z, p.x - o.x, p.y - o.y, p.z - o.z, 1).solid) p.copy(o); const v = b.copy(A.p).addScaledVector(rx, x + side * A.far).sub(p); const T = v.length() / sp; v.divideScalar(T || 1); if (!full) v.y += .5 * G0 * T; const D = H.die(roll, look, size, p, v, rx); D.cd = .5; D.even = true; if (full) { D.g = .04; D.pierce = 9; D.bank = 1; } }

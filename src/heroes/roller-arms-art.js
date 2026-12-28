@@ -52,7 +52,7 @@ export function toyMesh(look) {
 export function toyMany(look, n) { const m = solid(look, BUILD[look]), I = new THREE.InstancedMesh(m.geometry, m.material, n); I.instanceMatrix.setUsage(THREE.DynamicDrawUsage); I.count = 0; I.frustumCulled = false; return I; }
 
 // ------------------------------------------------------------ hands
-/** a closed fist, knuckles forward, seen from behind. s: 1 right, -1 left */
+/** a closed fist, fists forward, seen from behind. s: 1 right, -1 left */
 function fist(K, part, s, x, y, z, r = 1, el = null) {
   const M = q => [q[0] * s, q[1], q[2]], fs = [-1, 0, 1].map(i => [[i * .028, .014, -.030], [i * .030, .010, -.066], [i * .029, -.022, -.072], [i * .026, -.034, -.044]].map(M));
   K.add(part, xf(glove([[0, -.006, .004], [.048, .030, .046]], [[0, -.006, .018], [.002, -.012, .046], [.008, -.030, .084]].map(M), fs, [[-.040, -.012, .012], [-.054, -.022, -.016], [-.038, -.036, -.046], [-.010, -.038, -.060]].map(M), 1.08), x, y, z, 0, 0, 0, r), 'glove');
@@ -73,7 +73,7 @@ const noBox = p => { if (p.reels) p.reels.visible = false; };
 
 export const armModels = {
   // brass across the fingers, a big die on each fist
-  knuckles: {
+  fists: {
     muzzle: [0, .05, -.20], kick: .2, plain: true, pose, fid: [1.5, 1.4, 1.2],
     build(K, on) {
       for (const [h, d, s] of [['rh', 'd1', 1], ['lh', 'd2', -1]]) { const x = .098 * s; K.part(h, x, 0, .03); if (on) fist(K, h, s, x, 0, 0, 1.04); K.add(h, xf(box(.114, .020, .026, .008, 2), x, .028, -.062), 'brass'); for (const i of [-1, 0, 1]) K.add(h, xf(torus(.0175, .0062, 6, 14), x + i * .031, .008, -.062, PI / 2, 0, 0, 1, 1.05, 1), 'brass'); K.part(d, x, .072, -.066, h); addDie(K, d, [x, .072, -.066], .0375, F, 'skin', 'ivory', [0, 0, 0], { s: 2, pr: .2, pem: .4 }); }
@@ -104,7 +104,7 @@ export const armModels = {
     },
   },
   // a forked branch, two rubber bands, two dice in the leather
-  longshot: {
+  sling: {
     muzzle: [0, .105, -.18], kick: .35, plain: true, pose: (a, o, p) => { pose(a, o, p); o.position.y -= .012; o.position.x -= .02 * p; }, fid: [1.4, 1.5, 1.2],
     build(K, on) {
       const Z = -.055; K.part('lh', -.004, -.05, Z + .02); if (on) handRight(named(mirrored(K), { rh: 'lh', ra: 'aL', trig: 'trL', handR: 'handL', ringR: 'ringL' }), 'body', .004, -.052, Z, { rx: -.16, r: .024 });
@@ -195,9 +195,9 @@ const dom = (x, y, r, a, b, c = C, k = K0, s = 1) => `<g transform="translate(${
 const topS = (x, y, s, r, c, n) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})"><path d="M-3-22h6v-16h-6z" fill="${N}"/><circle cx="0" cy="-40" r="6" fill="${N}"/><path d="M-24 2L0 34 24 2z" fill="${G}"/><path d="M-27-22h54V6h-54z" fill="${c}"/><path d="M-11-22V6M11-22V6" /><g fill="${C}" stroke="none">${PIP[n].map(([u, v]) => `<circle cx="${u * 6}" cy="${-8 + v * 7.500}" r="2.600"/>`).join('')}<circle cx="-19" cy="-8" r="2.600"/><circle cx="19" cy="-14" r="2.600"/><circle cx="19" cy="-2" r="2.600"/></g></g>`;
 const yoS = (x, y, r, n) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${R}"/><circle cx="${x}" cy="${y}" r="${r * .7}" fill="${C}"/><g fill="${R}" stroke="none">${PIP[n].map(([u, v]) => `<circle cx="${x + u * r * .3}" cy="${y + v * r * .3}" r="${r * .12}"/>`).join('')}</g>`;
 export const armArt = {
-  knuckles: (s, b) => glv(56, 66, 1.35, 78) + glv(146, 66, 1.35, 78).replace('rotate(78)', 'rotate(-78) scale(-1 1)').replace(/^/, '') + `<rect x="84" y="36" width="12" height="54" rx="5" fill="${G}"/><rect x="106" y="36" width="12" height="54" rx="5" fill="${G}" opacity="0"/>` + pips(100, 40, 12, 50, 5, b),
+  fists: (s, b) => glv(56, 66, 1.35, 78) + glv(146, 66, 1.35, 78).replace('rotate(78)', 'rotate(-78) scale(-1 1)').replace(/^/, '') + `<rect x="84" y="36" width="12" height="54" rx="5" fill="${G}"/><rect x="106" y="36" width="12" height="54" rx="5" fill="${G}" opacity="0"/>` + pips(100, 40, 12, 50, 5, b),
   tops: (s, b) => topS(48, 58, .82, -12, T0, 3) + topS(152, 58, .82, 14, b, 2) + topS(100, 52, 1.18, 3, b, 5) + `<path d="M62 94q38 8 76 0M20 90q14 5 26 2M154 92q14 3 26-3" fill="none" stroke-width="3.500"/>`,
-  longshot: (s, b) => `<path d="M92 96V66Q62 54 58 14h14q4 26 28 32 24-6 28-32h14q-4 40-34 52v30z" fill="${N}"/><path d="M60 26q-2 34 18 46M140 26q2 34-18 46" fill="none" stroke-width="9"/><path d="M60 26q-2 34 18 46M140 26q2 34-18 46" fill="none" stroke="${R}" stroke-width="4.500"/><path d="M72 66q28 22 56 0l-4 16q-24 14-48 0z" fill="${s.grip}"/>` + pips(88, 58, -10, 24, 4, b) + pips(113, 57, 12, 24, 3, b),
+  sling: (s, b) => `<path d="M92 96V66Q62 54 58 14h14q4 26 28 32 24-6 28-32h14q-4 40-34 52v30z" fill="${N}"/><path d="M60 26q-2 34 18 46M140 26q2 34-18 46" fill="none" stroke-width="9"/><path d="M60 26q-2 34 18 46M140 26q2 34-18 46" fill="none" stroke="${R}" stroke-width="4.500"/><path d="M72 66q28 22 56 0l-4 16q-24 14-48 0z" fill="${s.grip}"/>` + pips(88, 58, -10, 24, 4, b) + pips(113, 57, 12, 24, 3, b),
   yoyos: (s, b) => `<path d="M62 34Q58-2 92 8M138 56Q152 4 176 12" fill="none" stroke-width="7"/><path d="M62 34Q58-2 92 8M138 56Q152 4 176 12" fill="none" stroke="${C}" stroke-width="3"/>` + yoS(62, 54, 37, 5) + yoS(140, 62, 31, 2) + `<circle cx="96" cy="9" r="6" fill="none" stroke-width="4"/><circle cx="179" cy="13" r="6" fill="none" stroke-width="4"/>`,
   dominoes: (s, b) => dom(38, 55, 2, 2, 5) + dom(74, 55, 10, 6, 1) + dom(112, 57, 28, 4, 3) + dom(156, 70, 66, 5, 5, b, C, 1.12) + `<path d="M12 90h176" stroke-width="4"/>`,
   flail: (s, b) => `<path d="M22 90L62 44l10 9-40 46z" fill="${N}"/><circle cx="67" cy="46" r="8" fill="${G}"/>` + chain([[78, 36, -40], [90, 27, -28], [104, 22, -8], [118, 23, 10], [131, 29, 30], [78, 50, 20], [92, 56, 22], [105, 62, 20]]) + pips(154, 42, 14, 42, 5, b) + pips(126, 74, -12, 36, 3, b),
