@@ -62,7 +62,7 @@ export function* worldSteps(mapId, { quality = 'high' } = {}) {
     wayK += ((way.G ? 1 : 0) - wayK) * Math.min(1, dt * 6); way.update(t, wayK);
   };
   const world = {
-    id: mapId, group, background, fog, colliders: K.colliders.map(solid), bounds,
+    id: mapId, group, background, fog, colliders: K.colliders.map(solid), bounds, spins: def.spins,
     playerSpawn: def.playerSpawn, bossSpawn: def.bossSpawn || null, spawnPoints: def.spawnPoints.map(p => ({ x: p[0], z: p[1] })), pads: K.pads, machines: K.machines, lights: { hemi, dir },
     setMood(m) { if (!MOODS[m] || m === mood) return; mood = m; want = def.moods?.[m] || MOODS[m]; moving = 1; },
     pulse(s = 1) { pulse = Math.min(1.6, Math.max(pulse, s)); },
