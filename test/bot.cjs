@@ -8,7 +8,7 @@ const F = !!process.env.FAST;
   p.on('pageerror', e => errs.push('PAGEERR ' + e.stack)); p.on('console', m => { if (['error', 'warning'].includes(m.type()) && !/GPU stall|swiftshader|GL Driver/i.test(m.text())) errs.push(m.type() + ' ' + m.text()); });
   await p.goto('file://' + path.resolve(__dirname, '../dist/dev.html')); await p.waitForFunction(() => window.G && !document.getElementById('boot'), null, { timeout: 90000 });
   const shot = n => p.screenshot({ path: path.resolve(__dirname, `../shots/${tag}-${n}.png`) }); await shot('title');
-  await p.evaluate(sw => { SV.tutorial = sw > 0; }, startWave);
+  await p.evaluate(([sw, HERO, HGUN]) => { SV.tutorial = sw > 0; if (HERO !== 'lucky') { SV.heroes[HERO].owned = true; SV.hero = HERO; if (HGUN) SV.heroes[HERO].weapon = HGUN; } }, [startWave, process.env.HERO || 'lucky', process.env.HGUN || '']);
   await p.evaluate(() => { UI.__p = 0; }); await p.evaluate(() => { window.__t0 = performance.now(); });
   // start through the real button
   await p.evaluate(() => { const b = [...document.querySelectorAll('button')].find(b => /play|deal me in|start/i.test(b.textContent + (b.id || '') + (b.dataset.act || '')) && b.offsetParent); window.__btn = b?.textContent; b?.click(); });
