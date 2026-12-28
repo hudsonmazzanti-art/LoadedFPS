@@ -33,6 +33,20 @@ class Table {
   // a green column of light that says 'here'
   beacon(x, z, r = 1.3) { const m = this.put(new THREE.Mesh(geo('beacon', () => new THREE.CylinderGeometry(1, 1, 1, 28, 1, true).translate(0, .5, 0)), new THREE.MeshBasicMaterial({ map: paint('beacon', 8, 128, (c, w, h) => { const q = c.createLinearGradient(0, 0, 0, h); q.addColorStop(0, 'rgba(60,235,150,0)'); q.addColorStop(1, 'rgba(60,235,150,.85)'); c.fillStyle = q; c.fillRect(0, 0, w, h); }), transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false })), x, .05, z); m.scale.set(r, 6.5, r); m.renderOrder = 5; m.visible = false; return m; }
   clear() { for (const p of [...this.props]) this.drop(p); this.g.scene.remove(this.group); }
+  // one step of the game won: a little health back
+  third() { const g = this.g, p = g.player, M = g.stat.maxHp; g.heal(M * .12); g.fx.sparkle(g.front(a, 1.5), '#2fbf7a'); g.sfx('drink', null, .6, 1.2); if (p.hp < M * .5 && g.pickups.filter(k => k.kind === 'drink').length < 2) { const l = Math.hypot(p.pos.x, p.pos.z) || 1; g.drop('drink', p.pos.x - p.pos.x / l * 2.6, p.pos.z - p.pos.z / l * 2.6); } }
+}
+
+// Turn about: you get a quiet spell to win one step, then he attacks (The House twice, later on), then it is your turn again.
+class Turns extends Table {
+  constructor(g, level) { super(g, level); this.quiet = true; }
+  his() { const g = this.g, e = g.boss; this.quiet = false; this.left = g.show?.final && g.show.wins ? 2 : 1; this.on = false; this.ht = 0; if (e) { e.mode = 'move'; e.st = 0; e.s.data.attack = null; e.cd = .6; if (e.type === 'house') e.tp = 0; } for (const p of this.props) { p.m.visible = false; const i = g.props.indexOf(p); if (i >= 0) g.props.splice(i, 1); } }
+  waiting(dt) {
+    if (this.quiet) return false; const g = this.g, e = g.boss; if (!e) return true; this.ht += dt; this.text = this.left > 0 ? 'Dodge!' : 'Your turn next';
+    if (e.mode !== 'move') this.on = true; else if (this.on) { this.on = false; this.left--; e.cd = this.left > 0 ? .35 : 9; }
+    if ((this.left > 0 || g.shots.some(s => s.mortar)) && this.ht < 14) return true;
+    this.quiet = true; for (const s of g.shots) if (!s.mine) s.life = 0; for (const q of e.rings) g.dropRing(q); e.rings.length = 0; for (const p of this.props) { p.m.visible = true; p.meter = 0; g.props.push(p); } g.sfx('pair', null, .5, 1.3); this.mine?.(); return false;
+  }
 }
 
 // ------------------------------------------------------------------ roulette: be in the pocket where the ball stops
@@ -85,26 +99,27 @@ class Slots extends Table {
 }
 
 // ------------------------------------------------------------------ twenty-one: shoot the cards you want
-class Cards extends Table {
-  constructor(g, level) { super(g, level); this.goal = [17, 18, 19, 20][Math.min(3, level)]; this.total = 9 + (Math.random() * 5 | 0); this.limit = 32; for (let i = 0; i < 6; i++) this.deal(i); this.say(); }
-  say() { this.text = `${this.total}. Shoot up to ${this.goal === 20 ? '20 or 21' : this.goal + '-21'}`; }
+class Cards extends Turns {
+  constructor(g, level) { super(g, level); this.goal = [17, 17, 18, 19][Math.min(3, level)]; this.total = 4 + (Math.random() * 4 | 0); this.turn = 0; for (let i = 0; i < 6; i++) this.deal(i); this.say(); }
+  mine() { this.turn = 0; this.say(); }
+  say() { this.text = `${this.total}. Shoot up to ${this.goal + '-21'}`; }
   deal(slot) {
     const room = 21 - this.total, others = this.props.filter(p => p.slot !== slot).map(p => p.rank); let r = 2 + (Math.random() * 13 | 0);
     if (!others.some(x => worth(x) <= room && worth(x) + this.total >= this.goal) && room <= 21 && this.goal - this.total <= 11) { const lo = Math.max(1, this.goal - this.total), hi = Math.min(11, room), w = lo + (Math.random() * (hi - lo + 1) | 0); r = w === 1 ? 14 : w === 11 ? 14 : w === 10 ? 10 + (Math.random() * 4 | 0) : w; }
     const s = pick(['S', 'H', 'C', 'D']), m = this.put(new THREE.Mesh(cardGeo, basic('k' + s + r, { map: cardTex(r, s), transparent: true, side: THREE.DoubleSide }))); m.renderOrder = 3; const rim = new THREE.Mesh(geo('rim', () => new THREE.PlaneGeometry(2.15, 2.9).translate(0, 0, -.03)), new THREE.MeshBasicMaterial({ color: '#37e08c', side: THREE.DoubleSide, fog: false })); m.add(rim); this.target({ m, rim, slot, rank: r, h: 2.6, r: .95, grow: 0, on: p => this.take(p) });
   }
   value(r) { return r === 14 ? (this.total + 11 > 21 ? 1 : 11) : worth(r); }
-  take(p) { const g = this.g, v = this.value(p.rank); this.total += v; g.sfx('card_pick', null, 1, 1 + this.total * .02); g.fx.text3d(a.copy(p.pos).setY(p.pos.y + 2.9), '+' + v, this.total > 21 ? PAL.red : PAL.mustard); g.fx.sparkle(a.setY(p.pos.y + 1.3), PAL.mustard); const s = p.slot; this.drop(p); this.say(); this.done = this.total > 21 ? 'lose' : this.total >= this.goal ? 'win' : null; if (!this.done) this.deal(s); if (this.total > 21) this.text = `Bust on ${this.total}`; }
+  take(p) { const g = this.g, v = this.value(p.rank); this.total += v; g.sfx('card_pick', null, 1, 1 + this.total * .02); g.fx.text3d(a.copy(p.pos).setY(p.pos.y + 2.9), '+' + v, this.total > 21 ? PAL.red : PAL.mustard); g.fx.sparkle(a.setY(p.pos.y + 1.3), PAL.mustard); const s = p.slot, bust = this.total > 21; this.drop(p); if (bust) { g.fx.text3d(g.front(a, 4), `Bust on ${this.total}`, PAL.red); g.sfx('deny'); this.total = 4 + (Math.random() * 4 | 0); for (const c of [...this.props]) this.drop(c); for (let i = 0; i < 6; i++) this.deal(i); } else { this.third(); if (this.total >= this.goal) { this.done = 'win'; this.say(); return; } this.deal(s); } this.say(); this.his(); }
   update(dt) {
-    this.base(dt); const g = this.g, sp = .16 + this.level * .05, p = g.player.pos;
+    if (this.waiting(dt)) return; this.base(dt); this.turn += dt; const g = this.g, sp = .16 + this.level * .05, p = g.player.pos;
     for (const c of this.props) { c.grow = Math.min(1, c.grow + dt * 4); const q = c.slot / 6 * TAU + this.t * sp * (this.level % 2 ? -1 : 1), R = 9.4 + Math.sin(this.t * .7 + c.slot * 2) * 1.4; c.pos.set(Math.sin(q) * R, 1.35 + Math.sin(this.t * 1.6 + c.slot) * .35 + (c.slot % 2) * 1.0, Math.cos(q) * R); c.vel.set(Math.cos(q) * R * sp, 0, -Math.sin(q) * R * sp); const k = c.grow * (1 + c.meter * .22); c.m.position.set(c.pos.x, c.pos.y + 1.3, c.pos.z); c.m.rotation.set(0, Math.atan2(p.x - c.pos.x, p.z - c.pos.z), Math.sin(this.t * 2 + c.slot) * .07); c.m.scale.set(k, k, k); const v = this.total + this.value(c.rank); c.rim.material.color.set(v > 21 ? '#d8321f' : v >= this.goal ? '#37e08c' : '#f3b63a'); }
-    if (this.done) return this.done; if (this.t > this.limit) return 'lose';
+    if (this.done) return this.done; if (this.turn > 10) this.his();
   }
-  want() { const o = this.props.filter(p => this.value(p.rank) + this.total <= 21).sort((x, y) => this.value(y.rank) - this.value(x.rank)); return { aim: o[0] || this.props[0], calm: true }; }
+  want() { if (!this.quiet) return null; const o = this.props.filter(p => this.value(p.rank) + this.total <= 21).sort((x, y) => this.value(y.rank) - this.value(x.rank)); return { aim: o[0] || this.props[0], calm: true }; }
 }
 
 // ------------------------------------------------------------------ higher or lower: high ground or low ground
-class HiLo extends Table {
+class HiLo extends Turns {
   constructor(g, level) {
     super(g, level); this.goal = 2; this.score = 0; this.time = [6.5, 5.8, 5.4, 5][Math.min(3, level)]; this.card = this.put(new THREE.Mesh(cardGeo, basic('kS7', { map: cardTex(7, 'S'), transparent: true, side: THREE.DoubleSide })), -1.9, 7, 0); this.next = this.put(new THREE.Mesh(cardGeo, basic('kback', { map: backTex(), transparent: true, side: THREE.DoubleSide })), 1.9, 7, 0);
     this.up = [-1, 1].flatMap(x => [-1, 1].map(z => { const m = this.put(new THREE.Mesh(geo('arrow', () => { const s = new THREE.Shape([[-.35, 0], [.35, 0], [.35, .9], [.85, .9], [0, 1.9], [-.85, .9], [-.35, .9]].map(q => new THREE.Vector2(...q))); return new THREE.ExtrudeGeometry(s, { depth: .22, bevelEnabled: false }); }), basic('arrow', { color: '#2fbf7a' })), x * 15.1, 3.4, z * 15.1); return m; })); this.fresh();
@@ -112,33 +127,37 @@ class HiLo extends Table {
   fresh() { let r; do r = pick([2, 3, 4, 5, 11, 12, 13, 14]); while (r === this.rank); this.draw(r); } // always a card worth betting on
   draw(r) { this.rank = r; this.tip = r < 8 ? 1 : r > 8 ? -1 : 0; this.s = pick(['S', 'H', 'C', 'D']); this.card.material = basic('k' + this.s + r, { map: cardTex(r, this.s), transparent: true, side: THREE.DoubleSide }); this.next.material = basic('kback', {}); this.t = 0; this.shown = false; this.say(); }
   say() { this.text = `${this.tip > 0 ? 'Likely higher: climb' : this.tip < 0 ? 'Likely lower: get down' : 'Climb or get down'}. ${this.score} of ${this.goal}`; }
+  mine() { this.fresh(); }
   high() { return this.g.player.pos.y > .95; }
   update(dt) {
+    if (this.waiting(dt)) { this.low.visible = false; this.next.visible = this.card.visible = false; for (const m of this.cols) m.visible = false; return; } this.next.visible = this.card.visible = true;
     this.base(dt); const g = this.g, cam = g.camera.position, y = Math.atan2(cam.x, cam.z), left = this.time - this.t, cs = Math.cos(y), sn = Math.sin(y), big = 1.7; for (const [m, s] of [[this.card, -1], [this.next, 1]]) { m.position.set(cs * 1.75 * s, 6.6 + Math.sin(this.t * 2 + s) * .1, -sn * 1.75 * s); m.rotation.set(0, y, s * .05); m.scale.setScalar(big); } this.up.forEach((m, i) => { m.rotation.y = y; m.position.y = 3.2 + Math.abs(Math.sin(this.t * 4)) * .5; m.visible = !this.shown && this.tip >= 0; }); this.cols ||= [-1, 1].flatMap(x => [-1, 1].map(z => this.beacon(x * 15.1, z * 15.1, 1.5))); for (const m of this.cols) m.visible = !this.shown && this.tip > 0; this.low ||= this.beacon(0, 0, 3.2); this.low.visible = !this.shown && this.tip <= 0; { const z = 7; this.low.position.set(0, .05, z); }
     if (!this.shown) { const n = Math.ceil(left); if (left < 3 && n !== this.n) { this.n = n; g.sfx('ui_tap', null, .7, .9 + (3 - n) * .15); } if (left > 0) return;
-      const r = 2 + (Math.random() * 13 | 0), up = this.high(), ok = r === this.rank || (r > this.rank) === up; this.shown = true; this.hold = 1.3; this.r2 = r; const s = pick(['S', 'H', 'C', 'D']); this.next.material = basic('k' + s + r, { map: cardTex(r, s), transparent: true, side: THREE.DoubleSide }); g.sfx('card_flip'); this.score = clamp(this.score + (ok ? 1 : -1), 0, 9); g.sfx(ok ? 'pair' : 'deny'); g.fx.text3d(g.front(a, 4), ok ? 'Right!' : 'Wrong!', ok ? '#2fbf7a' : PAL.red); this.text = ok ? `${label(r)}. Right! ${this.score} of ${this.goal}` : `${label(r)}. Wrong, move!`; if (!ok) { const p = g.player.pos; g.mortar(p.x, p.z, 2.6, 1.15, (g.boss?.dmg || 20) * .7, g.boss); this.miss = (this.miss || 0) + 1; } return; }
-    this.hold -= dt; if (this.hold > 0) return; if (this.score >= this.goal) return 'win'; if (this.miss >= 3) return 'lose'; this.fresh();
+      const r = 2 + (Math.random() * 13 | 0), up = this.high(), ok = r === this.rank || (r > this.rank) === up; this.shown = true; this.hold = 1.3; this.r2 = r; const s = pick(['S', 'H', 'C', 'D']); this.next.material = basic('k' + s + r, { map: cardTex(r, s), transparent: true, side: THREE.DoubleSide }); g.sfx('card_flip'); if (ok) { this.score++; this.third(); } g.sfx(ok ? 'pair' : 'deny'); g.fx.text3d(g.front(a, 4), ok ? 'Right!' : 'Wrong!', ok ? '#2fbf7a' : PAL.red); this.text = ok ? `${label(r)}. Right! ${this.score} of ${this.goal}` : `${label(r)}. Wrong. Still ${this.score} of ${this.goal}`; return; }
+    this.hold -= dt; if (this.hold > 0) return; if (this.score >= this.goal) return 'win'; this.his();
   }
-  want() { const up = this.rank < 8, p = this.g.player.pos; if (!up) return { go: { x: 6, z: 6 } }; const cx = Math.sign(p.x) || 1, cz = Math.sign(p.z) || 1; return { go: { x: cx * 15.1, z: cz * 15.1 }, climb: true }; }
+  want() { if (!this.quiet) return null; const up = this.rank < 8, p = this.g.player.pos; if (!up) return { go: { x: 6, z: 6 } }; const cx = Math.sign(p.x) || 1, cz = Math.sign(p.z) || 1; return { go: { x: cx * 15.1, z: cz * 15.1 }, climb: true }; }
 }
 
 // ------------------------------------------------------------------ all in: stand on the number he rolls
-class Pads extends Table {
+class Pads extends Turns {
   constructor(g, level) {
     super(g, level); this.goal = 2; this.score = 0; this.time = Math.max(3, 4 - level * .25); this.pin = this.beacon(0, 0, 1.9); this.pads = [1, 2, 3, 4, 5, 6].map(n => { const q = (n - 1) / 6 * TAU + Math.PI / 6, x = Math.sin(q) * 9.6, z = Math.cos(q) * 9.6, m = this.put(new THREE.Mesh(geo('pad', () => { const p = new THREE.PlaneGeometry(4.4, 4.4); p.rotateX(-Math.PI / 2); return p; }), basic('die' + n + 0, { map: dieTex(n, 0) })), x, .07, z); m.rotation.y = q + Math.PI; return { n, m, x, z }; });
     this.die = this.put(dieMesh(2.3), 0, 6.4, 0); this.roll();
   }
+  mine() { this.roll(); }
   roll() { let n; do n = 1 + (Math.random() * 6 | 0); while (n === this.n); this.n = n; this.t = 0; this.set = false; if (this.pin) this.pin.visible = false; this.text = 'He is rolling'; for (const p of this.pads) p.m.material = basic('die' + p.n + 0, {}); this.g.sfx('dice_roll'); }
   update(dt) {
+    if (this.waiting(dt)) { this.pin.visible = this.die.visible = false; return; } this.die.visible = true;
     this.base(dt); const g = this.g, cam = g.camera.position, d = this.die, y = Math.atan2(cam.x, cam.z); d.position.y = 6.6 + Math.sin(this.t * 3) * .15;
     if (this.t < .9) { d.rotation.x += dt * 14; d.rotation.y += dt * 11; return; }
     d.rotation.set(0, 0, 0); q1.setFromEuler(e1.set(FACE[this.n][0], FACE[this.n][1], 0, 'XYZ')); q2.setFromAxisAngle(b.set(0, 1, 0), y); d.quaternion.copy(q2).multiply(q1);
     if (!this.set) { this.set = true; g.sfx('reel_stop', null, 1, .6); this.text = `Get to the light. ${this.score} of ${this.goal}`; for (const p of this.pads) if (p.n !== this.n) g.fx.telegraph(p.x, p.z, 3.2, this.time); for (let i = 0; i < 5; i++) { const q = rnd(0, TAU), r = rnd(1, 5); g.fx.telegraph(Math.sin(q) * r, Math.cos(q) * r, 2.6, this.time); } }
     const w = this.pads[this.n - 1]; this.pin.position.set(w.x, .05, w.z); this.pin.visible = true; w.m.material = basic('die' + w.n + 2, { map: dieTex(w.n, (this.t * 6 | 0) % 2 ? 2 : 2) }); if (this.t < .9 + this.time) return;
-    if (!this.boom) { this.boom = .8; const p = g.player.pos, ok = Math.abs(p.x - w.x) < 2.7 && Math.abs(p.z - w.z) < 2.7; for (const o of this.pads) if (o !== w) g.fx.explosion(a.set(o.x, .4, o.z), 3.4, o.n % 2 ? PAL.red : PAL.orange); for (let i = 0; i < 5; i++) { const q = i / 5 * TAU; g.fx.explosion(a.set(Math.sin(q) * 3.4, .4, Math.cos(q) * 3.4), 2.8, PAL.red); } g.sfx('explode', null, .9, .8); g.addShake(1.2); this.score = ok ? this.score + 1 : 0; this.miss = (this.miss || 0) + (ok ? 0 : 1); if (ok) { g.sfx('pair'); g.fx.text3d(a.set(w.x, 3, w.z), 'Safe!', '#2fbf7a'); } else g.hurtPlayer((g.boss?.dmg || 24) * 1.1, a.set(0, 1, 0), 1); return; }
-    this.boom -= dt; if (this.boom > 0) return; this.boom = 0; if (this.score >= this.goal) return 'win'; if (this.miss >= 3) return 'lose'; this.roll();
+    if (!this.boom) { this.boom = .8; const p = g.player.pos, ok = Math.abs(p.x - w.x) < 2.7 && Math.abs(p.z - w.z) < 2.7; for (const o of this.pads) if (o !== w) g.fx.explosion(a.set(o.x, .4, o.z), 3.4, o.n % 2 ? PAL.red : PAL.orange); for (let i = 0; i < 5; i++) { const q = i / 5 * TAU; g.fx.explosion(a.set(Math.sin(q) * 3.4, .4, Math.cos(q) * 3.4), 2.8, PAL.red); } g.sfx('explode', null, .9, .8); g.addShake(1.2); if (ok) { this.score++; this.third(); g.sfx('pair'); g.fx.text3d(a.set(w.x, 3, w.z), 'Safe!', '#2fbf7a'); } else g.hurtPlayer((g.boss?.dmg || 24) * 1.1, a.set(0, 1, 0), 1); return; }
+    this.boom -= dt; if (this.boom > 0) return; this.boom = 0; this.pin.visible = false; if (this.score >= this.goal) return 'win'; this.his();
   }
-  want() { if (!this.set) return { go: { x: 1, z: 1 } }; const w = this.pads[this.n - 1]; return { go: { x: w.x, z: w.z } }; }
+  want() { if (!this.quiet) return null; if (!this.set) return { go: { x: 1, z: 1 } }; const w = this.pads[this.n - 1]; return { go: { x: w.x, z: w.z } }; }
 }
 const q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), e1 = new THREE.Euler();
 
@@ -151,6 +170,7 @@ const shield = () => { const m = new THREE.Mesh(geo('shield', () => new THREE.To
 export class BossShow {
   constructor(g, e, def) {
     this.g = g; this.e = e; this.def = def; this.level = 0; this.wins = 0; this.losses = 0; this.state = 'patter'; this.t = 3; this.game = null; this.final = def.type === 'house'; this.order = def.game.slice(); if (this.final) for (let i = 3; i > 0; i--) { const j = Math.random() * (i + 1) | 0;[this.order[i], this.order[j]] = [this.order[j], this.order[i]]; }
+    if (['queen', 'piggy', 'house'].includes(def.type)) g.queue = g.queue.filter(t => t !== 'bouncer' && t !== 'joker').slice(0, 4); // the late bosses are busy enough on their own
     e.guard = true; e.open = 0; e.floor = e.maxHp * .02; this.rings = [0].map(() => { const m = shield(); g.scene.add(m); return m; }); this.text = '';
   }
   get allIn() { return this.final && this.wins >= 4; }
@@ -161,16 +181,16 @@ export class BossShow {
   }
   end(result) {
     const g = this.g, e = this.e; this.game.clear(); this.game = null; if (result === 'win') {
-      this.wins++; this.streak = 0; g.heal(g.stat.maxHp * .2); this.state = 'open'; this.t = (this.final ? 9 : 8) + (g.kit.has('crowbar') ? 3 : 0); e.guard = false; e.open = this.t; e.floor = Math.max(0, e.hp - e.maxHp * (this.allIn ? .2 : this.def.cap + .03)); if (this.final && !this.allInDone) e.floor = Math.max(e.floor, e.maxHp * .22); if (e.floor < e.maxHp * .03) e.floor = 0;
+      this.wins++; this.streak = 0; g.heal(g.stat.maxHp * (this.final ? .1 : .2)); this.state = 'open'; this.t = (this.final ? 9 : 8) + (g.kit.has('crowbar') ? 3 : 0); e.guard = false; e.open = this.t; e.floor = Math.max(0, e.hp - e.maxHp * (this.allIn ? .2 : this.def.cap + .03)); if (this.final && !this.allInDone) e.floor = Math.max(e.floor, e.maxHp * .22); if (e.floor < e.maxHp * .03) e.floor = 0;
       e.rings.forEach(q => g.dropRing(q)); e.rings.length = 0; for (const s of g.shots) if (!s.mine) s.life = 0; e.mode = 'move'; e.st = 0; e.s.data.attack = null; e.s.data.spin = false; e.model.setReels?.(null); g.sfx('jackpot'); g.slow(.3, .6); g.world.pulse(2); g.fx.confetti(a.copy(e.pos).setY(e.h * .7), 90); g.fx.coinFountain(a.setY(.3), 2); g.dumpChips(a.setY(e.h * .7), 14, 4 + g.wave); g.addHeat(2); g.ui.toast(`You win. Shoot!`, 'gold');
-      { const d = Math.min(e.maxHp * (this.allIn ? .12 : .1), Math.max(0, e.hp - Math.max(1, e.floor))); e.hp -= d; g.fx.damageNumber(a.setY(e.h + .4), Math.round(d), 'crit'); }
+      { const d = Math.min(e.maxHp * (this.allIn ? .18 : this.final ? .14 : .13), Math.max(0, e.hp - Math.max(1, e.floor))); e.hp -= d; g.fx.damageNumber(a.setY(e.h + .4), Math.round(d), 'crit'); }
     } else { this.losses++; this.streak = Math.min(2, (this.streak || 0) + 1); this.state = 'patter'; this.t = 4; g.sfx('lose', null, .6); g.ui.toast('House wins. Here comes the next one', 'bad'); e.cd = Math.min(e.cd, .4); }
   }
   shut() { const g = this.g, e = this.e; e.guard = true; e.open = 0; this.state = 'patter'; this.t = this.final ? 2.2 : 3; g.sfx('boss_roar', e.pos); g.fx.ring(a.copy(e.pos).setY(.2), 5, PAL.red, .5); for (const p of [g.player]) { const d = Math.hypot(p.pos.x - e.pos.x, p.pos.z - e.pos.z) || 1; if (d < 6) { p.vel.x += (p.pos.x - e.pos.x) / d * 12; p.vel.z += (p.pos.z - e.pos.z) / d * 12; } }
     if (this.allIn && !this.allInDone) { this.allInDone = true; e.big = true; g.world.setMood('jackpot'); g.after(.7, () => { if (g.boss === e) g.world.setMood('boss'); }); g.audio.setMusic('allin'); g.addShake(2); g.fx.explosion(a.copy(e.pos).setY(2), 7, PAL.mustard); this.t = 3.4; } }
   update(dt) {
     const g = this.g, e = this.e; if (e.dead) return this.clear(); if (this.gone) return; if (e.spawnT <= 1) { this.pose(dt); return; }
-    if (this.state === 'patter') { this.text = this.allIn ? 'All in!' : this.wins || this.losses ? 'Shielded' : `Beat it at ${this.final ? 'its games' : GAME_NAME[this.next()].toLowerCase()}`; if ((this.t -= dt) <= 0 && !g.player.dead) this.begin(); }
+    if (this.state === 'patter') { this.text = this.allIn ? 'All in!' : this.wins || this.losses ? 'Shielded' : `Beat it at ${this.final ? 'its games' : GAME_NAME[this.next()].toLowerCase()}`; if ((this.t -= dt) <= 0 && !g.player.dead && (e.mode === 'move' || this.t < -8) && !g.shots.some(s => s.mortar)) this.begin(); } // he finishes his attack first
     else if (this.state === 'game') { const r = this.game.update(dt); if (e.dead || this.gone) return; this.text = this.game.text; if (r && !g.player.dead) this.end(r); }
     else { this.t -= dt; e.open = this.t; this.text = `Hit it! ${Math.max(0, Math.ceil(this.t))}`; if ((this.spark = (this.spark || 0) - dt) <= 0) { this.spark = .25; const q = g.time * 5; g.fx.sparkle(a.set(e.pos.x + Math.sin(q) * e.r, e.pos.y + e.h + .3, e.pos.z + Math.cos(q) * e.r), PAL.mustard); } if (this.t <= 0 || (e.floor > 0 && e.hp <= e.floor + 1)) this.shut(); }
     this.pose(dt);

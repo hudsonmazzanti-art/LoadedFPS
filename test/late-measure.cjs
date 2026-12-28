@@ -1,4 +1,4 @@
-// Damage taken per attack in a boss fight. usage: node test/late-measure.cjs wave god(1 naive, 3 dodges) [w h]
+// Damage taken per attack in a boss fight. usage: [FAST=1 no pictures] node test/late-measure.cjs wave god(1 naive, 3 dodges, 2 dodges and can die) [w h]
 const fs = require('fs'), path = require('path'), Module = require('module'); let s = fs.readFileSync(path.resolve(__dirname, 'bot.cjs'), 'utf8'); const [wave, god, w = 844, h = 390] = process.argv.slice(2);
 const inj = `window.__by = {}; const es = G.enemyShot, mo = G.mortar; const near = p => G.boss && Math.hypot(p.x - G.boss.pos.x, p.z - G.boss.pos.z) < 5.5; const tag = () => 'boss ' + (G.show?.kind === 'pads' && G.show.state === 'game' ? 'pads-chips' : G.boss.next);
  G.enemyShot = function (k, p, ...a) { const n = this.shots.length; es.call(this, k, p, ...a); if (this.shots.length > n) this.shots.at(-1).src = near(p) ? tag() : 'minion ' + k; }; G.mortar = function (...a) { const n = this.shots.length; mo.apply(this, a); if (this.shots.length > n) this.shots.at(-1).src = a[5] === G.boss ? tag() : 'minion mortar'; };
@@ -6,4 +6,5 @@ const inj = `window.__by = {}; const es = G.enemyShot, mo = G.mortar; const near
  { const E = {}; window.__n2 = E; const u = G.update; let lk; G.update = function (...a) { u.apply(this, a); const k = G.boss?.mode === 'attack' ? G.boss.next : null; if (k !== lk) { lk = k; if (k) E[k] = (E[k] || 0) + 1; } }; }
 `;
 s = s.replace("window.__drive = (n, render)", inj + "window.__drive = (n, render)").replace("  console.log('hist'", "  console.log('BY', JSON.stringify(await p.evaluate(() => __by)), 'USED', JSON.stringify(await p.evaluate(() => __n2)));\n  console.log('hist'");
+s = s.replace("const W = G.show?.want?.();", "const H = P.hp < 65 && G.pickups.find(k => k.kind === 'drink'), W = H ? { go: H } : G.show?.want?.();"); if (process.env.FAST) s = s.replace('__drive(90, true)', '__drive(1500, false)').replace(/const shot = n => [^;]+;/, 'const shot = async () => {};');
 process.argv = [process.argv[0], path.resolve(__dirname, 'bot.cjs'), '1', w, h, '1', 'lm' + wave + god, wave, god]; const m = new Module(path.resolve(__dirname, 'bot.cjs')); m.filename = path.resolve(__dirname, 'bot.cjs'); m.paths = Module._nodeModulePaths(__dirname); m._compile(s, m.filename);
