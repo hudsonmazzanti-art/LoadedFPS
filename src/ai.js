@@ -1,6 +1,7 @@
 // Enemy brains. Each brain is a small state machine: move -> windup (always readable) -> attack -> recover.
 import * as THREE from 'three';
 import { PAL, ENEMIES } from './config.js';
+import { temper } from './balance.js';
 import { guests, reactions } from './foes.js';
 import { bossBrains } from './boss-brains.js';
 import { altCue } from './alts/index.js';
@@ -138,7 +139,7 @@ function flee(e, g, dt) { const q = g.time * .9 + (e.fl ||= Math.atan2(e.pos.x, 
 Object.assign(B, guests({ setMode, face, walk, chase, keepRange, throwFan, radial, slam, chest, angDiff }));
 const TELL = { stacker: 'foe_hup', dealer: 'foe_riffle', joker: 'foe_riffle', dicer: 'foe_fuse' }; // everyone says something before they swing
 export function think(e, g, dt) {
-  const p = g.player.pos, was = e.mode; e.st += dt; e.cd -= dt;
+  const p = g.player.pos, was = e.mode; e.st += dt; e.cd -= e.cfg.boss ? dt : dt * temper(g.wave);
   e.seenT -= dt; if (e.seenT < 0) { e.seenT = .18 + Math.random() * .08; e.seen = g.space.los(e.pos.x, e.pos.y + e.h * .75, e.pos.z, p.x, p.y + 1.4, p.z); }
   const d = Math.hypot(p.x - e.pos.x, p.z - e.pos.z) || .01; e.dy = Math.abs(p.y - e.pos.y); e.d = d;
   if (!e.cfg.boss && reactions(e, g, dt)) return;
