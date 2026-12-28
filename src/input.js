@@ -85,8 +85,8 @@ export function createInput(canvas, ui, settings) {
   const LEAD = 9, ahead = (vx, vy, v) => { const w = LEAD * ss(.35, 1.2, v), k = gain(v) * w, x = vx * k, y = vy * k * .5; st.lookX += x - lead.x; st.lookY += y - lead.y; lead.x = x; lead.y = y; };
   // One finger steers at a time. A finger may start anywhere on the right, even on a button: if it travels it steers, if it taps it presses. Thumbs roll, so a short touch may wander.
   const HOLD = 45, ROLL = 28, ups = [];
-  // Asked at the start of every frame, after the browser handed over all queued moves: a finger that rests on a button presses it now. A restless one gets longer to show that it wants to steer
-  const holds = now => { for (const l of looks.values()) { if (!l.press || l.done || l.moved || looks.get(steer)?.moved) continue; const age = now - l.t0; if (age < HOLD || age < 120 && l.far > 4 || l.far > 11) continue; l.done = true; l.press(l); } }; // parked on a button while another finger aims: a bump, not a press
+  // Asked at the start of every frame, after the browser handed over all queued moves: a finger that rests on a button presses it now. A restless one gets longer to show that it wants to steer. How late this touch itself arrived (lag) tells how late its first move may be, so a struggling phone waits longer
+  const holds = now => { for (const l of looks.values()) { if (!l.press || l.done || l.moved || looks.get(steer)?.moved) continue; const age = now - l.t0 - 2 * l.lag; if (age < HOLD || age < 120 && l.far > 4 || l.far > 11) continue; l.done = true; l.press(l); } }; // parked on a button while another finger aims: a bump, not a press
   const claim = el => el.addEventListener('touchstart', e => { if (st.active && e.cancelable) e.preventDefault(); }, { passive: false }); // a claimed touch reports its first few pixels at once; otherwise the browser holds them back in case it is a scroll
   claim(T.move); const lookOn = (el, press, release, opt = {}) => {
     claim(el);
@@ -94,7 +94,7 @@ export function createInput(canvas, ui, settings) {
     el.addEventListener('pointerdown', e => {
       if (e.pointerType === 'mouse') return; e.preventDefault(); e.stopPropagation(); setDev('touch'); if (!press && fat(e)) return; // a palm, not a finger
       cap(el, e.pointerId); const l = add(e); l.sx = st.mx; l.sz = st.mz; if (!press) return; if (opt.now?.()) { l.done = true; press(l); return; }
-      l.press = press; // held still: no need to wait for the finger to lift, see holds()
+      l.press = press; l.lag = Math.max(0, Math.min(60, performance.now() - e.timeStamp)); // held still: no need to wait for the finger to lift, see holds()
     });
     el.addEventListener('pointermove', e => {
       let l = looks.get(e.pointerId); if (!l) { if (press || e.pointerType === 'mouse' || !st.active || fat(e)) return; l = add(e); return; }
