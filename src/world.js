@@ -5,9 +5,10 @@ import { symbolStrip } from './world/textures.js';
 import lounge from './world/lounge.js';
 import vault from './world/vault.js';
 import rooftop from './world/rooftop.js';
+import backhouse from './world/backhouse.js';
 import { wheelroom, slotroom, cardroom, bankroom, stage } from './world/bossrooms.js';
 
-const BUILD = { lounge, vault, rooftop, wheelroom, slotroom, cardroom, bankroom, stage };
+const BUILD = { lounge, vault, rooftop, backhouse, wheelroom, slotroom, cardroom, bankroom, stage };
 // amb/key multiply the baked ambient and lamp light. hemi/dir drive the lights that the characters and gun see.
 const MOODS = {
   calm:     { amb: [.92, .90, .92], key: [.95, .92, .88], glow: 1,    bulb: .95, chase: .35, hemi: .95, dir: .9,  fog: [1, 1, 1],        tint: [1, 1, 1] },
@@ -41,7 +42,7 @@ export function createWorld(mapId, { quality = 'high' } = {}) {
   };
   const strip = c => ({ minX: c.minX, minY: c.minY, minZ: c.minZ, maxX: c.maxX, maxY: c.maxY, maxZ: c.maxZ });
   const world = {
-    id: mapId, group, background, fog, colliders: K.colliders.map(strip), bounds: { minX: -18, maxX: 18, minZ: -18, maxZ: 18 },
+    id: mapId, group, background, fog, colliders: K.colliders.map(strip), bounds: def.bounds || { minX: -18, maxX: 18, minZ: -18, maxZ: 18 }, zones: def.zones, gates: def.gates,
     playerSpawn: def.playerSpawn, bossSpawn: def.bossSpawn || null, spawnPoints: def.spawnPoints.map(p => ({ x: p[0], z: p[1] })), pads: K.pads, machines: K.machines, lights: { hemi, dir },
     setMood(m) { if (!MOODS[m] || m === mood) return; mood = m; want = def.moods?.[m] || MOODS[m]; moving = 1; },
     pulse(s = 1) { pulse = Math.min(1.6, Math.max(pulse, s)); },
