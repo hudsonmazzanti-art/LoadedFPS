@@ -127,11 +127,11 @@ export class Space {
     this.dist[n] = d; this.q[e] = n; return e + 1;
   }
   dir(x, z) {
-    const { W, H, dist } = this, k = this.idx(x, z), i = k % W, j = (k / W) | 0, o = this.out;
+    const { W, H, dist, hgt } = this, k = this.idx(x, z), i = k % W, j = (k / W) | 0, o = this.out;
     let best = dist[k], bi = 0, bj = 0;
     for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
       if (!di && !dj) continue; const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= W || b >= H) continue;
-      if (di && dj && (dist[j * W + a] === 1e9 || dist[b * W + i] === 1e9)) continue;
+      const up = hgt[k] + .5; if (hgt[b * W + a] > up || di && dj && (dist[j * W + a] === 1e9 || dist[b * W + i] === 1e9 || hgt[j * W + a] > up || hgt[b * W + i] > up)) continue;
       const d = dist[b * W + a] + (di && dj ? 1 : 0); if (d < best) { best = d; bi = di; bj = dj; }
     }
     o.d = dist[k]; 

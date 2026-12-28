@@ -19,4 +19,8 @@ W.top = () => { cam.position.set(0, 60, 0); };
 W.THREE = THREE; W.Space = Space;
 W.data = () => ({ colliders: w.colliders, spawnPoints: w.spawnPoints, playerSpawn: w.playerSpawn, pads: w.pads, machines: w.machines.map(m => ({ x: m.x, z: m.z, yaw: m.yaw, front: m.front })), bounds: w.bounds });
 W.nav = () => { const s = new Space(w); s.flood(w.playerSpawn.x, w.playerSpawn.z, 0); return { W: s.W, H: s.H, hgt: [...s.hgt], dist: [...s.dist], spawn: w.spawnPoints.map(p => s.dist[s.idx(p.x, p.z)]) }; };
+// --- level: showboat
+W.level = () => ({ zones: w.zones, gates: w.gates, step: .45 });
+W.levelNav = shut => { const box = g => g.axis === 'x' ? { minX: g.x - g.w / 2, maxX: g.x + g.w / 2, minZ: g.z - .5, maxZ: g.z + .5, minY: 0, maxY: g.h } : { minX: g.x - .5, maxX: g.x + .5, minZ: g.z - g.w / 2, maxZ: g.z + g.w / 2, minY: 0, maxY: g.h }; const s = new Space({ bounds: w.bounds, colliders: [...w.colliders, ...shut.map(i => box(w.gates[i]))] }); s.flood(w.playerSpawn.x, w.playerSpawn.z, 0); return s; };
+// --- end showboat
 W.disposeWorld = () => { w.dispose(); w = null; scene.clear(); };
