@@ -5,6 +5,9 @@ export class Hero {
   constructor(g, def) { this.g = g; this.def = def; CARD_TEXT.by = def.cardText || {}; } // def.cardText: { C11: [name, desc] } rewords suit cards that talk about reels
   perk(id) { return this.g.save.heroes[this.def.id]?.perks?.[id] || 0; }  // level of a permanent upgrade bought for this hero
   charm(id) { return this.g.kit.has(id); }                                // run-long upgrade won at the tables
+  arm() {}                   // right after the starting weapon is in g.slots
+  fix(reels) {}              // slot reels stopped, before they are read
+  spun(syms, tier) {}        // a slot spin landed
   start() {}                 // new run, after stats are reset
   recalc(st) {}              // adjust this.g.stat (dmg, rate, maxHp, speed, chips, luck, dashMax) after cards change
   mount(gun) {}              // a weapon came into hand (g.vm is its model)

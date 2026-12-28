@@ -6,6 +6,7 @@ import { spinWheel } from './ui/wheel.js';
 import { between } from './ui/between.js';
 import { cardTable } from './ui/table.js';
 import * as S from './ui/screens.js';
+import * as CR from './ui/career.js';
 
 export function createUI(rootEl, { play: rawPlay } = {}) {
   const play = (n, o) => { try { rawPlay?.(n, o); } catch {} };
@@ -44,7 +45,7 @@ export function createUI(rootEl, { play: rawPlay } = {}) {
     setDevice(d) { device = d; root.dataset.device = d; },
     setReelRect(r, only) { only ? touch.reels(r) : touch.layout(r); }, // the gun's drums on screen, css px
     title(d) { pops.clear(); if (d.settings) for (const k of ['leftHanded', 'reduceFlash']) ctx.setting(k, d.settings[k]); S.title(ctx, d); },
-    shop: d => S.shop(ctx, d), settings: d => S.settings(ctx, d), how: d => S.how(ctx, d), pause: d => S.pause(ctx, d),
+    shop: d => S.shop(ctx, d), heroes: d => CR.heroes(ctx, d), jobs: d => CR.jobs(ctx, d), settings: d => S.settings(ctx, d), how: d => S.how(ctx, d), pause: d => S.pause(ctx, d),
     results: d => { pops.clear(); return S.results(ctx, d); }, between: d => { pops.clear(); return between(ctx, d); },
     table: d => { pops.clear(); return cardTable(ctx, d); },
     hideAll() { if (cur) ctx.close(cur.node); },

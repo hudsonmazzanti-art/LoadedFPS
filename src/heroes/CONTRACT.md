@@ -17,3 +17,11 @@
 Save: `save.hero`, `save.heroes[id] = { owned, weapon, xp, perks }`, `save.weapons[id]` ownership for every weapon.
 Style: rubber-hose cartoon, ink outlines, cream/red/mustard/teal/pink. Original characters only. Plain short words on screen.
 Controls: everything must work with autofire plus one tap target (the thing in your hand), jump, dash, swap. No new buttons.
+
+Added with unlocks
+- `g.heroUnlock(id)`: true once this hero's rank has reached the `unlocks` entry with that id. Use it for `kind: 'start'`.
+- Optional hero fields: `portrait()` returns SVG for a 148 x 164 box centred on 0,0 (heroart.js has drawings for all four). A charm may carry its own `art`; without one it shows a star.
+- Hero hooks: `arm()` after the first weapon is in hand, `fix(reels)` before a spin is read, `spun(symbols, tier)` after.
+- Weapon field `snd`: use another weapon's shot sound.
+- House jobs for each hero read `kills`, `bosses` and `beat` from `g.tr`; nothing to do in the hero file. Ranks, stakes, jobs and prices are in `src/progress.js`.
+- `node test/unlocks.mjs` checks every unlock id and prints the price of everything.

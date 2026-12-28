@@ -26,6 +26,22 @@ export const CHARMS = {
   lastcall: { tier: 3, name: 'Last call',      desc: 'The last round of every spin is a cannonball' },
   shark:    { tier: 3, name: 'Loan shark',     desc: 'Under half health, a shark leaps out and bites for you. Each bite heals 4' },
   crowbar:  { tier: 3, name: 'Crowbar',        desc: 'Bosses take 25% more damage and stay open 3 seconds longer' },
+  // second batch. Some of these are locked behind a house job (progress.js)
+  jackbox:  { tier: 1, name: 'Jack in the box', desc: 'When you get hurt, a spring pops out and throws everyone near you back' },
+  steady:   { tier: 1, name: 'Poker face',     desc: 'Stand still and you hit 50% harder' },
+  getaway:  { tier: 1, name: 'Getaway shoes',  desc: 'Every kill makes you run 40% faster for 2 seconds' },
+  swear:    { tier: 1, name: 'Swear jar',      desc: 'Getting hurt puts chips in the pot. The more it hurts, the more it pays' },
+  soda:     { tier: 1, name: 'Shaken soda',    desc: 'Drinks drop twice as often, and drinking one soaks and hurts everyone near you' },
+  cracker:  { tier: 1, name: 'Firecracker',    desc: 'Every sixth kill goes off in three bangs' },
+  airtime:  { tier: 2, name: 'High stakes',    desc: 'Hit 60% harder while you are in the air' },
+  mirror:   { tier: 2, name: 'Mirror ball',    desc: 'Every 8 seconds a mirror ball drops in and zaps six guests' },
+  horseshoe:{ tier: 2, name: 'Horseshoe',      desc: 'Most shots thrown at you swerve away at the last moment' },
+  cuckoo:   { tier: 2, name: 'Cuckoo clock',   desc: 'Every 14 seconds everyone else slows to a crawl for 2 seconds' },
+  straw:    { tier: 2, name: 'Curly straw',    desc: 'Every kill gives you back 2 health' },
+  chandelier: { tier: 3, name: 'Chandelier',   desc: 'Every 9 seconds a chandelier falls on the biggest crowd' },
+  coin:     { tier: 3, name: 'Double or nothing', desc: 'Every shot flips a coin. Heads hits for triple, tails for a third' },
+  sleeve:   { tier: 3, name: 'Ace up the sleeve', desc: 'The first time you would go down, you get up again with half your health' },
+  jukebox:  { tier: 3, name: 'Jukebox',        desc: 'Every 15 kills a song comes on and everyone has to dance for 3 seconds' },
   haunted:  { tier: 3, name: 'Haunted reels',  desc: 'Each reel attacks as it stops: fire, lightning, blasts, even anvils' },
 };
 export const CHARM_IDS = Object.keys(CHARMS); // the shared set; heroes add more to CHARMS

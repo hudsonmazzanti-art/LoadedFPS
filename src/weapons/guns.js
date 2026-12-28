@@ -260,5 +260,63 @@ export const GUNS = {
     },
   },
 };
+
+// ================================================================ LUCKY'S UNLOCKS: three slot guns opened by rank
+Object.assign(GUNS, {
+  // ------------------------------------------------ TILT: a slice of pinball table. Plunger at the back, three lit bumpers on top, a ball lane down the middle
+  pinball: {
+    muzzle: [0, .070, -.50], kick: .9,
+    build(K, hands) {
+      const put = buildHousing(K, 'body', { bezel: 'teal', pointer: 'red' }); buildLever(K, put); grip(K, hands);
+      K.add('body', profile([[.03, .000, .01], [.03, .088, .012], [.40, .066, .012], [.45, .050, .01], [.45, .018, .012], [.12, -.008, .015]], .118, .010), 'skin');
+      const top = (g, z, y = 0) => at(g, 0, .098 - (z - .03) * .060 + y, -z), slope = .060;
+      K.add('body', xf(hardBox(.100, .004, .36), 0, .083, -.235, slope), 'felt'); for (const s of [-1, 1]) K.add('body', xf(box(.012, .026, .40, .004), s * .056, .090, -.235, slope), 'brass');
+      K.part('bump', 0, 0, 0); for (const [x, z, c] of [[-.024, .15, 'red'], [.024, .225, 'mustard'], [-.020, .305, 'pink']]) { K.add('bump', top(xf(lathe([[0, .020], [.020, .020], [.024, .014], [.017, .008], [.017, -.004], [0, -.004]], 16), x, 0, 0, PI / 2), z, .0), c, { em: .45 }); K.add('bump', top(xf(new THREE.CylinderGeometry(.009, .009, .004, 12), x, .020, 0), z), 'ivory', { em: .6 }); }
+      for (const s of [-1, 1]) K.add('body', top(xf(box(.040, .010, .011, .004), s * .026, 0, 0, 0, s * .5, 0), .385), 'red', { em: .2 }); // flippers
+      K.add('body', at(tube(.036, .025, -.43, -.485, 20), 0, .040, 0), 'metal'); K.add('body', at(lathe([[.036, -.445], [.043, -.449], [.043, -.462], [.036, -.466]], 20), 0, .040, 0), 'accent'); K.add('body', at(bore(.026, -.470), 0, .040, 0), 'ink');
+      K.part('ball', 0, 0, 0); K.add('ball', top(ball(.0125, 14, 9), .34, .006), 'steel', { em: .35, metal: .9 });
+      K.part('plunger', 0, 0, 0); K.add('plunger', xf(cylZ(.0055, .0055, .085, -.02, 10), .046, .054, -.060), 'steel'); K.add('plunger', xf(ball(.015, 12, 8), .046, .054, .030), 'red'); for (let i = 0; i < 5; i++) K.add('plunger', xf(torus(.0095, .0022, 5, 12), .046, .054, -.045 + i * .012), 'brass');
+      if (hands) handLeft(K, 'body', 0, .012, -.285, { r: .046, sq: .75, elbow: [-.2, -.28, .1] });
+    },
+    anim(p, s, st, dt) {
+      if (st.fired) st.c = 0; st.c = Math.min(1, st.c + dt * 2.6); const e = st.c, r = s.recoil; p.plunger.position.z = s.reload >= 0 ? .055 * st.open : .05 * r * (1 - r) * 3; // pulled back, then let go
+      const q = 1 - e; p.ball.position.set(Math.sin(e * 15) * .030 * q, .004 * Math.abs(Math.sin(e * 22)) * q, .19 * q + (s.reload >= 0 ? .02 * Math.sin(s.t * 20) : 0)); p.bump.position.y = .0035 * Math.max(0, Math.sin(s.t * (s.reload >= 0 ? 34 : 5))) * (r > .1 || s.reload >= 0 ? 1.6 : .4);
+    },
+  },
+  // ------------------------------------------------ HORSESHOE: a forked launcher with the next shoe hanging ready between brass prongs
+  shoe: {
+    muzzle: [0, .080, -.46], kick: 1.1,
+    build(K, hands) {
+      const put = buildHousing(K, 'body', { bezel: 'walnut', bezelOpt: { gloss: 1 }, pointer: 'red' }); buildLever(K, put); grip(K, hands);
+      K.add('body', profile([[.03, .004, .01], [.03, .090, .012], [.16, .092, .014], [.24, .070, .012], [.33, .064, .01], [.33, .024, .012], [.20, .004, .015]], .066, .010), 'skin');
+      sideBadge(K, 'body', 'diamond', .020, .034, .050, -.115, 'red');
+      for (const s of [-1, 1]) { K.add('body', limb([s * .020, .046, -.30], [s * .074, .062, -.375], .0125, 8), 'brass'); K.add('body', limb([s * .074, .062, -.375], [s * .078, .070, -.475], .0115, 8), 'brass'); K.add('body', xf(ball(.0175, 12, 8), s * .078, .070, -.480), 'accent'); }
+      for (const z of [-.19, -.225, -.26]) K.add('body', xf(box(.074, .010, .013, .003), 0, .088 + (z + .19) * .25, z), 'brass');
+      K.part('shoe', 0, .092, -.400); { const S = new THREE.Shape(); S.absarc(0, 0, .072, -.95, PI + .95, false); S.absarc(0, 0, .042, PI + .95, -.95, true); S.closePath(); const f = g => xf(g, 0, .092, -.400, -PI / 2 + .10); K.add('shoe', f(xf(plate(S, .014, .004, 8), 0, 0, -.007)), 'steel', { em: .12 }); for (let i = 0; i < 7; i++) { const a = -.55 + i * (PI + 1.1) / 6; K.add('shoe', f(xf(new THREE.CircleGeometry(.0052, 8), Math.cos(a) * .057, Math.sin(a) * .057, .0122)), 'ink'); } for (const s of [-1, 1]) K.add('shoe', f(xf(box(.030, .018, .020, .003), s * .034, -.048, 0)), 'mustard'); }
+      if (hands) handLeft(K, 'body', 0, .020, -.245, { r: .033, elbow: [-.18, -.26, .08] });
+    },
+    anim(p, s, st, dt) {
+      if (st.fired) st.c = 0; st.c = Math.min(1, st.c + dt * 1.9); const e = Math.max(0, (st.c - .45) / .55), k = s.reload >= 0 ? 1 : e; p.shoe.visible = k > .02; p.shoe.scale.setScalar(Math.max(.02, k * (1 + .25 * Math.sin(k * PI)))); // gone until the next one drops in
+      p.shoe.rotation.y = s.reload >= 0 ? s.t * 11 * st.open : (1 - k) * 5 + Math.sin(s.t * 1.8) * .10; p.shoe.position.y = st.home.shoe.y + .004 * Math.sin(s.t * 2.4);
+    },
+  },
+  // ------------------------------------------------ NEON SIGN: a motel arrow bent out of glowing tube, wired to a transformer box
+  neon: {
+    muzzle: [0, .066, -.60], kick: .35,
+    build(K, hands) {
+      const put = buildHousing(K, 'body', { bezel: 'ink', pointer: 'mustard' }); buildLever(K, put); grip(K, hands);
+      K.add('body', profile([[.03, .002, .01], [.03, .094, .012], [.24, .094, .016], [.27, .080, .01], [.27, .022, .012], [.12, -.004, .015]], .078, .010), 'skin');
+      for (const x of [-.0395, .0395]) for (let i = 0; i < 5; i++) K.add('body', xf(hardBox(.003, .036, .006), x, .052, -.17 - i * .015), 'ink');
+      // the sign: a dark arrow plate with bulbs round the edge
+      { const S = new THREE.Shape(); S.moveTo(-.034, .26); S.lineTo(.034, .26); S.lineTo(.034, .46); S.lineTo(.072, .46); S.lineTo(0, .60); S.lineTo(-.072, .46); S.lineTo(-.034, .46); S.closePath(); K.add('body', xf(plate(S, .024, .005, 2), 0, .052, 0, -PI / 2), 'ink'); }
+      K.part('tube', 0, 0, 0); const T = [[-.022, .27], [-.022, .472], [-.050, .474], [0, .572], [.050, .474], [.022, .472], [.022, .27]].map(([x, z]) => [x, .092, -z]); for (let i = 0; i < T.length - 1; i++) K.add('tube', limb(T[i], T[i + 1], .0062, 8), 'glowPink'); for (const q of T) K.add('tube', xf(ball(.0062, 8, 6), ...q), 'glowPink'); K.add('tube', limb([0, .092, -.285], [0, .092, -.52], .0050, 8), 'glowTeal');
+      K.part('bulbs', 0, 0, 0); for (let i = 0; i < 6; i++) for (const s of [-1, 1]) K.add('bulbs', xf(ball(.0070, 8, 6), s * .040, .070, -.285 - i * .032), 'bulb', { em: 1.02 + ((i + (s > 0 ? 3 : 0)) % 6) / 7 });
+      K.add('body', at(lathe([[.010, -.575], [.019, -.590], [.022, -.612], [.016, -.616], [.008, -.60]], 16), 0, .066, 0), 'steel');
+      for (const s of [-1, 1]) K.add('body', limb([s * .030, .085, -.13], [s * .024, .100, -.268], .0045, 6), 'red'); K.add('body', xf(box(.050, .030, .070, .006), 0, .110, -.115), 'metal'); K.add('body', xf(ball(.0085, 10, 7), 0, .130, -.115), 'glowTeal');
+      if (hands) handLeft(K, 'body', 0, .010, -.215, { r: .040, sq: .85, elbow: [-.18, -.28, .1] });
+    },
+    anim(p, s, st, dt) { const on = s.recoil > .05; p.tube.position.set(on ? Math.sin(s.t * 91) * .0014 : 0, on ? Math.cos(s.t * 77) * .0014 : 0, 0); p.tube.visible = s.reload < 0 || Math.sin(s.t * 43) > -.2; }, // flickers while it warms up
+  },
+});
 export { addDie, suit };
 void hardBox; void rrShape; void HOUSE;

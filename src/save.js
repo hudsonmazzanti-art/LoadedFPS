@@ -1,10 +1,12 @@
 import { COMPS, WEAPONS, SKINS } from './config.js';
 import { heroSave } from './heroes/index.js';
+import { JOBS, settle } from './progress.js';
 const KEY = 'loaded.save.v1';
 export const DEFAULT_SETTINGS = { sens: 1, aimAssist: true, autoFire: true, sfx: .9, music: .6, shake: 1, fov: 90, quality: 'auto', reduceFlash: false, invertY: false, leftHanded: false, buttonSize: 1.1, lookSmooth: true, fireButton: false, film: 'colour' };
 const fresh = () => ({
   bank: 0, best: { wave: 0, pot: 0 }, weapons: { snake: true }, weapon: 'snake', skins: { house: true }, skin: 'house',
   comps: {}, runs: 0, tutorial: false, settings: { ...DEFAULT_SETTINGS }, totals: { kills: 0, jackpots: 0 },
+  jobs: {}, counts: {}, // house jobs: done, and how far along the ones that add up are
 });
 const num = (v, d) => (Number.isFinite(v) ? v : d);
 export function loadSave() {
@@ -23,6 +25,8 @@ export function loadSave() {
   for (const k in DEFAULT_SETTINGS) if (typeof o.settings?.[k] === typeof DEFAULT_SETTINGS[k]) s.settings[k] = o.settings[k];
   s.settings.buttonSize = Math.min(1.4, Math.max(.8, s.settings.buttonSize));
   s.totals = { kills: num(o.totals?.kills, 0), jackpots: num(o.totals?.jackpots, 0) };
-  return heroSave(s, o);
+  for (const j of JOBS) { if (o.jobs?.[j.id]) s.jobs[j.id] = true; const c = num(o.counts?.[j.id], 0); if (c > 0) s.counts[j.id] = c; }
+  heroSave(s, o); if (!o.heroes) s.heroes.lucky.xp = Math.min(1500, Math.round(s.best.wave * 20 + s.runs * 25)); // played before ranks existed: those runs count
+  settle(s); return s;
 }
 export function store(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} }

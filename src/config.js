@@ -43,6 +43,12 @@ export const WEAPONS = {
             desc: 'Fires dice that explode for whatever they roll. Six is loud.' },
   sword:  { name: 'Ace of Blades', kind: 'Sword',        dmg: 150, rpm: 72, mag: 5,  pellets: 1, spread: 0,    auto: true,  kick: 1.5, range: 6.4, falloff: 60, price: 1000, melee: 6.4,
             desc: 'A two-handed greatsword. No ammo, no reloading. Cuts down everyone in front of you, and every fifth swing hits twice as hard.' },
+  pinball:{ name: 'Tilt',        kind: 'Pinball gun',    dmg: 46, rpm: 125, mag: 7,  pellets: 1, spread: 0,    auto: false, kick: 1.2, range: 60, falloff: 60, price: 3500, projectile: 'pin', snd: 'penny',
+            desc: 'Fires a steel ball that pings from guest to guest, up to seven times.' },
+  shoe:   { name: 'Horseshoe',   kind: 'Boomerang gun',  dmg: 78, rpm: 95,  mag: 4,  pellets: 1, spread: 0,    auto: false, kick: 1.3, range: 26, falloff: 60, price: 6000, projectile: 'shoe', snd: 'craps',
+            desc: 'A spinning horseshoe that cuts through everyone on the way out, and again on the way back.' },
+  neon:   { name: 'Neon Sign',   kind: 'Light beam',     dmg: 8.5, rpm: 840, mag: 60, pellets: 1, spread: .006, auto: true, kick: .16, range: 17, falloff: 60, price: 10000, pierce: 5, snd: 'black', beam: true,
+            desc: 'Hold it on them. A short, wide beam that burns through the whole crowd at once.' },
 };
 export const WEAPON_IDS = Object.keys(WEAPONS);
 
@@ -76,11 +82,15 @@ export const COMPS = {
   valet: { name: 'Valet key',      desc: '+3% move speed',              max: 4, base: 350 },
   tip:   { name: 'Big tipper',     desc: '+6% chips from kills',        max: 5, base: 400 },
   edge:  { name: 'Player edge',    desc: '+4% damage',                  max: 5, base: 500 },
-  luck:  { name: "Rabbit's foot",  desc: 'Reels land on sevens more',   max: 4, base: 600 },
+  luck:  { name: "Rabbit's foot",  desc: 'Reels land on sevens more',   max: 4, base: 600, hero: 'lucky' },
+  purse: { name: 'Front money',    desc: '+80 chips in the pot at the start', max: 5, base: 300 },
+  shoes: { name: 'Dancing shoes',  desc: 'Dashes come back 8% faster',  max: 4, base: 400 },
+  secrets: { name: 'House secrets', desc: 'Bosses take 5% more damage', max: 4, base: 700 },
+  skin:  { name: 'Thick skin',     desc: 'Take 3% less damage',         max: 5, base: 600 },
 };
 export const compCost = (id, level) => Math.round(COMPS[id].base * Math.pow(1.8, level) / 10) * 10;
 
-// ---------------------------------------------------------------- Roulette modifiers (8 pockets, equal odds)
+// ---------------------------------------------------------------- Roulette modifiers (equal odds for every pocket)
 export const MODS = [
   { id: 'double',   name: 'Double pay',   desc: 'Every chip counts twice',              color: '#f3b63a' },
   { id: 'hot',      name: 'Hot slots',    desc: 'Three times the sevens on your reels', color: '#d8321f' },
@@ -90,6 +100,11 @@ export const MODS = [
   { id: 'gold',     name: 'Gold rush',    desc: 'Three bandits are loose. Rob them',    color: '#f3b63a' },
   { id: 'blackout', name: 'Blackout',     desc: 'Lights out, 75% more chips',           color: '#5a1420' },
   { id: 'glass',    name: 'Glass table',  desc: 'Everyone hits twice as hard',          color: '#0c6b52' },
+  // these join the wheel when a house job is done (progress.js)
+  { id: 'happy',    name: 'Happy hour',   desc: 'Every kill heals 4, but nobody drops drinks', color: '#ff7fa5' },
+  { id: 'vip',      name: 'VIP night',    desc: 'Half the guests are VIPs. They pay triple', color: '#f3b63a' },
+  { id: 'fireworks', name: 'Fireworks',   desc: 'Everyone you take down explodes',      color: '#0fa3a0' },
+  { id: 'espresso', name: 'Espresso',     desc: 'You run and shoot 35% faster',         color: '#d8321f' },
 ];
 
 // ---------------------------------------------------------------- Enemies
