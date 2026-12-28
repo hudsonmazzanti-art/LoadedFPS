@@ -42,6 +42,10 @@ const grip = (K, hands, o = {}) => {
 
 const FS = 1.2; export const FRONT = new THREE.Matrix4().makeTranslation(0, .040, -.06).multiply(new THREE.Matrix4().makeScale(FS, FS, 1.04)).multiply(new THREE.Matrix4().makeTranslation(0, -.040, .06));
 
+// Greatsword swing. u: 0 pressed, 1 back at rest. env: how far out of the rest pose, q: +1 wound up on one side, -1 swung through to the other
+const ease = x => { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); };
+export const SWING = { rate: 1.7, hit: .30, tip: 1.30 }, swing = u => ({ env: ease(u / .13) * (1 - ease((u - .62) / .38)), q: 1.12 * ease(u / .15) - 2.12 * ease((u - .15) / .30) });
+
 export const GUNS = {
   // ------------------------------------------------ ACE OF BLADES: a long playing card with an edge, dice on the crossguard, reels in the hilt
   sword: {
@@ -57,7 +61,7 @@ export const GUNS = {
       for (const z of [-.1895, -.1700]) K.add('blade', at(plate(suit('spade', .046), .003, .001, 5), 0, .050 + .392, z), 'ink'); for (const y of [.07, .15, .23]) K.add('blade', at(plate(suit('diamond', .011), .003, .001), 0, .050 + y, -.1690), 'brass');
       if (hands) handLeft(K, 'body', 0, .024, -.128, { r: .028 });
     },
-    anim(p, s, st, dt) { const w = s.recoil; p.blade.scale.set(1.45, 1.3, 1.2); p.blade.rotation.set(-1.06 - .30 * Math.sin(w * PI) - .5 * st.open, 0, -.36 + .04 * Math.sin(s.t * 1.8)); p.blade.position.z = st.home.blade.z - .012 * Math.sin(w * PI * 3) * w; },
+    anim(p, s, st, dt) { const w = s.recoil, k = w > 0 ? swing(1 - w).env : 0, m = 1 - k; p.blade.scale.set(2.05, 1.72 + .16 * k, 1.5); p.blade.rotation.set(-1.02 * m - PI / 2 * k - .5 * st.open, 0, (-.47 + .025 * Math.sin(s.t * 1.8)) * m); },
   },
   // ------------------------------------------------ SNAKE EYES: two barrels, each ending in an ivory die showing one pip (the bore)
   snake: {

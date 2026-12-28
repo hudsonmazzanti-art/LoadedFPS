@@ -41,7 +41,7 @@ export const WEAPONS = {
             desc: 'One shot goes through the whole queue.' },
   craps:  { name: 'Craps',       kind: 'Dice launcher',  dmg: 34, rpm: 110, mag: 5,  pellets: 1, spread: .01,  auto: false, kick: 1.4, range: 60, falloff: 60, price: 9000, projectile: 'die',
             desc: 'Fires dice that explode for whatever they roll. Six is loud.' },
-  sword:  { name: 'Ace of Blades', kind: 'Sword',        dmg: 210, rpm: 72, mag: 8,  pellets: 1, spread: 0,    auto: true,  kick: 1.5, range: 6.4, falloff: 60, price: 1000, melee: 6.4,
+  sword:  { name: 'Ace of Blades', kind: 'Sword',        dmg: 150, rpm: 72, mag: 8,  pellets: 1, spread: 0,    auto: true,  kick: 1.5, range: 6.4, falloff: 60, price: 1000, melee: 6.4,
             desc: 'A greatsword. One huge swing cuts down everyone around you and knocks shots out of the air.' },
 };
 export const WEAPON_IDS = Object.keys(WEAPONS);

@@ -75,7 +75,7 @@ export class CharmKit {
   }
   onSpin() { if (this.has('eightball') && ++this.spins % 3 === 0) this.eight(); }
   onReel(sym) {
-    if (!this.has('haunted')) return; const g = this.g, e = this.aimed(28); if (!e) return; this.mid(e, a); const col = SYMBOLS[sym].color; g.muzzleWorld(b); g.fx.beam(b, a, col, .14, .6);
+    if (!this.has('haunted')) return; const g = this.g, e = this.aimed(28); if (!e) return; this.mid(e, a); const col = SYMBOLS[sym].color; if (g.gun.cfg.melee) b.copy(a).setY(a.y + 5); else g.muzzleWorld(b); g.fx.beam(b, a, col, .14, .6);
     if (sym === 'cherry') { this.near(e.pos.x, a.y, e.pos.z, 2.6, n => { n.burn = Math.max(n.burn, this.dmg(34)); n.burnT = 3; }); g.fx.explosion(a, 1.8, PAL.red); g.sfx('burn', e.pos, .9); }
     else if (sym === 'bell') { let from = e; const seen = []; for (let i = 0; i < 4 && from; i++) { seen.push(from); this.mid(from, c); g.fx.shockArc(b.copy(i ? this._l : b), c); (this._l ||= V()).copy(c); from.shock = 1; const nx = g.nearest(from.pos, 8, seen); g.damage(from, this.dmg(40), 'shock'); from = nx; } g.sfx('shock', e.pos, .9); }
     else if (sym === 'clover') { for (let i = 0; i < 3; i++) this.home('kernel', a.clone().setY(a.y + 1), 34); g.sfx('pad', null, .5, 1.6); }

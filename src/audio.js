@@ -210,8 +210,8 @@ const SFX = {
   ui_back: { d: 0.16, lv: -27, jit: 0.02, f(s) { s.clack(820, 0, 0.5, { d: 0.04 }); s.o('sine', 440, 0.01, 0.1, 0.5, { to: 240 }); } },
 
   // ---------------- guns: crack, bark (400-1800Hz for phones), falling body, sub, action, tail
-  shot_sword: { d: 0.42, n: 4, lv: -14, max: 3, f(s) { s.n('bandpass', 700, 0, 0.24, 2.2, { to: 3600, tt: 0.13, a: 0.03, q: 1.1 }); s.n('highpass', 4200, 0.05, 0.16, 0.5, { a: 0.03 }); s.o('sine', 260, 0, 0.18, 0.6, { to: 620 }); s.o('triangle', 1870, 0.04, 0.26, 0.22, { to: 2100 }); } },
-  sword_hit: { d: 0.4, n: 3, lv: -12, max: 3, f(s) { s.n('bandpass', 2600, 0, 0.09, 2.4, { q: 1.4 }); s.o('triangle', 1240, 0, 0.3, 0.6, { to: 1180 }); s.o('sine', 1990, 0, 0.22, 0.35); s.o('sine', 170, 0, 0.12, 1.2, { to: 70 }); } },
+  shot_sword: { d: 0.62, n: 4, lv: -12, max: 2, f(s) { s.n('bandpass', 230, 0.01, 0.46, 2.8, { to: 1150, tt: 0.17, a: 0.14, q: 0.9 }); s.n('lowpass', 460, 0.01, 0.44, 1.7, { to: 150, a: 0.13 }); s.n('highpass', 3600, 0.12, 0.18, 0.3, { a: 0.05 }); s.o('sine', 105, 0.02, 0.4, 1.1, { to: 55 }); s.o('triangle', 990, 0.14, 0.4, 0.1); } },
+  sword_hit: { d: 0.7, n: 3, lv: -9, max: 3, duck: 0.1, f(s) { s.sub(165, 42, 0, 0.3, 1.5); s.n('lowpass', 1100, 0, 0.18, 2.4, { to: 200 }); s.n('bandpass', 2100, 0, 0.06, 2, { q: 1.1 }); s.clack(430, 0, 0.8, { d: 0.09 }); s.o('triangle', 587, 0.004, 0.5, 0.42, { to: 570 }); s.o('sine', 1433, 0.004, 0.36, 0.2); } },
   shot_snake: { d: 0.75, n: 3, lv: -10, max: 3, wet: 1, dr: 2.2, duck: 0.12, f(s) {
     for (const [t, v] of [[0, 1], [0.013, 0.8]]) { s.n('highpass', 3200, t, 0.018, 1.1 * v); s.n('bandpass', 1500, t, 0.09, 2.2 * v, { to: 520, q: 0.9 }); }
     s.o('triangle', 620, 0, 0.13, 1.2, { to: 95, tt: 0.07 }); s.o('sawtooth', 330, 0, 0.09, 0.5, { to: 110, lp: 1800 });
@@ -360,7 +360,6 @@ function toon(name, fn, over) {
   Object.assign(SFX[name], over);
 }
 // guns keep all their punch: only a small prop sound rides on the tail
-toon('shot_sword', (s) => s.boing(420, 0.02, 0.14, 0.06));
 toon('shot_snake', (s) => s.bonk(640, 0.11, 0.16));
 toon('shot_penny', (s) => s.wood(98, 0.012, 0.16));
 toon('shot_double', (s) => { s.cym(0, 0.5, 0.22); s.boing(180, 0.2, 0.4, 0.13); });
