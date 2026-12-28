@@ -6,7 +6,7 @@ import { SKINS } from '../config.js';
 import { getSkinTexture, getDecals, DECAL } from './skins.js';
 
 export const TILE = .17; // metres covered by one skin tile
-export const shared = { uTime: { value: 0 }, uHot: { value: 0 } }; // global clocks: bulb chase, lava, LOADED mode
+export const shared = { uTime: { value: 0 }, uHot: { value: 0 }, uGlove: { value: new THREE.Vector4(1, 1, 1, 0) } }; // global clocks: bulb chase, lava, LOADED mode
 
 // ------------------------------------------------------------------ material
 // aFin = (gloss 0..1, metal 0..1, texture 0 none / 1 skin / 2 decals / 4 mother of pearl / 6 glove / 7 paper / 8 sculpted paint with inked folds, emissive; >1 = marquee bulb with phase)
@@ -15,13 +15,13 @@ export function loungeMaterial(skinId = 'house', { fog = false, side = THREE.Fro
   const key = skinId + fog + side + live; if (mats.has(key)) return mats.get(key);
   const pat = (SKINS[skinId] || SKINS.house).pattern;
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, fog, side });
-  const uni = { uSkin: { value: getSkinTexture(skinId) }, uDecal: { value: getDecals() }, uLava: { value: pat === 'lava' ? 1 : 0 }, uMirror: { value: pat === 'mirror' ? 1 : 0 }, uTime: shared.uTime, uHot: shared.uHot };
+  const uni = { uSkin: { value: getSkinTexture(skinId) }, uDecal: { value: getDecals() }, uLava: { value: pat === 'lava' ? 1 : 0 }, uMirror: { value: pat === 'mirror' ? 1 : 0 }, uTime: shared.uTime, uHot: shared.uHot, uGlove: shared.uGlove };
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, uni);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aFin; varying vec4 vFin; varying vec2 vSk;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n vFin = aFin; vSk = uv;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec4 vFin; varying vec2 vSk; uniform sampler2D uSkin, uDecal; uniform float uLava, uMirror, uTime, uHot;
+      varying vec4 vFin; varying vec2 vSk; uniform sampler2D uSkin, uDecal; uniform float uLava, uMirror, uTime, uHot; uniform vec4 uGlove;
       vec3 loungeEnv(vec3 r) { // a painted lounge: chocolate floor, tangerine horizon, two softboxes, teal kicker
         vec3 c = mix(vec3(.05,.015,.012), vec3(.42,.12,.045), smoothstep(-.35, .02, r.y));
         c = mix(c, vec3(.92,.62,.32), smoothstep(.02, .30, r.y));
@@ -33,6 +33,7 @@ export function loungeMaterial(skinId = 'house', { fog = false, side = THREE.Fro
         vec3 sk = texture2D(uSkin, vSk).rgb, dc = texture2D(uDecal, vSk).rgb;
         float isSkin = step(.5, vFin.z) * step(vFin.z, 1.5);
         diffuseColor.rgb *= mix(mix(vec3(1.), sk, isSkin), dc, step(1.5, vFin.z) * step(vFin.z, 2.5));
+        diffuseColor.rgb = mix(diffuseColor.rgb, uGlove.rgb, uGlove.a * step(5.5, vFin.z) * step(vFin.z, 6.5) * step(.4, dot(diffuseColor.rgb, vec3(.33)))); // hands of somebody who turned into something
         float isPrl = step(3.5, vFin.z) * step(vFin.z, 4.5);`)
       .replace('#include <opaque_fragment>', `
         vec3 V = normalize(vViewPosition), N = normal;
