@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { PAL } from './config.js';
 import { SET } from './world/bossrooms.js';
+import { ALT } from './alts/index.js';
 const V = () => new THREE.Vector3(), a = V(), b = V(), pos = V(), at = V(), q0 = new THREE.Quaternion(), m4 = new THREE.Matrix4(), UP = new THREE.Vector3(0, 1, 0), { sin, cos, max, min, tan, PI } = Math, clamp = (x, l, h) => max(l, min(h, x)), smooth = x => (x = clamp(x, 0, 1), x * x * (3 - 2 * x));
 const COL = [PAL.red, PAL.mustard, PAL.pink, PAL.teal], pick = l => l[Math.random() * l.length | 0];
 
@@ -38,6 +39,7 @@ const OUT = {
   piggy: { T: 3.5, path: k => [-.5 + k * .5, 1.5, .5, .5], marks: (g, e) => [[.05, () => g.sfx('boss_out_piggy', e.pos)], ...[.5, 1.0, 1.4, 1.7, 1.95].map((t, i) => [t, () => { boom(g, e, .5, 1.3); g.sfx('boss_ping', e.pos, .8, 1 + i * .12); }]), [2.35, () => { g.addShake(2); g.fx.explosion(a.copy(e.pos).setY(1.4), 6, PAL.pink); for (let i = 0; i < 5; i++) g.fx.coinFountain(a.set(e.pos.x + sin(i * 1.3) * 2, .2, e.pos.z + cos(i * 1.3) * 2), 3); g.fx.confetti(a.copy(e.pos).setY(3), 130); g.sfx('mega'); }]] },
   house: { T: 8.2, path: (k, t) => t < 4.7 ? [sin(t * .5) * .5, 1.35 + t * .05, .34, .62] : [t * .25 - 1, 1.9 + (t - 4.7) * .1, .6, .7], marks: (g, e) => [[.05, () => { g.sfx('boss_out_house', e.pos); g.world.setMood('blackout'); }], ...[.7, 1.2, 1.7, 2.1, 2.5, 2.8, 3.1, 3.35, 3.6, 3.8, 4.0, 4.15].map((t, i) => [t, () => { boom(g, e, .3 + Math.random() * .6, 1.6 + i * .12); if (i % 3 === 0) g.sfx('boss_puff', e.pos, 1, .9 + i * .06); }]), [4.4, () => { g.slow(.2, .3); g.sfx('boss_gulp', null, 1, .7); }], [4.7, () => { g.world.setMood('jackpot'); g.world.pulse(2); g.addShake(2); g.fx.explosion(a.copy(e.pos).setY(4), 11, PAL.mustard); g.sfx('mega'); g.sfx('explode', null, 1, .5); for (let i = 0; i < 8; i++) { const q = i / 8 * PI * 2; g.fx.explosion(b.set(e.pos.x + sin(q) * 5, 2.5, e.pos.z + cos(q) * 5), 4, COL[i % 4]); g.fx.coinFountain(b.setY(0), 4); } g.fx.confetti(a.setY(6), 200); }], ...[5.2, 5.6, 6, 6.4, 6.8, 7.2].map(t => [t, () => { a.set((Math.random() - .5) * 20, 3 + Math.random() * 4, (Math.random() - .5) * 20); g.fx.explosion(a, 3.4, pick(COL)); g.fx.confetti(a, 70); g.sfx('explode', a, .6, 1 + Math.random() * .5); }])] },
 };
+for (const p of Object.values(ALT)) { IN[p.type] = p.IN({ boom, slide, smooth }); OUT[p.type] = p.OUT({ boom, slide, smooth }); }
 export function enterScene(g, e) { const s = IN[e.type]; if (!s || g.cine) return; g.cine = new Cine(g, e, s.T, s.path, s.marks(g, e), () => { SET.turn = 0; e.spawnT = max(e.spawnT, 1.01); e.entered = true; if (g.boss === e) g.world.setMood(g.show?.tone || 'boss'); }); }
 export function exitScene(g, e, last, say) {
   const s = OUT[e.type]; g.cine?.end(); if (!s) { say(); return; } e.deathT = s.T; e.quietPop = true; for (const x of g.shots) if (!x.mine) x.life = 0;

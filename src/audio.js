@@ -9,6 +9,7 @@
 //
 // Harmony: the band plays in G, C and E minor. Every tonal effect lives in G major pentatonic (G A B D E), which belongs to all
 // three, so wins agree with the tune. The LOADED key lift is +2 semitones and tonal effects follow it.
+import { altVoices } from './alts/voices.js';
 
 const SR = 44100;
 const LIFT = 2;
@@ -551,6 +552,7 @@ Object.assign(SFX, {
     boss_in_house: V(3.4, (s) => { s.bonk(260, 0.9, 1); s.bonk(300, 1.3, 0.6); s.whistle(300, 1300, 1.6, 0.6, 0.6); s.sub(150, 32, 2.2, 0.8, 1.9); s.cym(2.2, 1.1, 0.8); [46, 53, 58, 62].forEach((m) => s.brass([m], 2.2, 0.9, 0.4)); say(s, laugh(5, 120, 'a', 0.19, 0.94, 1.5).map(([t, ...r]) => [t + 2.4, ...r]), 1.4, BIG); }, -9, { duck: 0.5, wet: 2, dr: 1.6 }),
     boss_out_house: V(5.6, (s) => { say(s, [[0, 4.3, 90, 340, 'a']], 1.4, { ...BIG, vib: 60 }); s.o('sawtooth', 55, 0, 4.4, 0.4, { to: 210, a: 0.5, vib: 30, vr: 18 }); for (let i = 0; i < 40; i++) s.sub(120, 70, i * 0.11, 0.12, 0.3 + i * 0.02); s.sub(210, 24, 4.5, 1, 2.4); s.n('lowpass', 2400, 4.5, 1, 2.4, { to: 120 }); s.cym(4.5, 1.1, 1); s.coins(4.6, 0.9, 30, 0.6); }, -8, { duck: 0.6, wet: 2, dr: 2 }),
   });
+  altVoices(SFX, { V, say, laugh, mtof });
 }
 export const SFX_NAMES = Object.keys(SFX).filter((n) => n[0] !== '_');
 

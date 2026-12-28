@@ -7,7 +7,7 @@ const { sin, cos, abs, max, min, PI, floor } = Math;
 const SX = { L: 1, R: -1 }, FLOOR = '#c9302a';
 
 // shared acting: walk, wind up, hit, fall silly, keel over. o: rise, L (leg), A/H (stride), lean per attack
-function act(r, dt, s, st, o) {
+export function act(r, dt, s, st, o) {
   const F = feel(r, dt, s, st, o.feel), t = st.t, m = st.mv, ph = st.ph, W = st.windup, A = st.attack, D = st.dead, sp = st.spawn, d = s.data || {}, kind = d.attack || '', stun = st.stun = (st.stun || 0) + ((d.stun || 0) - (st.stun || 0)) * min(1, dt * 8);
   const up = max(smooth(W * 1.5), A > 0 && A < 0.05 ? 1 : 0), h = strike(A, 0.14, 0.6), on = A > 0 ? 1 - ramp(A, 0.85, 1) : 0, go = max(up, on), br = sin(t * 1.7), bob = -abs(sin(ph)) * 0.10 * m;
   const sq = min(1, sp * (o.quick || 1.7)), tau = max(F.tau, ramp(sp, 0.72, 0.8) * (1 - ramp(sp, 0.95, 1))); if (o.rise) { r.P('base', 0, (1 - outBack(sq, 0.9)) * -o.rise, 0); r.R('base', 0, (1 - outCubic(sq)) * 9.4, 0); } r.setRate('base', 26);
@@ -21,9 +21,9 @@ function act(r, dt, s, st, o) {
   st.charge = 0.75 + 0.35 * sin(t * 2.4) + W * 0.8;
   return { M: F, tau, sp, t, m, ph, W, A, D, kind, up, h, on, go, br, stun, sw: sin(ph) * 0.45 * m, limp: max(ramp(D, 0.05, 0.35), stun * 0.8), k: (...n) => n.includes(kind) ? 1 : 0 };
 }
-const spin = (r, a, n) => { r.R('base', 0, smooth(a) * TAU * n, 0); r.setRate('base', 400); };
-const fall = (r, D, squash = 0.7) => { if (!D) return; const stag = sin(min(1, D / 0.3) * PI * 3) * 0.10 * (1 - ramp(D, 0.22, 0.34)), air = ramp(D, 0.45, 0.9), fl = sin(D * 60) * 0.05 * ramp(D, 0.42, 0.5) * (1 - air); r.R('base', stag * 0.6, outCubic((D - 0.1) / 0.55) * TAU * 3, stag + fl); r.S('base', 1 + air * 0.3, 1 - air * squash, 1 + air * 0.3); };
-const face = (b, H, E, brow) => { b.bone('neck', 'chest', [0, H.n, 0]); b.bone('head', 'neck', [0, H.n, 0]); b.bone('jaw', 'head', H.jaw); b.bone('eyes', 'head', [0, E.y, E.z]); b.bone('pupils', 'eyes', [0, E.y, E.z]); b.bone('dead', 'head', [0, E.y, E.z]); for (const s of SIDES) b.bone('brow' + s, 'head', [SX[s] * E.x, brow, E.z]); };
+export const spin = (r, a, n) => { r.R('base', 0, smooth(a) * TAU * n, 0); r.setRate('base', 400); };
+export const fall = (r, D, squash = 0.7) => { if (!D) return; const stag = sin(min(1, D / 0.3) * PI * 3) * 0.10 * (1 - ramp(D, 0.22, 0.34)), air = ramp(D, 0.45, 0.9), fl = sin(D * 60) * 0.05 * ramp(D, 0.42, 0.5) * (1 - air); r.R('base', stag * 0.6, outCubic((D - 0.1) / 0.55) * TAU * 3, stag + fl); r.S('base', 1 + air * 0.3, 1 - air * squash, 1 + air * 0.3); };
+export const face = (b, H, E, brow) => { b.bone('neck', 'chest', [0, H.n, 0]); b.bone('head', 'neck', [0, H.n, 0]); b.bone('jaw', 'head', H.jaw); b.bone('eyes', 'head', [0, E.y, E.z]); b.bone('pupils', 'eyes', [0, E.y, E.z]); b.bone('dead', 'head', [0, E.y, E.z]); for (const s of SIDES) b.bone('brow' + s, 'head', [SX[s] * E.x, brow, E.z]); };
 
 // ================================================================== LADY TWENTY-ONE: a playing card in a ballgown
 const SKIN = '#ffd9b8', HAIR = '#170f0d';

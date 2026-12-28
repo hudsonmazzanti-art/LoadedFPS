@@ -7,14 +7,14 @@ import * as P from './props.js';
 import { sculpt, stroke, lump } from '../sculpt.js';
 // the fight tells its room what is going on: which third, which game is on stage, how hard things turn
 export const SET = { stage: 0, set: null, turn: 0, film: 0 };
-const go = (o, k, to, dt, r = 3) => (o[k] = (o[k] || 0) + (to - (o[k] || 0)) * Math.min(1, dt * r));
+export const go = (o, k, to, dt, r = 3) => (o[k] = (o[k] || 0) + (to - (o[k] || 0)) * Math.min(1, dt * r));
 // how the lights change as he loses: stage lights up for the second third, then nearly dark and one colour for the last stand
-const LIT = (mid, end) => ({ fight: { amb: [1.05, .74, .66], key: [1.5, .92, .62], glow: 1.15, bulb: 1.35, chase: 2.3, hemi: .98, dir: 1.1, fog: [1.4, .8, .7], tint: [1.08, .92, .84], ...mid }, blackout: { amb: [.46, .30, .42], key: [.95, .52, .42], glow: 1.05, bulb: 1.5, chase: 3.4, hemi: .74, dir: .8, fog: [.6, .4, .6], tint: [1.02, .82, 1], ...end } });
+export const LIT = (mid, end) => ({ fight: { amb: [1.05, .74, .66], key: [1.5, .92, .62], glow: 1.15, bulb: 1.35, chase: 2.3, hemi: .98, dir: 1.1, fog: [1.4, .8, .7], tint: [1.08, .92, .84], ...mid }, blackout: { amb: [.46, .30, .42], key: [.95, .52, .42], glow: 1.05, bulb: 1.5, chase: 3.4, hemi: .74, dir: .8, fog: [.6, .4, .6], tint: [1.02, .82, 1], ...end } });
 const { BR, WD, WDD, CR, GOLD } = P, TAU = Math.PI * 2, H = 9;
-const suitPath = (g, k, x, y, s) => { g.save(); g.translate(x, y); if (k % 4 === 1) g.rotate(Math.PI); g.beginPath(); if (k % 4 === 2) { g.moveTo(0, -s); g.lineTo(s * .7, 0); g.lineTo(0, s); g.lineTo(-s * .7, 0); } else if (k % 4 === 3) { for (const [a, b] of [[0, -.45], [-.45, .15], [.45, .15]]) { g.moveTo(a * s + s * .42, b * s); g.arc(a * s, b * s, s * .42, 0, TAU); } g.rect(-s * .1, 0, s * .2, s * .9); } else { g.moveTo(0, s * .9); g.bezierCurveTo(-s * .5, s * .3, -s, 0, -s * .95, -s * .4); g.bezierCurveTo(-s * .9, -s, -s * .15, -s, 0, -s * .4); g.bezierCurveTo(s * .15, -s, s * .9, -s, s * .95, -s * .4); g.bezierCurveTo(s, 0, s * .5, s * .3, 0, s * .9); } g.fill(); g.restore(); };
-const pattern = (draw, w = 512, h = 512) => T.canvasTex(w, h, draw, { repeat: true });
+export const suitPath = (g, k, x, y, s) => { g.save(); g.translate(x, y); if (k % 4 === 1) g.rotate(Math.PI); g.beginPath(); if (k % 4 === 2) { g.moveTo(0, -s); g.lineTo(s * .7, 0); g.lineTo(0, s); g.lineTo(-s * .7, 0); } else if (k % 4 === 3) { for (const [a, b] of [[0, -.45], [-.45, .15], [.45, .15]]) { g.moveTo(a * s + s * .42, b * s); g.arc(a * s, b * s, s * .42, 0, TAU); } g.rect(-s * .1, 0, s * .2, s * .9); } else { g.moveTo(0, s * .9); g.bezierCurveTo(-s * .5, s * .3, -s, 0, -s * .95, -s * .4); g.bezierCurveTo(-s * .9, -s, -s * .15, -s, 0, -s * .4); g.bezierCurveTo(s * .15, -s, s * .9, -s, s * .95, -s * .4); g.bezierCurveTo(s, 0, s * .5, s * .3, 0, s * .9); } g.fill(); g.restore(); };
+export const pattern = (draw, w = 512, h = 512) => T.canvasTex(w, h, draw, { repeat: true });
 
-function shell(K, sym, o) {
+export function shell(K, sym, o) {
   K.pads = []; K.machines = []; K.aoTop = [5, H, .35]; K.white = o.white ?? .35;
   const sheet = T.signSheet([{ id: 'machine', text: 'Lucky pull', bg: '#ffe9c4', fg: '#c42a1c', sh: '#f3b63a', w: 512, h: 160 }, { id: 'title', text: o.title, bg: o.sign[0], fg: o.sign[1], sh: o.sign[2], w: 1024, h: 210, size: .74 }]); K.rects = sheet.rects; K.track(sheet.t);
   const floor = K.track(pattern(o.floorTex)), wall = K.track(pattern(o.wallTex));
@@ -39,7 +39,7 @@ function shell(K, sym, o) {
 // a row of cartoon punters in the dark, for rooms with an audience
 // one china pig, sculpted in a single piece at a tenth of its size
 let CHINA; const V = v => v.map(n => n * .1), china = () => { CHINA ||= (() => { const S = (P, R, id = 0) => stroke(P.map(V), V(R), { id, per: 3 }), g = sculpt([lump(V([0, .58, -.05]), V([.52, .46, .66])), lump(V([0, .80, .56]), V([.38, .34, .36])), S([[0, .74, .8], [0, .72, 1.02]], [.19, .16]), ...[-1, 1].flatMap(s => [S([[s * .2, 1.0, .5], [s * .32, 1.26, .56]], [.13, .03]), ...[-.38, .34].map(q => S([[s * .27, .4, q], [s * .29, .1, q]], [.16, .13]))])], { cell: .0105, melt: .016, groove: .003, line: .001 }); g.scale(10, 10, 10); return g; })(); return CHINA.clone(); };
-const crowd = (K, pts, seed = 3) => { const r = rng(seed); for (const [x, y, z, ry] of pts) K.at(x, y, z, ry, () => { const c = ['#2b1512', '#3a1a16', '#241310'][r() * 3 | 0], h = .9 + r() * .35; K.lathe(0, 0, 0, [[.42, 0], [.46, h * .5], [.30, h * .90], [.19, h], [.32, h + .2], [.32, h + .4], [.19, h + .58], [0, h + .64]], c, { seg: 10 }); if (r() < .4) { K.cyl(0, h + .5, 0, .46, .05, c, { seg: 12 }); K.cyl(0, h + .5, 0, .28, .4, c, { seg: 12 }); } for (const s of [-1, 1]) { K.ball(s * .12, h + .34, .28, .085, '#fff4d8', { glow: .9, seg: 8, vseg: 6 }); K.ball(s * .12 + .015, h + .33, .345, .042, '#170f0d', { seg: 6, vseg: 5 }); } }); };
+export const crowd = (K, pts, seed = 3) => { const r = rng(seed); for (const [x, y, z, ry] of pts) K.at(x, y, z, ry, () => { const c = ['#2b1512', '#3a1a16', '#241310'][r() * 3 | 0], h = .9 + r() * .35; K.lathe(0, 0, 0, [[.42, 0], [.46, h * .5], [.30, h * .90], [.19, h], [.32, h + .2], [.32, h + .4], [.19, h + .58], [0, h + .64]], c, { seg: 10 }); if (r() < .4) { K.cyl(0, h + .5, 0, .46, .05, c, { seg: 12 }); K.cyl(0, h + .5, 0, .28, .4, c, { seg: 12 }); } for (const s of [-1, 1]) { K.ball(s * .12, h + .34, .28, .085, '#fff4d8', { glow: .9, seg: 8, vseg: 6 }); K.ball(s * .12 + .015, h + .33, .345, .042, '#170f0d', { seg: 6, vseg: 5 }); } }); };
 
 // ------------------------------------------------------------------ 1. The Wheel Room (the arena floor is the wheel)
 export function wheelroom(K, sym) {

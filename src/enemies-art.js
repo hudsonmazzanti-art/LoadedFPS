@@ -15,9 +15,13 @@ import { mimic, balloon, magician, cup, twin } from './enemies/tricks.js';
 import { pig, duck, bubbly } from './enemies/treats.js';
 import { pitboss, onearm } from './enemies/bosses.js';
 import { queen, piggy, house } from './enemies/headliners.js';
+import { lou } from './alts/lou-art.js';
+import { jack } from './alts/jack-art.js';
+import { nine } from './alts/nine-art.js';
+import { slim } from './alts/slim-art.js';
 
 const { THREE, Rig, Builder, makeMaterial, clamp, smooth, TAU } = K;
-const DEFS = { stacker, dealer, dicer, eye, bouncer, joker, bandit, waiter, roly, shark, wheelie, mimic, balloon, magician, cup, twin, pig, duck, bubbly, pitboss, onearm, queen, piggy, house };
+const DEFS = { stacker, dealer, dicer, eye, bouncer, joker, bandit, waiter, roly, shark, wheelie, mimic, balloon, magician, cup, twin, pig, duck, bubbly, pitboss, onearm, queen, piggy, house, lou, jack, nine, slim };
 const TPL = {};
 const EMPTY = {};
 const BEAT = 124 / 60; // everybody bounces to the band

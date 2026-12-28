@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { PAL } from './config.js';
 import { GREEN, coinMesh } from './boss-acts.js';
 import { geo, lam, basic } from './boss-games.js';
+import { ALT } from './alts/index.js';
 const V = () => new THREE.Vector3(), a = V(), b = V(), c = V(), TAU = Math.PI * 2, SWEEP = .75, DEEP = '#37c5e8';
 // near / far: how willing he is at that distance. from: the third of the fight it first turns up in
 export function bossBrains(H) {
@@ -62,12 +63,13 @@ export function bossBrains(H) {
       flood: { w: 1, go: 1, set: 'hilo', act: (e, g) => acts(g).flood({ T: 2.8 }) },
     },
   };
+  for (const p of Object.values(ALT)) { MOVES[p.type] = p.moves({ ...H, ram, ring, web, every, stage, acts, aimY, still }); }
   for (const k in MOVES.house) if (MOVES.house[k].set) MOVES.house[k].ok = (e, g) => { const s = MOVES.house[k].set; return g.show?.allIn ? k !== 'towers' && !(g.show.kind === 'last') : g.show?.kind === s; };
-  const NEAR = { pitboss: ['slam', 'spin', 'roll', 'bars'], piggy: ['leap', 'burst', 'flood', 'pinball', 'coins'] }, REST = { pitboss: [1.3, 2.1], onearm: [1.4, 2.2], queen: [1.1, 1.8], piggy: [1.1, 1.8], house: [1, 1.6] };
+  const NEAR = { pitboss: ['slam', 'spin', 'roll', 'bars'], piggy: ['leap', 'burst', 'flood', 'pinball', 'coins'] }, REST = { pitboss: [1.3, 2.1], onearm: [1.4, 2.2], queen: [1.1, 1.8], piggy: [1.1, 1.8], house: [1, 1.6] }; for (const p of Object.values(ALT)) { REST[p.type] = p.rest || [1.2, 2]; if (p.near) NEAR[p.type] = p.near; }
 
   function think(e, g, dt, d) {
     const M = MOVES[e.type], D = e.s.data, s = stage(g);
-    if (e.mode === 'move') { D.attack = null; if (e.type === 'queen' || e.type === 'house') keepRange(e, g, e.speed * (s ? 1.25 : 1), dt, 6, 13); else chase(e, g, e.speed * (s ? 1.35 : 1), dt);
+    if (e.mode === 'move') { D.attack = null; if (e.type === 'queen' || e.type === 'house' || ALT[e.type]?.range) keepRange(e, g, e.speed * (s ? 1.25 : 1), dt, 6, 13); else chase(e, g, e.speed * (s ? 1.35 : 1), dt);
       if (e.cd < 0 && g.show && !g.show.acts.busy) { const all = Object.keys(M), k = fresh(e, NEAR[e.type] || all, all, d, g), m = M[k]; e.next = k; D.attack = k; e.n = 0; e.beamT = 0; setMode(e, 'windup', m.w * (s > 1 && !m.act ? .92 : 1)); g.sfx('warning', e.pos); g.sfx('boss_talk_' + e.type, e.pos, .7); cue(e, g, k, e.stT + (m.act ? 1 : 0)); m.warn?.(e, g); m.act?.(e, g); } }
     else if (e.mode === 'windup') { const m = M[e.next]; if (m.lock && e.lockY == null && e.st > e.stT - .75) { e.lockY = aimY(e, g); g.sfx('reel_stop', e.pos, .7, 1.5); } if (e.next === 'pinball') { still(e, g, dt); e.yaw += angDiff(e.yaw, e.lockY) * Math.min(1, dt * 8); } else windup(e, g, dt); if (e.st >= e.stT) { setMode(e, 'attack', m.go); e.n = 0; e.hitDone = false; e.y0 = e.lockY ?? aimY(e, g); if (m.lock) e.yaw = e.y0; m.start?.(e, g, d); } }
     else { const m = M[e.next]; if (!m?.tick || m.act) still(e, g, dt); m?.tick?.(e, g, dt, d); if (e.st >= e.stT && !(m?.act && g.show?.acts.busy && e.st < 12)) { e.ballistic = false; e.nx = 0; D.attack = null; setMode(e, 'move', 1); e.cd = rnd(...REST[e.type]) * (s ? .8 : 1); } }
@@ -145,6 +147,7 @@ export function bossBrains(H) {
   }
   const back = (e, g, l) => { const s = stage(g); if (e.summon < s && s < 3) { e.summon = s; g.summon(l[s - 1]); g.sfx('boss_roar', e.pos); } };
   return {
+    ...Object.fromEntries(Object.values(ALT).map(p => [p.type, (e, g, dt, d) => { if (e.mode === 'move' && p.back) back(e, g, p.back); think(e, g, dt, d); p.also?.(e, g, dt, d); }])),
     pitboss(e, g, dt, d) { if (e.mode === 'move') back(e, g, [['stacker', 'dealer'], ['stacker', 'stacker']]); think(e, g, dt, d); },
     onearm(e, g, dt, d) { if (e.mode === 'move') back(e, g, [['bandit', 'dicer'], ['dicer', 'dicer']]); onearm(e, g, dt, d); },
     queen: think,

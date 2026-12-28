@@ -135,6 +135,11 @@ export const ENEMIES = {
   onearm:  { name: 'The One-Armed Bandit', hp: 5200,  speed: 1.7, dmg: 16, chips: 600,  radius: 1.6, height: 5.0, head: { y: 4.40, r: .60 }, boss: true },
   queen:   { name: 'Lady Twenty-One',      hp: 9000,  speed: 2.8, dmg: 13, chips: 900,  radius: 1.3, height: 5.0, head: { y: 4.05, r: .60 }, boss: true },
   piggy:   { name: 'The Piggy Banker',     hp: 14500, speed: 2.6, dmg: 13.5, chips: 1400, radius: 1.9, height: 4.6, head: { y: 3.10, r: .80 }, boss: true },
+  // the other boss of waves 5, 10, 15 and 20
+  lou:     { name: 'Longshot Lou',         hp: 2600,  speed: 3.0, dmg: 12, chips: 350,  radius: 1.3, height: 4.4, head: { y: 3.72, r: .55 }, boss: true },
+  jack:    { name: 'Bumper Jack',          hp: 5200,  speed: 1.9, dmg: 16, chips: 600,  radius: 1.6, height: 5.0, head: { y: 4.10, r: .70 }, boss: true },
+  nine:    { name: 'Count Nine',           hp: 9000,  speed: 2.8, dmg: 13, chips: 900,  radius: 1.3, height: 5.0, head: { y: 3.95, r: .60 }, boss: true },
+  slim:    { name: 'Slim Chance',          hp: 14500, speed: 2.4, dmg: 13.5, chips: 1400, radius: 1.3, height: 5.4, head: { y: 4.20, r: .60 }, boss: true },
   house:   { name: 'The House',            hp: 24000, speed: 2.6, dmg: 15, chips: 5000, radius: 1.3, height: 6.0, head: { y: 4.70, r: .85 }, boss: true },
 };
 // ---------------------------------------------------------------- The run: 25 waves, a boss every fifth
@@ -147,7 +152,16 @@ export const BOSSES = [
   { type: 'piggy',   map: 'bankroom',  game: ['hilo'],  cap: .31 },
   { type: 'house',   map: 'stage',     game: ['wheel', 'slots', 'cards', 'hilo'], cap: .19 },
 ];
-export const bossAt = w => w % 5 === 0 ? BOSSES[Math.min(BOSSES.length, w / 5) - 1] : null;
+// the other boss of the same wave. CAST says who is on tonight, chosen once a run. You meet the new one after beating the old one
+export const ALTS = [
+  { type: 'lou',     map: 'paddock',   game: ['race'],  cap: .31 },
+  { type: 'jack',    map: 'playfield', game: ['ball'],  cap: .31 },
+  { type: 'nine',    map: 'midnight', game: ['nines'], cap: .31 },
+  { type: 'slim',    map: 'studio',   game: ['green'], cap: .31 },
+];
+export const CAST = [];
+export const bossAt = w => w % 5 === 0 ? CAST[w / 5 - 1] || BOSSES[Math.min(BOSSES.length, w / 5) - 1] : null;
+export function castRun(save, rnd = Math.random) { BOSSES.forEach((b, i) => { const a = ALTS[i], open = a && save?.runs > 0 && (save.beat?.[b.type] || save.best?.wave > i * 5 + 5); CAST[i] = open && rnd() < .5 ? a : null; }); }
 export const MAPS = [
   { id: 'lounge',  name: 'The Sunburst Lounge' },
   { id: 'vault',   name: 'The Count Room' },
@@ -162,6 +176,11 @@ export const MAPS = [
   { id: 'hotel',     name: 'The Grand Hotel',     big: true },
   { id: 'showboat',  name: 'The Showboat',        big: true },
   { id: 'backhouse', name: 'Back of House',       big: true },
+  // rooms of the stand-in bosses. Last, so that the numbers above stay put
+  { id: 'paddock',   name: 'The Homestretch',     boss: true },
+  { id: 'playfield', name: 'The Pinball Parlour', boss: true },
+  { id: 'midnight', name: 'The Midnight Room', boss: true },
+  { id: 'studio',    name: 'Studio Seven',        boss: true },
 ];
 export const mapIndex = id => MAPS.findIndex(m => m.id === id);
 // plan: five room ids, one an act, made fresh for every run. Without one it is the old order

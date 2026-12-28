@@ -5,6 +5,7 @@ import { SET } from './world/bossrooms.js';
 import { bossReel } from './enemies/bosses.js';
 import { Acts, coinMesh, GREEN } from './boss-acts.js';
 import { stageOf } from './enemies/bosskit.js';
+import { ALT } from './alts/index.js';
 
 const V = () => new THREE.Vector3(), a = V(), b = V(), TAU = Math.PI * 2, rnd = (l, h) => l + Math.random() * (h - l), pick = x => x[Math.random() * x.length | 0], clamp = (x, l, h) => Math.max(l, Math.min(h, x));
 const INK = '#1d0f0c', IVORY = '#fff6df', FONT = "'Bowlby One','Arial Black',Impact,sans-serif";
@@ -235,20 +236,21 @@ const q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), e1 = new THREE.E
 const GAMES = { wheel: Wheel, slots: Slots, cards: Cards, hilo: HiLo, pads: Pads, lady: Lady, last: Last };
 export const GAME_NAME = { wheel: 'Roulette', slots: 'Slots', cards: 'Twenty-one', hilo: 'Higher or lower', pads: 'All in', lady: 'Find the lady', last: 'The last chip' };
 export const GAME_HOW = { wheel: 'Dodge, then stand in the glow', slots: 'Dodge, then stop a reel. Three alike', cards: 'Shoot cards. Do not go over 21', hilo: 'Climb for higher, stay low for lower', pads: 'Stand on the number he rolls', lady: 'Watch the queen, then walk into her', last: 'Carry it to the light. Three times' };
+for (const p of Object.values(ALT)) { const k = p.key; GAMES[k] = p.game(Turns, { paint, basic, lam, geo, marker, label, rnd, pick, clamp, FONT, INK, IVORY }); GAME_NAME[k] = p.name; GAME_HOW[k] = p.how; }
 const shield = () => { const m = new THREE.Mesh(geo('shield', () => new THREE.TorusGeometry(1, .05, 8, 48).rotateX(Math.PI / 2)), basic('shield', { map: paint('shield', 256, 16, (x, w, h) => { for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? '#e2ad45' : '#c4301f'; x.fillRect(i * w / 8, 0, w / 8, h); } }) })); return m; };
 
 // ------------------------------------------------------------------ the show: patter -> game -> open season -> patter
 export class BossShow {
   constructor(g, e, def) {
     this.g = g; this.e = e; this.def = def; this.level = 0; this.wins = 0; this.losses = 0; this.state = 'patter'; this.t = 3; this.game = null; this.final = def.type === 'house'; this.order = def.game.slice(); if (this.final) for (let i = 3; i > 0; i--) { const j = Math.random() * (i + 1) | 0;[this.order[i], this.order[j]] = [this.order[j], this.order[i]]; }
-    if (['queen', 'piggy', 'house'].includes(def.type)) g.queue = g.queue.filter(t => t !== 'bouncer' && t !== 'joker').slice(0, 4); // the late bosses are busy enough on their own
-    e.guard = true; e.open = 0; e.daze = 0; e.floor = e.maxHp * .02; this.acts = new Acts(g); this.base = { pitboss: 1.2, onearm: 1.15, queen: 1.2, piggy: 1.2, house: 1.12 }[def.type] || 1; e.size = this.base; Object.assign(e.s.data, { ruin: 0, mood: null, taunt: 0, piglet: 0, puff: 0 }); this.ruin = 0; this.moodT = 0; SET.stage = 0; SET.set = null; SET.turn = 0; if (def.type === 'pitboss' && g.world.group) { this.disc = g.world.group.getObjectByName('wheelfloor'); if (!this.disc) { this.disc = wheelFloor(); g.world.group.add(this.disc); } } if (def.game[0] === 'hilo' || this.final) this.acts.high = [-1, 1].flatMap(x => [-1, 1].map(z => [x * 15.1, z * 15.1, 1.2])); this.rings = [0].map(() => { const m = shield(); g.scene.add(m); return m; }); this.text = '';
+    if (['queen', 'piggy', 'house', 'nine', 'slim'].includes(def.type)) g.queue = g.queue.filter(t => t !== 'bouncer' && t !== 'joker').slice(0, 4); // the late bosses are busy enough on their own
+    e.guard = true; e.open = 0; e.daze = 0; e.floor = e.maxHp * .02; this.acts = new Acts(g); this.base = { pitboss: 1.2, onearm: 1.15, queen: 1.2, piggy: 1.2, house: 1.12 }[def.type] || ALT[def.type]?.base || 1; e.size = this.base; Object.assign(e.s.data, { ruin: 0, mood: null, taunt: 0, piglet: 0, puff: 0 }); this.ruin = 0; this.moodT = 0; SET.stage = 0; SET.set = null; SET.turn = 0; if (def.type === 'pitboss' && g.world.group) { this.disc = g.world.group.getObjectByName('wheelfloor'); if (!this.disc) { this.disc = wheelFloor(); g.world.group.add(this.disc); } } if (def.game[0] === 'hilo' || this.final) this.acts.high = [-1, 1].flatMap(x => [-1, 1].map(z => [x * 15.1, z * 15.1, 1.2])); this.rings = [0].map(() => { const m = shield(); g.scene.add(m); return m; }); this.text = '';
   }
   get stage() { return this.final ? (this.wins > 3 ? 2 : this.wins > 1 ? 1 : 0) : Math.min(2, this.wins); }
   get allIn() { return this.final && this.wins >= 4; }
   next() { return this.allIn ? (this.wins > 4 ? 'last' : 'pads') : this.def.type === 'queen' && this.wins > 1 ? 'lady' : this.order[(this.final ? this.wins : 0) % this.order.length]; }
   begin() {
-    const g = this.g, e = this.e, k = this.next(), lv = this.final ? (this.allIn ? this.wins - 4 : 2) : this.wins + (this.def.type === 'pitboss' || this.def.type === 'onearm' ? 0 : this.def.type === 'queen' ? 1 : 1); this.kind = k; SET.set = this.final ? k : null; e.s.data.taunt = 0; this.game = new GAMES[k](g, Math.max(0, lv - (this.streak || 0))); this.state = 'game';
+    const g = this.g, e = this.e, k = this.next(), lv = this.final ? (this.allIn ? this.wins - 4 : 2) : this.wins + (this.def.type === 'pitboss' || this.def.type === 'onearm' || ALT[this.def.type] ? 0 : this.def.type === 'queen' ? 1 : 1); this.kind = k; SET.set = this.final ? k : null; e.s.data.taunt = 0; this.game = new GAMES[k](g, Math.max(0, lv - (this.streak || 0))); this.state = 'game';
     if (this.kind !== this.told) { this.told = k; g.ui.toast(`${GAME_NAME[k]}: ${GAME_HOW[k]}`, 'gold'); } g.sfx('wheel_win', null, .7, .8);
   }
   end(result) {
@@ -272,12 +274,12 @@ export class BossShow {
     if (this.allIn && !this.allInDone) { this.allInDone = true; e.size = 1.5; g.world.setMood('jackpot'); g.after(.7, () => { if (g.boss === e) g.world.setMood(this.tone); }); g.audio.setMusic('allin'); g.addShake(2); g.fx.explosion(a.copy(e.pos).setY(2), 7, PAL.mustard); this.t = 3.4; } }
   // furniture that turns up as the fight goes on
   scenery() {
-    const k = this.def.type, A = this.acts; if (k === 'piggy') { if (this.stage === 1) { const l = [[-8.5, 1.5, 1.15], [8.5, 1.5, 1.15]]; A.rise(l, { T: 1.3, hold: 1e6, w: 3.4, skin: '#1c8a62', k: 0 }); A.high.push(...l); } if (this.stage === 2) { this.e.size = .62; this.e.s.data.piglet = 1; } }
+    const k = this.def.type, A = this.acts; ALT[k]?.scenery?.(this); if (k === 'piggy') { if (this.stage === 1) { const l = [[-8.5, 1.5, 1.15], [8.5, 1.5, 1.15]]; A.rise(l, { T: 1.3, hold: 1e6, w: 3.4, skin: '#1c8a62', k: 0 }); A.high.push(...l); } if (this.stage === 2) { this.e.size = .62; this.e.s.data.piglet = 1; } }
   }
   update(dt) {
     const g = this.g, e = this.e; if (e.dead) return this.clear(); if (this.gone) return; this.acts.update(dt); if (e.dead || this.gone) return; const D = e.s.data; if ((this.moodT -= dt) <= 0) { this.mood = this.stage > 1 ? 'mad' : null; if (this.state !== 'patter') D.taunt = 0; } D.mood = this.mood; { const k = stageOf(e.hp / e.maxHp + .004); if (!this.final && k > this.ruin) this.crumble(k); }
     if (this.disc) { const w = this.state === 'game' && this.stage > 0 ? .15 * (this.wins % 2 ? 1 : -1) : 0; this.dw = (this.dw || 0) + (w - (this.dw || 0)) * Math.min(1, dt * 1.5); const q = this.dw * dt, p = g.player; this.disc.rotation.y += q; if (Math.abs(q) > 1e-6 && p.grounded && p.pos.y < .3 && Math.hypot(p.pos.x, p.pos.z) < 15.3) { const c = Math.cos(q), s = Math.sin(q), x = p.pos.x; p.pos.x = x * c + p.pos.z * s; p.pos.z = p.pos.z * c - x * s; g.space.pushOut(p.pos, .38, 1.75); } } if (this.gone) return; if (e.spawnT <= 1) { this.pose(dt); return; }
-    if (this.state === 'patter') { this.text = this.allIn ? 'All in!' : this.wins || this.losses ? 'Shielded' : `Beat it at ${this.final ? 'its games' : GAME_NAME[this.next()].toLowerCase()}`; if ((this.t -= dt) <= 0 && !g.player.dead && ((e.mode === 'move' && !(e.daze > 0) && !this.acts.busy) || this.t < -9) && !g.shots.some(s => s.mortar)) this.begin(); } // he finishes his attack first
+    if (this.state === 'patter') { this.text = this.allIn ? 'All in!' : this.wins || this.losses ? 'Shielded' : `Beat ${ALT[g.boss?.type] ? 'him' : 'it'} at ${this.final ? 'its games' : GAME_NAME[this.next()].toLowerCase()}`; if ((this.t -= dt) <= 0 && !g.player.dead && ((e.mode === 'move' && !(e.daze > 0) && !this.acts.busy) || this.t < -9) && !g.shots.some(s => s.mortar)) this.begin(); } // he finishes his attack first
     else if (this.state === 'game') { const r = this.game.update(dt); if (e.dead || this.gone) return; this.text = this.game.text; if (r && !g.player.dead) this.end(r); }
     else { this.t -= dt; e.open = this.t; this.text = `Hit it! ${Math.max(0, Math.ceil(this.t))}`; if ((this.spark = (this.spark || 0) - dt) <= 0) { this.spark = .25; const q = g.time * 5; g.fx.sparkle(a.set(e.pos.x + Math.sin(q) * e.r, e.pos.y + e.h + .3, e.pos.z + Math.cos(q) * e.r), PAL.mustard); } if (this.t <= 0 || (e.floor > 0 && e.hp <= e.floor + 1 && this.t < (this.final ? 4.2 : 9))) this.shut(); }
     this.pose(dt);
