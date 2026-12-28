@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { Kit, loungeMaterial, xf, ball, torus, lathe, plate, hose } from '../weapons/kit.js';
 import { addDie } from '../weapons/guns.js';
-import { sleeve } from '../weapons/hands.js';
+import { sleeve, glove } from '../weapons/hands.js';
 import { eyes, hump } from '../weapons/critters.js';
 
 const PI = Math.PI, clamp = (x, a, b) => x < a ? a : x > b ? b : x, ease = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, back = x => { x = clamp(x, 0, 1) - 1; return 1 + 2.7 * x * x * x + 1.7 * x * x; };
@@ -22,11 +22,8 @@ export const HANDS = { thr: 9, side: 0, busy: false, back: 1, cash: 9, win: 9, o
 
 /** an open, gloved, upturned palm. s: +1 right, -1 left. Centre of the palm at x,y,z */
 function palm(K, part, s, x, y, z, r = 1) {
-  const A = (g, f = 'glove') => K.add(part, xf(xf(g, 0, 0, 0, 0, -.18 * s, .10 * s, r), x, y, z), f), P = (w, ...q) => A(hose(q.map(a => [a[0] * s, a[1], a[2]]), w, 7, 3));
-  A(xf(ball(.046, 14, 9), 0, -.018, .006, 0, 0, 0, 1.12, .52, 1.12));
-  for (let i = 0; i < 3; i++) { const q = -.032 + i * .032; P([.0175, .0170, .0162, .0142], [q, -.014, -.030], [q * 1.22, -.006, -.066], [q * 1.28, .014, -.090], [q * 1.16, .040, -.094]); }
-  P([.0185, .0178, .0165, .0145], [-.040, -.016, .016], [-.068, -.002, .000], [-.080, .020, -.016], [-.070, .042, -.026]); // thumb points to the middle
-  for (let i = -1; i < 2; i++) K.add(part, xf(xf(hose([[i * .018, -.0415, -.004], [i * .017, -.0425, .014], [i * .015, -.0405, .032]], [.0013, .0027, .0013], 5, 2, 1), 0, 0, 0, 0, -.18 * s, .10 * s, r), x, y, z), 'gloveD');
+  const M = a => [a[0] * s, a[1], a[2]], fs = [-1, 0, 1].map(i => [[i * .026, -.016, -.022], [i * .032, -.008, -.062], [i * .034, .012, -.090], [i * .031, .038, -.098]].map(M));
+  K.add(part, xf(xf(glove([[0, -.018, .004], [.050, .025, .046]], [[0, -.018, .014], [.010, -.024, .038], [.030, -.054, .080]].map(M), fs, [[-.036, -.016, .018], [-.066, -.004, .000], [-.080, .018, -.014], [-.072, .042, -.024]].map(M), 1.08), 0, 0, 0, 0, -.18 * s, .10 * s, r), x, y, z), 'glove');
   const to = [x + .097 * s, y - .20, z + .30], arm = 'a' + (s > 0 ? 'R' : 'L'); K.part(arm, ...to); sleeve(K, part, arm, [x + .012 * s, y - .022 * r, z + .036 * r], to, 1.12 * r); K.spot(s > 0 ? 'handR' : 'handL', part, x + .046 * s, y - .02, z + .02); K.spot(s > 0 ? 'ringR' : 'ringL', part, x + .036 * s, y + .004, z - .062);
 }
 // the tap target: never drawn, only its bounds are used
