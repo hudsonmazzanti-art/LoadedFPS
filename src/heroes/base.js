@@ -15,6 +15,7 @@ export class Hero {
   beginReload(first) { return false; }
   tap() { return false; }    // the thing in your hand was tapped (R on a keyboard)
   volley(cfg, gun, o, d, muzzle) { return false; } // fire: eye position, aim direction, muzzle position. All world space, do not keep the vectors
+  wants(cfg, o, d) { return null; } // autofire for something held close: true or false. null means look under the crosshair as always
   modDamage(e, dm, kind) { return dm; }
   onKill(e, kind) {}
   onHurt(dm) {}

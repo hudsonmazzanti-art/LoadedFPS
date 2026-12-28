@@ -87,7 +87,7 @@ const game = (Turns, h) => class Nines extends Turns {
     if (this.phase === 2) { const { a: A, b: B, p: [p, q] } = this.sw, k = smooth((this.t - .45) / .95), z = sin(k * PI) * .9; A.x = p[0] + (q[0] - p[0]) * k; A.y = p[1] + (q[1] - p[1]) * k; B.x = q[0] + (p[0] - q[0]) * k; B.y = q[1] + (p[1] - q[1]) * k; A.G.position.set(A.x, A.y, z); B.G.position.set(B.x, B.y, -z * .7); if (this.t > 1.5) { this.spot(A, ...q); this.spot(B, ...p); this.phase = 1; this.t = 0; this.text = 'Shoot two that make nine'; } return; }
     const left = 14 - this.t, s = Math.ceil(left); if (s < 4 && s !== this.n) { this.n = s; if (s > 0) g.sfx('ui_tap', null, .7, .9 + (3 - s) * .15); } if (left < 0) { this.first = null; this.bad('Too slow'); }
   }
-  want() { if (!this.quiet) return null; const P = this.R.position, me = this.g.gun.cfg.melee ? 3.6 : 7, go = { x: P.x + sin(this.yaw) * me, z: P.z + cos(this.yaw) * me }; if (this.phase !== 1 || this.over) return { aim: null, calm: true, go }; const f = this.first, c = f ? this.cs.find(q => !q.done && q.n === 9 - f.n) : this.cs.find(q => !q.done); return c ? { aim: c.p, calm: true, go } : null; }
+  want() { if (!this.quiet) return null; const P = this.R.position, me = (this.g.gun.cfg.melee || this.g.gun.cfg.close) ? 3.6 : 7, go = { x: P.x + sin(this.yaw) * me, z: P.z + cos(this.yaw) * me }; if (this.phase !== 1 || this.over) return { aim: null, calm: true, go }; const f = this.first, c = f ? this.cs.find(q => !q.done && q.n === 9 - f.n) : this.cs.find(q => !q.done); return c ? { aim: c.p, calm: true, go } : null; }
 };
 
 export const nine = {
