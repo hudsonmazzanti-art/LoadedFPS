@@ -1,12 +1,12 @@
 // Puts the band on the clock: follows the fight, changes tunes on the beat, and keeps the voice count small.
 import { MIX, BUS, BUSES } from './band.js';
 import { song, chorus, fresh, plan, fold } from './score.js';
-import { MAPS, BOSSES } from '../config.js';
+import { MAPS, BOSSES, ALTS } from '../config.js';
 const LIFT = 2, MAX = 24, semis = n => Math.pow(2, n / 12);
 const SOFT = { ride: 1, chick: 1, stir: 1, brush: 1, wood: 1, ban: 1 }, STATE = { menu: 'menu', shop: 'shop', table: 'table', results: 'lose', win: 'win', lose: 'lose' };
 // which tune belongs to a room or a boss. New ones take a spare tune, in the order they are listed in config.js
 const OWN = {}, give = (ids, spare, n) => { let k = 0; for (const id of ids) if (!OWN[id]) OWN[id] = song(id) ? id : spare + (k++ % n + 1); };
-export function tuneOf(id) { if (!Object.keys(OWN).length) { give(MAPS.filter(m => !m.boss).map(m => m.id), 'room', 5); give(BOSSES.map(b => b.type), 'boss', 5); } return OWN[id] || (song(id) ? id : null); }
+export function tuneOf(id) { if (!Object.keys(OWN).length) { give(MAPS.filter(m => !m.boss).map(m => m.id), 'room', 5); give([...BOSSES, ...ALTS].map(b => b.type), 'boss', 5); } return OWN[id] || (song(id) ? id : null); }
 const pitched = new Set(['bass', 'tuba', 'pno', 'ban', 'piz', 'vib', 'clar', 'tpt', 'hat', 'tbn', 'bari', 'brass', 'xyl']), IX = Object.fromEntries([...pitched].map((k, i) => [k, i]));
 
 /** h: {ctx, samples, out (record filter in), duck, track(src, nodes, end), muffle (its cutoff)} */

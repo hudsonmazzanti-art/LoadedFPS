@@ -19,7 +19,7 @@ import { Game } from './game.js';
 import { HEROES } from './heroes/index.js';
 import { heroRank, perkCost, perkOpen, stakeOpen, weaponOpen, compOpen } from './progress.js';
 import * as PROG from './progress.js';
-import { prewarmProps, GEOprewarmPropspropMeshes } from './charm-kit.js';
+import { propMeshes, GEO } from './charm-kit.js';
 import { createPickup, createProjectile } from './weapons-art.js';
 import { weaponsOf } from './heroes/index.js';
 import * as CARDS from './cards.js';
