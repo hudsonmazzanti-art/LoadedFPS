@@ -131,7 +131,7 @@ export class Game {
     this.scene.add(model.root); model.root.scale.setScalar(1); this.enemies.push(e); this.sync(e, 0);
     if (!cfg.boss && cfg.cost && !plain && w > 3 && Math.random() < (this.modIs('vip') ? .5 : Math.min(.12, .03 + w * .009) * (this.stake > 3 ? 2 : 1) * (this.boss ? .4 : 1))) this.vip(e);
     this.sfx('enemy_spawn', e.pos, .6); this.fx.ring(v1.copy(e.pos).setY(e.pos.y + .1), cfg.boss ? 4 : 1.4, cfg.boss ? PAL.red : PAL.orange, .5);
-    if (cfg.boss) { this.boss = e; this.show?.clear(); this.show = new BossShow(this, e, bossAt(w) || { type, game: ['wheel'], cap: .3 }); this.sfx('boss_roar', e.pos); } if (TREAT[type] && !this.modIs('gold') && !(type === 'duck' && at)) { this.ui.toast(TREAT[type], 'gold'); if (type !== 'bandit') this.sfx('foe_treat', e.pos, .6); } return e;
+    if (cfg.boss) { this.boss = e; this.show?.clear(); this.show = new BossShow(this, e, bossAt(w) || { type, game: ['wheel'], cap: .3 }); this.sfx('boss_roar', e.pos); } if (TREAT[type] && !this.modIs('gold') && !(type === 'duck' && at)) { this.ui.toast(TREAT[type], 'gold'); if (type !== 'bandit') this.sfx('foe_treat', e.pos, .6); } const met = this.save.met ||= {}; if (MEET[type] && !met[type]) { met[type] = 1; this.after(.6, () => this.ui.toast(MEET[type], 'info')); } return e;
   }
   summon(list) { for (const t of list) this.spawn(t); }
   freeEnemy(e) { if (e.hat) { this.kit.free(e.vip === 'fast' ? 'bolt' : 'crown', e.hat); e.hat = null; } if (e.vip) { e.vip = null; this.tint(e); e.model.root.scale.setScalar(1); } if (e.gold !== undefined) this.kit.ungild(e); this.scene.remove(e.model.root); (this.pool[e.type] ||= []).push(e.model); for (const q of e.rings) this.dropRing(q); e.rings.length = 0; }
@@ -418,7 +418,7 @@ export class Game {
   // ----------------------------------------------------------------- hostile fire
   getShot(kind) { const m = this.shotPool[kind]?.pop() || createProjectile(kind); this.scene.add(m); m.visible = true; const s = { kind, m, pos: V(), vel: V(), dmg: 0, life: 4, r: .3, g: 0, mine: false, t: 0 }; this.shots.push(s); return s; }
   freeShot(s) { this.scene.remove(s.m); s.m.scale.setScalar(1); (this.shotPool[s.kind] ||= []).push(s.m); }
-  enemyShot(kind, pos, vel, dmg) { if (this.shots.length > 110) return; const s = this.getShot(kind); s.by = this.by; s.pos.copy(pos); s.vel.copy(vel); s.dmg = dmg; s.life = 4; s.r = kind === 'ball' || kind === 'chip' ? .34 : .28; s.m.position.copy(pos); }
+  enemyShot(kind, pos, vel, dmg) { if (this.shots.length > 110) return; const s = this.getShot(kind); s.by = this.by; s.pos.copy(pos); s.vel.copy(vel); s.dmg = dmg; s.life = 4; s.r = kind === 'ball' || kind === 'chip' ? .34 : .28; if (this.by && !this.by.cfg.boss) s.m.scale.setScalar(1.3); s.m.position.copy(pos); }
   mortar(x, z, R, t, dmg, from) { if (this.shots.length > 105) return; const b = this.world.bounds; x = clamp(x, b.minX + .5, b.maxX - .5); z = clamp(z, b.minZ + .5, b.maxZ - .5); this.fx.telegraph(x, z, R, t); const s = this.getShot('die'); s.by = this.by; s.mortar = true; s.pos.set(from.pos.x, from.pos.y + 4.6, from.pos.z); s.g = 18; s.vel.set((x - s.pos.x) / t, (-s.pos.y + .5 * 18 * t * t) / t, (z - s.pos.z) / t); s.life = t; s.R = R; s.dmg = dmg; }
   updShots(dt, edt) {
     const p = this.player, cy = p.pos.y + .95; for (let i = this.shots.length - 1; i >= 0; i--) { const s = this.shots[i], d = s.mine ? dt : edt; s.life -= d; s.t += d; s.vel.y -= s.g * d; const l = s.vel.length(), st = l * d; let dead = false;
@@ -592,6 +592,7 @@ export class Game {
     this.audio.setIntensity(this.state === 'fight' ? clamp(.25 + this.heat * .075, 0, 1) : .2); if (this._low !== (h.low * 10 | 0)) { this._low = h.low * 10 | 0; this.audio.setLowHealth(p.dead ? 0 : h.low); }
   }
 }
+const MEET = { waiter: 'Waiter. He heals the others', roly: 'Roulette Ball. Stay off its line', shark: 'Card Shark. Hit it when it lands', balloon: 'Bomb Balloon. Pop it over the crowd', wheelie: 'Prize Wheel. Watch the pointer', mimic: 'That heap of chips just blinked', magician: 'Magician. Remember his cup', twin: 'The Pair. Drop them together' }; // said once, the first time ever
 const TREAT = { bandit: 'Bandit loose. Shoot the chips out of it', pig: 'Golden piggy. Break it open', duck: 'Duck shoot. Hit all five', bubbly: 'Bubbly is here. Pop him in the crowd' };
 const SQUADS = [
   ['bouncer', 'waiter', 'stacker'], ['waiter', 'stacker', 'stacker', 'dicer'], ['roly', 'dealer', 'dealer'], ['shark', 'stacker', 'stacker'], ['shark', 'dealer', 'eye'], ['balloon', 'stacker', 'stacker', 'stacker'], ['balloon', 'dealer', 'dealer'], ['wheelie', 'roly', 'waiter'], ['wheelie', 'shark'], ['mimic', 'joker'], ['magician', 'waiter', 'dealer'], ['twin', 'waiter'], ['twin', 'balloon'], ['bouncer', 'shark', 'waiter'], ['magician', 'roly', 'roly'],
