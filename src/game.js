@@ -56,7 +56,7 @@ export class Game {
     this.hero.start(); this.recalc(); this.player.hp = this.stat.maxHp; this.slots = [this.newGun(HR.weapon)]; this.cur = 0; this.hero.arm(); this.plan = planRun(!S.runs, hasMap); this.mapIdx = -1; this.loadMap(mapAt(1, this.plan)); this.mountGun();
     this.tut = S.tutorial ? 99 : 0; this.tutT = 0; this.lastHurt = 0; this.chipPitch = 0; this.chipT = 0; this.recoil = 0; this.kickP = 0; this.fovK = 0; this.magnet = 0;
     this.running = true; this.over = false; this.nextWave(); if (startOn(S, 'warm')) { this.heat = this.bestHeat = 4; this.heatT = 9; }
-    this.ui.showHud(); this.input.setActive(true); this.beginReload(true);
+    this.ui.showHud(); this.input.setActive(true); this.beginReload(true); this.onRun?.();
   }
   clearAll() {
     this.dropOut();
@@ -69,11 +69,12 @@ export class Game {
   }
   loadMap(i) {
     if (i === this.mapIdx) return; this.mapIdx = i; this.clearAll();
-    const w = this.world = this.setWorld(MAPS[i % MAPS.length].id); this.space = new Space(w); const s = w.playerSpawn, p = this.player;
+    const w = this.world = this.setWorld(MAPS[i % MAPS.length].id); this.space = w.nav || new Space(w); w.nav = null; const s = w.playerSpawn, p = this.player;
     p.pos.set(s.x, 0, s.z); p.vel.set(0, 0, 0); p.yaw = s.yaw || 0; p.pitch = 0; p.grounded = true;
     for (const m of w.machines) { m.cd = 0; m.uses = 0; m.setReels(null); m.setLit(true); }
     this.walk.load();
   }
+  mapFor(w) { return w > LAST_WAVE ? null : MAPS[mapAt(w, this.plan) % MAPS.length].id; }
   recalc() {
     const h = this.hand, st = { dmg: 1, maxHp: this.compMul.hp, rate: 1, speed: this.compMul.speed, chips: this.compMul.chips, luck: this.compMul.luck, has: new Set(h.map(c => c.id)) };
     const own = this.hero.def.deck; for (const c of h) if (!c.face) { if (own) { own.num[c.suit].fx(st, c.rank); continue; } if (c.suit === 'S') st.dmg += (6 + c.rank * 2) / 100; if (c.suit === 'H') st.maxHp += c.rank * 4; if (c.suit === 'C') { st.rate += (3 + c.rank * 2) / 100; st.speed += c.rank / 100; } if (c.suit === 'D') { st.chips += (10 + c.rank * 5) / 100; st.luck += c.rank * .12; } }
@@ -89,7 +90,7 @@ export class Game {
     this.mercy = true; this.boss = null; this.state = 'intro'; this.introT = w === 1 ? 2.2 : boss ? 2.8 : 3.6; this.mod = null; this.queue = []; this.waveKills = 0;
     this.maxAlive = Math.min(this.lowEnd ? 13 : 16, 5 + Math.floor(w * .9) + (w > 3 && w < 14 ? 1 : 0)) + (this.stake > 5 ? 3 : 0); Object.assign(this.tr, { wave: w, waveHurt: 0, jackNow: 0 }); this.recalc(); this.spawnT = 0;
     if (w > 1 && !boss) { const M = modsFor(this.save, this.hero.def.id), i = Math.random() * M.length | 0; this.pendingMod = M[i]; this.ui.wheel({ mods: M, index: i, wave: w }).then(() => { if (this.running && this.wave === w && !this.mod) this.applyMod(M[i]); }); } else this.pendingMod = null;
-    this.show?.clear(); this.show = null;
+    this.show?.clear(); this.show = null; this.onAhead?.(this.mapFor(w + 1));
     this.ui.announce(boss ? ENEMIES[def.type].name : 'Wave ' + w, boss ? MAPS[map].name : w === 1 ? this.hero.def.tagline : MAPS[map].name, boss ? 'bad' : 'info');
     this.sfx(boss ? 'boss_intro' : 'wave_start'); this.audio.setMusic(w === LAST_WAVE ? 'final' : boss ? 'boss' : 'fight'); this.world.setMood(boss ? 'boss' : 'fight');
     // build the guest list

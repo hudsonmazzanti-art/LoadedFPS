@@ -23,13 +23,16 @@ const MOODS = {
 };
 const KEYS = ['amb', 'key', 'fog', 'tint'], NUMS = ['glow', 'bulb', 'chase', 'hemi', 'dir'];
 
-export function createWorld(mapId, { quality = 'high' } = {}) {
+/** a room, all at once */
+export function createWorld(id, o) { const g = worldSteps(id, o); let r; do r = g.next(); while (!r.done); return r.value; }
+/** a room, a few ms at a time: call next() until done */
+export function* worldSteps(mapId, { quality = 'high' } = {}) {
   const K = new Kit({ quality }), sym = K.track(symbolStrip());
-  const def = (BUILD[mapId] || lounge)(K, sym);
+  let def = (BUILD[mapId] || lounge)(K, sym); if (def.next) def = yield* def; yield;
   const bounds = def.bounds || { minX: -18, maxX: 18, minZ: -18, maxZ: 18 }, zones = def.zones || null; let gates = [];
   if (def.bounds) K.area = def.bounds;
   if (zones) { gates = buildGates(K, def.gates, K.colliders); K.zoneAt = zoneMap(bounds, zones, K.colliders.concat(gates.map(g => g.box))); }
-  K.build(); for (const m of K.machines) m._bind();
+  yield* K.steps(); for (const m of K.machines) m._bind();
   const U = K.uniforms, group = K.group, meshes = K.meshes; group.name = 'world:' + mapId;
   const bg = lin(def.bg), amb = lin(def.amb), key = lin(def.key), background = new THREE.Color().setRGB(...bg), fog = new THREE.Fog(background.clone(), def.fog[0], def.fog[1]);
   U.uFogN.value = def.fog[0]; U.uFogF.value = def.fog[1];

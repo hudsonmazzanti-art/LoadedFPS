@@ -11,7 +11,7 @@ const GATES = [{ x: -20, z: -.5, w: 5, h: GH, axis: 'x' }, { x: 0, z: -12, w: 5,
 const IRON = '#3a4648', IRL = '#6c7c7a', HULL = '#a2281f', RED = '#c4301f';
 const zoneOf = (x, z) => x < 0 ? (z > -.5 ? 0 : 1) : z > -.5 ? 3 : 2;
 
-export default function showboat(K, sym) {
+export default function* showboat(K, sym) {
   K.pads = []; K.machines = []; K.aoTop = [20, 40, 0]; K.white = .28; K.half = BX;
   const s = (id, text, h, bg, fg, sh, w = 768, size = .72) => ({ id, text, h, bg, fg, sh, w, size });
   const sheet = T.signSheet([
@@ -20,35 +20,48 @@ export default function showboat(K, sym) {
     s('bar', 'River bar', 130, '#5a1420', '#f3b63a', '#1d0f0c'), s('engine', 'Engine room', 130, '#f3b63a', '#5a1420', '#fff0d2', 900), s('hot', 'Hot', 110, '#d8321f', '#fff0d2', null, 440), s('gears', 'Mind the gears', 120, '#fff0d2', '#c42a1c', null, 1000), s('top', 'Top deck', 130, '#0b6a6c', '#ffe9c4', '#d8321f'), s('spin', 'Spin the helm', 130, '#fff0d2', '#d8321f', '#f3b63a', 900),
     { id: 'art', w: 1024, h: 256, draw: S.art },
   ]); K.rects = sheet.rects; K.track(sheet.t);
+  yield;
   const art = i => { const r = K.rects.art, w = (r[2] - r[0]) / 4; return [r[0] + w * i + .004, r[1], r[0] + w * (i + 1) - .004, r[3]]; };
-  const tx = f => K.track(f()), clap = tx(S.clapboard), iron = tx(S.ironPlate);
+  const tx = f => K.track(f()), clap = (yield, tx(S.clapboard)), iron = (yield, tx(S.ironPlate));
   for (let i = 0; i < 4; i++) K.batch('s' + i).batch('leaf' + i, { side: THREE.DoubleSide });
-  K.batch('dock', { map: tx(S.dockPlanks), floor: true }).batch('helm', { map: tx(S.helmCarpet), floor: true }).batch('tread', { map: tx(S.treadPlate), floor: true }).batch('teak', { map: tx(S.teak), floor: true })
-    .batch('clap0', { map: clap }).batch('clap3', { map: clap }).batch('paper', { map: tx(S.stripePaper) }).batch('iron', { map: iron }).batch('sign', { map: sheet.t }).batch('sym', { map: sym });
+  K.batch('dock', { map: (yield, tx(S.dockPlanks)), floor: true }).batch('helm', { map: (yield, tx(S.helmCarpet)), floor: true }).batch('tread', { map: (yield, tx(S.treadPlate)), floor: true }).batch('teak', { map: (yield, tx(S.teak)), floor: true })
+    .batch('clap0', { map: clap }).batch('clap3', { map: clap }).batch('paper', { map: (yield, tx(S.stripePaper)) }).batch('iron', { map: iron }).batch('sign', { map: sheet.t }).batch('sym', { map: sym });
+  yield;
   const cityG = { value: 1 }; K.batch('city', { noFog: true, glowU: cityG }).batch('mech1').batch('mech2');
   const uMt = { value: 0 }, mat0 = K.material; K.material = b => { const m = mat0.call(K, b); if (/^mech/.test(b.name)) { m.uniforms.uMt = uMt; m.vertexShader = S.mech(m.vertexShader); } return m; };
   K.seg = n => n > 8 ? Math.max(8, Math.round(n * (K.low ? .6 : .84))) : n; const box0 = K.box; K.box = (x, y, z, w, h, d, c, o = {}) => box0.call(K, x, y, z, w, h, d, c, (o.b === undefined ? .04 : o.b) <= .05 && Math.max(w, h, d) < 1.3 ? { ...o, b: 0 } : o);
+  yield;
   const zone = i => { K.cur = 's' + i; K.batches.set('leaf', K.batches.get('leaf' + i)); };
 
   // ================================================================ shared pieces. "local" wall space: x along, +z into the zone
   const lampAt = (x, y, z, r, c, i, sh = false) => K.lamp(x, y, z, r, c, i, { shadow: sh });
   const panel = (len, g, bands) => { const L = len / 2, seg = g == null ? [[-L, L, -9]] : [[-L, g - 2.5, -9], [g + 2.5, L, -9], [g - 2.5, g + 2.5, GH]];
     for (const [tex, y0, y1, su, sv, c] of bands) for (const [a, b, lo] of seg) { const y = Math.max(y0, lo); if (y >= y1 - .01) continue; K.use(tex, () => K.quad([a, y, 0], [b - a, 0, 0], [0, y1 - y, 0], Math.ceil((b - a) / 1.7), Math.ceil((y1 - y) / 1.5), c, { uvr: [a / su, y / sv, b / su, y1 / sv] })); } };
+  yield;
   const trim = (len, g, y, h, d, c, o = {}) => { const L = len / 2; for (const [a, b] of g == null || y >= GH + .4 ? [[-L, L]] : [[-L, g - 2.9], [g + 2.9, L]]) K.box((a + b) / 2, y, d / 2 - .02, b - a, h, d, c, { b: .03, ...o }); };
   const port = (x, y, r = .62, z = .03) => { K.torus(x, y, z + .03, r, r * .17, BR, { stand: true, seg: 22, tseg: 6, gloss: .8 }); K.use('sign', () => { const u = art(0); K.add(three(new THREE.CircleGeometry(r, 22)), x, y, z, '#ffffff', { glow: .9, uv: (a, b, c, d, e, f, p, q) => [u[0] + (u[2] - u[0]) * p, u[1] + (u[3] - u[1]) * q] }); }); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + .3; K.ball(x + Math.cos(a) * r, y + Math.sin(a) * r, z + r * .17, .035, GOLD, { seg: 5, vseg: 4, gloss: .7 }); } };
+  yield;
   const litWin = (x, y, w, h, c = '#ffb552', fr = CR) => { K.box(x, y, 0, w, h - w / 2, .06, [c, '#ffd98a'], { b: 0, glow: .92 }); K.add(three(new THREE.CircleGeometry(w / 2, 12, 0, Math.PI)), x, y + h - w / 2, .03, '#ffe0a0', { glow: .92 }); K.torus(x, y + h - w / 2, .05, w / 2 + .03, .07, fr, { stand: true, arc: Math.PI, seg: 12, tseg: 4 }); for (const q of [-1, 1]) K.box(x + q * (w / 2 + .03), y, .05, .13, h - w / 2, .13, fr, { b: 0 }); K.box(x, y, .06, .06, h - .04, .05, fr, { b: 0 }); K.box(x, y + h * .42, .06, w, .06, .05, fr, { b: 0 }); K.box(x, y - .1, .1, w + .4, .12, .22, fr, { b: 0 }); };
+  yield;
   const crate = (x, y, z, q, c = '#a8683a', solid = true, w = q, d = q) => { const e = q * .13, dk = mul(c, .42), lt = mul(c, 1.25); K.box(x, y + .02, z, w - .08, q - .04, d - .08, [dk, mul(c, .8)], { b: 0 });
     for (const a of [-1, 1]) { for (const b of [-1, 1]) { K.box(x + a * (w / 2 - e / 2), y, z + b * (d / 2 - e / 2), e, q, e, [mul(c, .7), lt], { b: .02 }); K.box(x, b < 0 ? y : y + q - e, z + a * (d / 2 - .03), w - e, e, .07, lt, { b: 0 }); K.box(x + a * (w / 2 - .03), b < 0 ? y : y + q - e, z, .07, e, d - e, lt, { b: 0 }); }
       K.box(x, y + q / 2 - e / 2, z + a * (d / 2 - .045), Math.hypot(w, q) * .82, e, .05, c, { b: 0, rz: a * Math.atan2(q, w) }); K.box(x + a * (w / 2 - .045), y + q / 2 - e / 2, z, .05, e, Math.hypot(d, q) * .82, c, { b: 0, rx: a * Math.atan2(q, d) }); }
     for (let i = 0; i < 3; i++) K.box(x, y + q - .015, z + (i - 1) * (d - .1) / 3, w - .06, .03, (d - .1) / 3 - .05, lt, { b: 0 }); if (solid) K.solid(x, y, z, w, q, d); };
+  yield;
   const barrel = (x, y, z, c = '#9a5a30', r = .42, h = 1.12, sol = true) => { K.lathe(x, y, z, [[r * .8, 0], [r * .97, h * .25], [r, h * .5], [r * .97, h * .75], [r * .8, h], [r * .74, h], [r * .72, h - .05], [0, h - .05]], (px, py, pz) => mix(mul(c, .45), c, (Math.sin(Math.atan2(pz, px) * 9) > 0 ? .75 : .4) + py / h * .3), { seg: 18 }); for (const [q, k] of [[.13, .9], [.34, 1], [.66, 1], [.87, .9]]) K.torus(x, y + h * q, z, r * k + .01, .028, IRL, { seg: 16, tseg: 4, gloss: .5 }); if (sol) K.solid(x, y, z, r * 1.8, h, r * 1.8); };
+  yield;
   const rail = (x0, z0, x1, z1, y, o = {}) => { const L = Math.hypot(x1 - x0, z1 - z0), ry = -Math.atan2(z1 - z0, x1 - x0), n = Math.max(1, Math.round(L / 2.4)), c = o.c || CR; K.at(x0, y, z0, ry, () => { for (let i = 0; i <= n; i++) { K.box(L * i / n, 0, 0, .15, 1.12, .15, c, { b: 0 }); K.ball(L * i / n, 1.2, 0, .1, o.k || GOLD, { seg: 8, vseg: 5, gloss: .7 }); } K.box(L / 2, 1.0, 0, L, .09, .13, o.t || RED, { b: .02 }); K.box(L / 2, .12, 0, L, .07, .07, c, { b: 0 }); const m = Math.round(L / .4); for (let i = 0; i < m; i++) { const x = L * (i + .5) / m; K.box(x, .18, 0, .055, .83, .055, c, { b: 0 }); if (i & 1 || K.low) continue; K.box(x, .52, 0, .15, .15, .05, o.t || RED, { b: 0, rz: .785 }); } }); };
+  yield;
   const buoy = (x, y, z, ry, r = .42) => K.at(x, y, z, ry, () => K.torus(0, 0, 0, r, r * .27, (a, b) => Math.floor((Math.atan2(b, a) / TAU + 1.0625) * 8) & 1 ? PAL.red : CR, { stand: true, seg: 32, tseg: 7, gloss: .12 }));
   const step = (x0, z0, x1, z1, y, tex, sc, nose, side = [WDD, WD]) => { const w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, e = .1; K.slab(cx, 0, cz, w, y - .001, d, side, { q: 2 }); if (tex) K.use(tex, () => K.floor(x0 + .05, z0 + .05, x1 - .05, z1 - .05, y + .002, sc)); else { const n = Math.max(1, Math.round(d / .42)); for (let i = 0; i < n; i++) { const e0 = z0 + .06 + i * (d - .12) / n; K.quad([x0 + .05, y + .003, e0 + (d - .12) / n - .025], [w - .1, 0, 0], [0, 0, -(d - .12) / n + .025], Math.ceil(w / 1.6), 1, i & 1 ? '#a85a2a' : '#96491f'); } } for (const q of [-1, 1]) { K.box(cx, y - .08, cz + q * (d / 2 - e / 2 + .01), w + .02, .088, e, nose, { b: .02, gloss: .3 }); K.box(cx + q * (w / 2 - e / 2 + .01), y - .08, cz, e, .088, d + .02, nose, { b: .02, gloss: .3 }); } K.solid(cx, 0, cz, w, y, d, { walk: true }); };
+  yield;
   const lantern = (x, y, z, hh = 3.3) => { K.lathe(x, y, z, [[.26, 0], [.24, .12], [.13, .26], [.1, .8], [.07, .9], [.06, hh - .5]], ['#20303a', '#3c5a5c'], { seg: 10, gloss: .3 }); for (const q of [-1, 1]) K.box(x + q * .16, y + hh - .62, z, .34, .06, .06, '#3c5a5c', { b: 0 }); K.lathe(x, y + hh - .5, z, [[.1, 0], [.25, .1], [.3, .5], [.12, .62]], '#ffd27a', { seg: 10, glow: 1 }); K.lathe(x, y + hh + .1, z, [[.36, 0], [.2, .16], [.05, .2], [.05, .34], [0, .36]], '#20303a', { seg: 10 }); K.halo(x, y + hh - .2, z, 1.6, '#ffb65a', .62); K.solid(x, y, z, .4, hh, .4); };
+  yield;
   const gauge = (x, y, z, r) => { K.torus(x, y, z + .02, r, r * .14, BR, { stand: true, seg: 18, tseg: 5, gloss: .85 }); K.use('sign', () => { const u = art(1); K.add(three(new THREE.CircleGeometry(r, 18)), x, y, z + .03, '#ffffff', { glow: .55, uv: (a, b, c, d, e, f, p, q) => [u[0] + (u[2] - u[0]) * p, u[1] + (u[3] - u[1]) * q] }); }); };
   const poster = (i, x, y, w) => { K.box(x, y - .08, .03, w + .16, w + .16, .05, WDD, { b: 0 }); K.use('sign', () => K.quad([x - w / 2, y, .07], [w, 0, 0], [0, w, 0], 1, 1, '#d8ccc0', { uvr: art(i), glow: .25 })); };
+  yield;
   const funnel = (x, y, z, r, h, c = RED) => { const cy = (py) => py > h * .8 ? '#1c1418' : py > h * .66 ? CR : c; K.cyl(x, y, z, r, h, (a, b) => cy(b + h / 2), { seg: 22, hs: 12, gloss: .18 }); for (const q of [.02, .3, .66, .8]) K.torus(x, y + h * q, z, r * 1.02, .08, q > .5 ? GOLD : BR, { seg: 22, tseg: 5, gloss: .7 }); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; K.box(x + Math.cos(a) * r * 1.16, y + h - .15, z + Math.sin(a) * r * 1.16, .06, .85, r * .5, i & 1 ? GOLD : RED, { b: .02, ry: -a, rz: -.42, glow: .12 }); } K.cyl(x, y + h - .1, z, r * .9, .04, '#0c0808', { seg: 14 }); };
+  yield;
   // the ship's side: hull, gallery with arches, lit cabins, roof, upper cabin and wheelhouse
   const ship = (i, len, g, o) => { const L = len / 2, cb = 'clap' + i, bays = Math.round(len / 3.05), bw = len / bays;
     panel(len, g, [[cb, -1.7, .55, 3, 1.2, HULL], [cb, .55, 4.05, 3, 1.2, CR], [cb, 4.3, 7.2, 3, 1.2, o.up]]); trim(len, g, .5, .14, .14, GOLD, { gloss: .5 }); if (o.wet) { K.use(cb, () => K.quad([g - 2.5, -1.7, 0], [5, 0, 0], [0, 1.7, 0], 3, 1, HULL, { uvr: [0, 0, 1.7, 1.4] })); }
@@ -62,11 +75,14 @@ export default function showboat(K, sym) {
     // wheelhouse
     K.at(o.house, 10.2, -3.6, 0, () => { K.box(0, 0, 0, 4.2, .8, 3.2, [mul(PAL.teal, .6), PAL.teal], { b: .05 }); K.box(0, .8, 0, 3.7, 1.5, 2.8, '#ffc468', { glow: .9, b: 0 }); for (const a of [-2, -.68, .68, 2]) for (const b of [-1.5, 1.5]) K.box(a, .8, b, .17, 1.5, .17, CR, { b: 0 }); K.box(0, 1.5, 1.5, 4, .07, .08, CR, { b: 0 }); K.lathe(0, 2.3, 0, [[3, 0], [2.9, .2], [1.2, .75], [.5, 1.35], [.12, 1.6], [.1, 1.9], [0, 1.95]], RED, { seg: 8, ry: TAU / 16 }); K.ball(0, 4.4, 0, .26, GOLD, { gloss: .8 }); K.torus(0, 1.45, 1.52, .5, .07, WD, { stand: true, seg: 16 }); for (let k = 0; k < 4; k++) K.box(0, 1.41, 1.53, 1.4, .07, .06, WD, { rz: k * .785, b: 0 }); K.halo(0, 1.6, 2, 4, '#ffb050', .4); });
     for (const x of o.fun) funnel(x, 7.3, -5.6, 1.05, o.fh || 8.6); };
+  yield;
   const frame = (i, ax, c = RED, bulbs = [1]) => { const g = GATES[i]; K.at(g.x, 0, g.z, ax === 'x' ? 0 : HP, () => { for (const q of [-1, 1]) { K.box(q * 2.7, 0, 0, .4, GH + .2, 1.24, [mul(c, .55), c], { b: .05, gloss: .12 }); K.box(q * 2.7, 0, 0, .5, .34, 1.34, BR, { b: .04, gloss: .7 }); K.box(q * 2.7, GH - .1, 0, .52, .3, 1.36, GOLD, { b: .05, gloss: .7 }); } K.box(0, GH, 0, 5.0, .5, 1.24, c, { b: .05, gloss: .12 }); K.box(0, GH + .5, 0, 5.9, .12, 1.34, GOLD, { b: .03, gloss: .7 }); for (const q of bulbs) K.bulbLine([[-2.7, .6, q * .66], [-2.7, GH + .24, q * .66], [2.7, GH + .24, q * .66], [2.7, .6, q * .66]], .34, .06, '#ffc65a'); }); };
+  yield;
 
   // ================================================================ walls between zones, outer bounds
   const wall = (x0, z0, x1, z1, y = 0) => { const w = x1 - x0, d = z1 - z0, x = (x0 + x1) / 2, z = (z0 + z1) / 2; K.solid(x, y, z, w, 6.9 - y, d); K.solid(x, 6.9, z, w, 6, d, { wall: true }); };
   const gapWall = (a, b, g, at, ax) => { const f = (p, q, y) => ax === 'x' ? wall(p, at - .5, q, at + .5, y) : wall(at - .5, p, at + .5, q, y); f(a, g - 2.5, 0); f(g + 2.5, b, 0); f(g - 2.5, g + 2.5, GH); };
+  yield;
   gapWall(-BX - 1, .5, -20, -.5, 'x'); gapWall(-.5, BX + 1, 20, -.5, 'x'); gapWall(-BZ - 1, 0, -12, 0, 'z'); wall(-.5, 0, .5, BZ + 1);
   K.solid(0, 0, -BZ - .5, 64, 12, 1, { wall: true }).solid(0, 0, BZ + .5, 64, 12, 1, { wall: true }).solid(-BX - .5, 0, 0, 1, 12, 46, { wall: true }).solid(BX + .5, 0, 0, 1, 12, 46, { wall: true });
   const ZL = 30.5, CX = 15.75;
@@ -108,6 +124,7 @@ export default function showboat(K, sym) {
     // string lights from the stores to the ship
     for (const [a, b, c, d] of [[-23, BZ - .4, -16.4, 2], [-10, BZ - .4, -8, 1.2], [-15.4, BZ - .4, -23.6, 2]]) { const pt = []; for (let k = 0; k <= 10; k++) { const t = k / 10; pt.push([a + (c - a) * t, 5.1 + t * 1.4 - Math.sin(t * Math.PI) * 1.2, b + (d - b) * t]); } K.tube(pt, .015, WDD, { seg: 3, n: 14 }); K.bulbLine(pt, .8, .085, ['#ffc65a', '#ff7fa5', '#ffe9b8', '#7fe8dc'], { mode: 2, off: a * .1 }); }
     P.pad(K, -12.6, 11, .8); P.machine(K, -1.15, 6.2, -HP, 0, sym); }
+  yield;
 
   // ================================================================ zone 1: the gaming deck
   zone(1); { const zc = -11.5, dz = 21;
@@ -147,6 +164,7 @@ export default function showboat(K, sym) {
     for (const [x, z, q] of [[-29.6, -20.6, 5], [-1.9, -20.6, 12], [-1.9, -2.4, 31]]) { K.lathe(x, 0, z, [[.5, 0], [.72, .3], [.78, .55], [.66, .6], [.6, .5]], (a, b) => b > .4 ? GOLD : PAL.orange, { seg: 18 }); K.cyl(x, .45, z, .6, .06, '#2a1410', { seg: 12 }); P.palm(K, x, .5, z, 3.0, q, { fr: 1.7, n: 9, lean: .25 }); K.solid(x + Math.sign(x + 15) * .25, 0, z + Math.sign(z + 11) * .25, 1.95, 3, 1.95); lampAt(x, 3.4, z, 5, '#ffb866', .8); }
     frame(1, 'z', PAL.teal, [-1, 1]); P.sign(K, 'engine', -.3, 4.6, -12, 4.2, .62, -HP, { bulbs: .24 }); lampAt(-3, 3.6, -12, 6.5, '#ffb060', 1.1); lampAt(-20, 3.6, -3.6, 6.5, '#ffb866', 1.1);
     P.pad(K, -12.6, -4.0, .8, 11, PAL.pink); P.machine(K, -5.0, -1.55, Math.PI, 1, sym); }
+  yield;
 
   // ================================================================ zone 2: the engine room
   zone(2); { const zc = -11.5, dz = 21, RL = '#d6e0d8';
@@ -186,6 +204,7 @@ export default function showboat(K, sym) {
     lampAt(5, 4.4, -13.5, 7.5, '#ffb45a', 1.25, true); lampAt(5.5, 4.2, -4.4, 7.5, '#ffb45a', 1.3, true); lampAt(20, 4.2, -4.4, 8, '#ffb45a', 1.4, true); lampAt(13, 4.2, -3.2, 6, '#ffb45a', .9); lampAt(22.5, 4.4, -17.4, 8, '#ffb45a', 1.35, true); lampAt(28, 4.2, -20.4, 6, '#ffb45a', 1); lampAt(28, 4.2, -3.4, 6, '#ffb45a', 1);
     for (const [x, z] of [[5, -13.5], [22.5, -17.4], [20, -4.4]]) { P.pendant(K, x, 4.4, z, 6.6, PAL.mustard, .48); }
     frame(2, 'x', '#c8702e', [-1, 1]); P.pad(K, 7.0, -7.0, .8, 11, PAL.orange); P.machine(K, 1.15, -19.2, HP, 2, sym); }
+  yield;
 
   // ================================================================ zone 3: the open top deck
   zone(3); { const NC = CR;
@@ -222,6 +241,7 @@ export default function showboat(K, sym) {
       for (const q of [-1, 1]) { const z = cz + q * (W / 2 + .75); K.box((BX + cx) / 2 + .6, .1, z, cx - BX + 2.4, .5, .5, [WDD, RED], { b: 0 }); K.box(cx, .5, z, 1, 1.6, .6, [WDD, RED], { b: .05 }); K.torus(cx, cy, z, R + .7, .2, RED, { stand: true, seg: 30, tseg: 5, arc: Math.PI, glow: .3 }); K.torus(cx, cy, z, R + .35, .08, GOLD, { stand: true, seg: 30, tseg: 4, arc: Math.PI, glow: .4 }); for (let i = 0; i <= 34; i++) { const a = i / 34 * Math.PI; K.bulb(cx + Math.cos(a) * (R + .7), cy + Math.sin(a) * (R + .7), z - q * .24, .13, i & 1 ? '#ffc65a' : '#ff8a5a', { phase: i / 4 % 1 }); } }
       K.halo(cx - 4, 3, cz, 8, '#ff8a40', .14); for (const z of [6, 11, 16]) lampAt(33.5, 5, z, 10, '#ffb060', .6); }
     P.pad(K, 9.7, 11.4 - 3.0, .8, 11, PAL.teal); P.machine(K, 5.4, .65, 0, 3, sym); }
+  yield;
 
   // ================================================================ far shore
   K.use('city', () => { const r = rng(61), bx = (x, y0, z, w, h, ry, c) => { const C = Math.cos(ry), Q = Math.sin(ry), e = w / 2; K.add({ pos: [-e * C + x, y0, e * Q + z, e * C + x, y0, -e * Q + z, e * C + x, y0 + h, -e * Q + z, -e * C + x, y0 + h, e * Q + z], nor: [Q, 0, C, Q, 0, C, Q, 0, C, Q, 0, C], idx: [0, 1, 2, 0, 2, 3] }, 0, 0, 0, c, { glow: 1 }); };
@@ -230,18 +250,22 @@ export default function showboat(K, sym) {
     for (let i = 0; i < 74; i++) { const a = (i + r() * .7) / 74 * TAU, Q = 134, x = Math.sin(a) * Q, z = -Math.cos(a) * Q, w = 4 + r() * 6, h = 3 + r() * r() * 11, k = r(), cc = mix('#1c0f28', '#30162e', r()); bx(x, -2, z, w, h + 2, -a, cc); if (k < .3) bx(x, h, z, w * .5, 2, -a, cc); else if (k < .42) { bx(x, h, z, 1.4, 6, -a, cc); bx(x, h + 6, z, .3, 2.5, -a, cc); } for (let q = 0; q < h * w * .07; q++) bx(x * .994 + (r() - .5) * w * .7 * Math.cos(a), r() * h * .8 + .4, z * .994 + (r() - .5) * w * .7 * Math.sin(a), .75, .95, -a, r() < .8 ? '#ffb850' : r() < .5 ? '#ff7fa5' : '#4fd8cc'); if (r() < .5) bx(x * .985, -1.2, z * .985, .5, .5, -a, '#ffd890'); }
     // a lit bridge upriver to the west
     for (let k = 0; k < 5; k++) { const z = -70 + k * 34; bx(-104, -2, z, 2.4, 15, HP, '#180d24'); for (let j = 0; j < 14; j++) { const t = j / 14, y = 5 + 7 * Math.pow(2 * t - 1, 2); if (k < 4) { bx(-104, y, z + (t + .035) * 34, 2.5, .7, HP, '#180d24'); bx(-103.6, 4.6, z + (t + .035) * 34, .5, .5, HP, '#ffc86a'); bx(-104, 4, z + (t + .035) * 34, .3, y - 4, HP, '#180d24'); } } } bx(-104.2, 3, -2, 150, 1.2, HP, '#180d24'); });
+  yield;
   for (let k = 0; k < 24; k++) K.bulb(-103, 5 + 7 * Math.pow(2 * ((k / 6) % 1) - 1, 2) + 1, -70 + k * 5.67, .5, '#ffc65a', { mode: 2, phase: k * .3 });
   K.cur = 'solid'; K.batches.delete('leaf');
   const add = (g, v, f, u, o = {}) => { const m = new THREE.ShaderMaterial({ vertexShader: v, fragmentShader: f, uniforms: u, ...o }), mesh = new THREE.Mesh(g, m); K.geometries.push(g); K.materials.push(m); K.group.add(mesh); return mesh; };
   const uMoon = { value: new THREE.Vector3(...MOON).normalize() }, sky = add(new THREE.SphereGeometry(200, 28, 18), S.SKY_V, S.SKY_F, { ...K.uniforms, uMoon }, { side: THREE.BackSide, depthWrite: false }); sky.frustumCulled = false; sky.renderOrder = -1;
+  yield;
   const wg = new THREE.PlaneGeometry(400, 400); wg.rotateX(-HP); const water = add(wg, S.WAT_V, S.WAT_F, { ...K.uniforms, uMoon, ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog) }, { fog: true }); water.position.y = -1.5; water.frustumCulled = false;
 
   // ================================================================ draw only the zones that can be seen: the one you stand in plus those through a gate in view
   const own = { s: 1, leaf: 1, clap: 1 }, OF = { dock: 0, crane: 0, helm: 1, paper: 1, mech1: 1, tread: 2, iron: 2, mech2: 2, teak: 3, paddle: 3 }; for (const k in own) for (let i = 0; i < 4; i++) OF[k + i] = i;
+  yield;
   let list = null; const see = [false, false, false, false], fr = new THREE.Frustum(), pm = new THREE.Matrix4(), box = GATES.map(g => { const w = g.w / 2 + .5, x = g.axis === 'x' ? w : 1.2, z = g.axis === 'x' ? 1.2 : w; return new THREE.Box3(new THREE.Vector3(g.x - x, -.2, g.z - z), new THREE.Vector3(g.x + x, g.h + .5, g.z + z)); });
   const ends = g => g.axis === 'x' ? [[g.x - 2.6, g.z], [g.x + 2.6, g.z]] : [[g.x, g.z - 2.6], [g.x, g.z + 2.6]];
   // horizontal wedge test: does [angle, half width] seen from the camera overlap what gate a leaves open?
   const wedge = (cx, cz, a, th, hw) => { const G = GATES[a]; if (Math.hypot(G.x - cx, G.z - cz) < 3.4) return true; const [A, B] = ends(G).map(p => Math.atan2(p[0] - cx, p[1] - cz)); let w = B - A; if (w > Math.PI) w -= TAU; if (w < -Math.PI) w += TAU; let d = th - (A + w / 2); d = Math.atan2(Math.sin(d), Math.cos(d)); return Math.abs(d) <= Math.abs(w) / 2 + hw; };
+  yield;
   const through = (cx, cz, a, b) => { const [A, B] = ends(GATES[b]).map(p => Math.atan2(p[0] - cx, p[1] - cz)); let w = B - A; if (w > Math.PI) w -= TAU; if (w < -Math.PI) w += TAU; return wedge(cx, cz, a, A + w / 2, Math.abs(w) / 2); };
   const FAR = /^(dock|clap|helm|paper|tread|iron|teak)/; // two doors away: walls and floor only
   const SMALL = { crane: 1, paddle: 1 }, sp = new THREE.Vector3();
@@ -250,6 +274,7 @@ export default function showboat(K, sym) {
     const e = cam.matrixWorld.elements, x = e[12], z = e[14], c = zoneOf(x, z); pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); fr.setFromProjectionMatrix(pm); see.fill(false); see[c] = true;
     for (const d of [-1, 1]) for (let i = c, prev = -1; ;) { const g = d > 0 ? i : i - 1; i += d; if (i < 0 || i > 3 || !fr.intersectsBox(box[g]) || (prev >= 0 && !through(x, z, prev, g))) break; see[i] = true; prev = g; }
     for (const [m, i, R, a, b] of list) { m.visible = see[i] && (Math.abs(i - c) < 2 || FAR.test(m.name)); if (R && i !== c && see[i]) { const th = Math.atan2(a - x, b - z), D = Math.hypot(a - x, b - z), hw = D > R ? Math.asin(R / D) : 3; for (let g = Math.min(i, c); g < Math.max(i, c) && m.visible; g++) m.visible = wedge(x, z, g, th, hw); } } sky.visible = see[0] || see[3]; water.visible = c === 0 || see[3]; if (K.meshes.city) K.meshes.city.visible = sky.visible; if (c === 3 && K.machines[3]) K.uniforms.uGroup.value[3] = K.uniforms.uGroup.value[4] ?? 1; };
+  yield;
 
   const zones = [
     { name: 'Dockside', start: { x: -19, z: 18.9, yaw: 0 }, spawnPoints: [[-28.8, 4.2], [-12.4, 4.0], [-6.0, 5.6], [-28.4, 20.3], [-3.6, 14.6], [-21.6, 9.6], [-13.4, 12.9], [-7, 17.4], [-25.2, 19.2], [-6.8, 9.8]] },
@@ -263,4 +288,5 @@ export default function showboat(K, sym) {
     anim(dt, t, m, c) { cityG.value = Math.min(1.1, .2 + c.key[0] * .75);
       m.crane.rotation.y = Math.sin(t * .22) * .5 - .15; uMt.value = t; m.paddle.rotation.z = t * .55; },
   };
+  yield;
 }

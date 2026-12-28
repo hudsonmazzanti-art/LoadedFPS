@@ -1,10 +1,10 @@
 // Axis-aligned collision, ray casts and a flow-field so the crowd can find the player.
 const STEP = .45;
 export class Space {
-  constructor(world) {
+  constructor(world, later) {
     this.c = world.colliders; this.b = world.bounds;
     this.hit = { t: 0, x: 0, y: 0, z: 0, nx: 0, ny: 1, nz: 0, solid: false };
-    this.index(); this.initNav();
+    this.index(); if (!later) for (const _ of this.nav()) ;
   }
   // colliders by 3 m cell, each list reaching 2 m past its cell: enough for every body and short ray that starts in it. Order is kept, so results match the full list
   index() {
@@ -91,11 +91,11 @@ export class Space {
     return this.ray(ax, ay, az, dx / d, dy / d, dz / d, d - .05).solid === false;
   }
   // -------------------------------------------------------------- navigation
-  initNav() {
+  *nav() {
     const C = this.cell = .6, b = this.b;
     const W = this.W = Math.ceil((b.maxX - b.minX) / C), H = this.H = Math.ceil((b.maxZ - b.minZ) / C);
     this.hgt = new Float32Array(W * H); this.dist = new Int32Array(W * H).fill(1e9); this.q = new Int32Array(W * H);
-    this.heights(0, 0, W, H); this.last = -1; this.out = { x: 0, z: 0, d: 0 };
+    for (let j = 0; j < H; j += 5) { this.heights(0, j, W, Math.min(H, j + 5)); yield; } this.last = -1; this.out = { x: 0, z: 0, d: 0 };
   }
   // a door went: colliders changed inside this box
   opened(g) { this.index(); const C = this.cell, b = this.b; this.heights(Math.max(0, Math.floor((g.minX - 1 - b.minX) / C)), Math.max(0, Math.floor((g.minZ - 1 - b.minZ) / C)), Math.min(this.W, Math.ceil((g.maxX + 1 - b.minX) / C)), Math.min(this.H, Math.ceil((g.maxZ + 1 - b.minZ) / C))); this.last = -1; }

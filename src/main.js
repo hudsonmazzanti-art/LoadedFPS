@@ -1,10 +1,12 @@
 import * as THREE from 'three';
-import { PAL, WEAPONS, SKINS, SKINS as SK, RARITY, COMPS, compCost, DIP_COST, MAPS } from './config.js';
+import { ENEMIES, PAL, WEAPONS, SKINS, SKINS as SK, RARITY, COMPS, compCost, DIP_COST, MAPS } from './config.js';
 import { loadSave, store, DEFAULT_SETTINGS } from './save.js';
 import { createAudio } from './audio.js';
 import { createUI } from './ui.js';
 import { createFX } from './fx.js';
-import { createWorld } from './world.js';
+import { worldSteps } from './world.js';
+import { Space } from './physics.js';
+import { createWarm } from './warm.js';
 import { createInput } from './input.js';
 import { createWeaponModel } from './weapons-art.js';
 import { createEnemyModel, prewarmEnemies } from './enemies-art.js';
@@ -13,6 +15,8 @@ import { HEROES } from './heroes/index.js';
 import { heroRank, perkCost, perkOpen, stakeOpen, weaponOpen, compOpen } from './progress.js';
 import * as PROG from './progress.js';
 import { prewarmProps } from './charm-kit.js';
+import { createPickup, createProjectile } from './weapons-art.js';
+import { weaponsOf } from './heroes/index.js';
 import * as CARDS from './cards.js';
 import * as CHARMSX from './charms.js';
 import { createFilm } from './film.js';
@@ -31,9 +35,17 @@ const quality = () => S.quality === 'high' ? 'high' : S.quality === 'low' ? 'low
 const fx = createFX(scene, camera, { quality: quality() });
 const input = createInput(canvas, ui, S); ui.setDevice(input.st.device);
 let world = null;
-function setWorld(id) { if (world?.id === id) return world; if (world) { scene.remove(world.group); world.dispose(); } world = createWorld(id, { quality: quality() }); world.id = id; scene.add(world.group); scene.background = world.background; scene.fog = world.fog; return world; }
-const game = new Game({ scene, camera, vmRoot, fx, audio, ui, input, save, persist, setWorld }); game.lowEnd = coarse; game.onMount = () => onMount();
+// the next room is built and uploaded a few ms at a time while you still play in this one
+let next = null;
+function* ahead(n) { n.world = yield* worldSteps(n.id, { quality: n.q }); n.world.id = n.id; const nav = new Space(n.world, true); yield; yield* nav.nav(); n.world.nav = nav; yield* warm.touch([n.world.group], { fog: n.world.fog, lit: true }); }
+function prepare(id) { if (!id || id === world?.id || next?.id === id && next.q === quality()) return; if (next) { warm.drop(next.g); next.world?.dispose(); } next = { id, q: quality(), world: null }; next.g = warm.add(ahead(next)); }
+function setWorld(id) {
+  if (world?.id === id) return world; let w = null; if (next) { const n = next; next = null; warm.drop(n.g); if (n.id === id && n.q === quality()) { while (!n.world) n.g.next(); w = n.world; } else n.world?.dispose(); }
+  if (!w) { const g = worldSteps(id, { quality: quality() }); let r; do r = g.next(); while (!r.done); w = r.value; w.id = id; } if (world) { scene.remove(world.group); world.dispose(); } world = w; scene.add(world.group); scene.background = world.background; scene.fog = world.fog; return world;
+}
+const game = new Game({ scene, camera, vmRoot, fx, audio, ui, input, save, persist, setWorld }); game.lowEnd = coarse; game.onAhead = prepare; game.onMount = () => onMount();
 
+const warm = createWarm(renderer, camera, () => S.film !== 'off'); renderer.debug.checkShaderErrors = __DEV__;
 const film = createFilm(renderer, { samples: coarse ? 0 : 4 }), filmSet = () => film.set({ mode: S.film, calm: S.reduceFlash });
 function draw(gun) {
   world.cull(camera);
@@ -44,8 +56,10 @@ const touchSet = () => { ui.setTouchScale?.(S.buttonSize); ui.setFireButton?.(S.
 // ------------------------------------------------------------------ sizing and adaptive resolution
 let T = 0, pr = 1, prMax = 1, W = 1, H = 1;
 function applyQuality() { const d = devicePixelRatio || 1; prMax = S.quality === 'low' ? Math.min(d, 1) : S.quality === 'high' ? Math.min(d, 2) : Math.min(d, coarse ? 1.6 : 1.75); pr = prMax; resize(); }
+// sharpness alone: the buttons and the gun stay where they are
+function sharp(v) { pr = Math.round(Math.max(.7, Math.min(prMax, v)) * 50) / 50; renderer.setPixelRatio(pr); }
 function resize() {
-  W = Math.max(1, innerWidth); H = Math.max(1, innerHeight); renderer.setPixelRatio(pr); renderer.setSize(W, H, false); const a = W / H;
+  if (innerWidth === W && innerHeight === H && renderer.getPixelRatio() === pr && camera.userData.a === W / H) return; W = Math.max(1, innerWidth); H = Math.max(1, innerHeight); renderer.setPixelRatio(pr); renderer.setSize(W, H, false); const a = W / H;
   camera.aspect = vmCam.aspect = a; vmCam.fov = a < 1 ? 70 : 62; vmCam.updateProjectionMatrix(); fov(0); if (game.vm) { game.placeVM(); game.onMount(); }
 }
 const onMount = () => { vmCam.fov = W < H ? 70 : 62; vmCam.updateProjectionMatrix(); let r = game.reelRect(vmCam, W, H);
@@ -120,13 +134,24 @@ function drawPreview(t) {
   renderer.setViewport(0, H - h, w, h); renderer.setScissor(0, H - h, w, h); renderer.setScissorTest(true); renderer.autoClear = true; renderer.render(vmScene, pvCam); renderer.autoClear = false; renderer.setScissorTest(false); renderer.setViewport(0, 0, W, H); const g = cv.getContext('2d'); g.clearRect(0, 0, cw, ch); g.drawImage(canvas, 0, 0, cw, ch, 0, 0, cw, ch);
 }
 // ------------------------------------------------------------------ loop
-let clock = performance.now(), slowF = 0, fastF = 0, cool = 0;
+// Frame times: the screen ticks evenly even when the callback does not, so small wobble is rounded to whole ticks and the rest is carried over.
+const TICKS = [1 / 144, 1 / 120, 1 / 90, 1 / 60, 1 / 50, 1 / 40, 1 / 30]; let clock = performance.now(), tick = 1 / 60, carry = 0, near0 = 0, slowF = 0, fastF = 0, cool = 0, wantDown = false; const gaps = new Float32Array(31), sorted = new Float32Array(31); let gi = 0;
+function even(dt) {
+  gaps[gi++ % 31] = dt; if (gi % 30 === 0) { sorted.set(gaps); sorted.sort(); const m = sorted[10]; let b = 0; for (const t of TICKS) if (Math.abs(t - m) < t * .07) b = t; near0 = b; } if (!near0) { carry = 0; return dt; }
+  tick = near0; const n = Math.max(1, Math.round((dt + carry) / tick)), q = n * tick; carry += dt - q; if (Math.abs(carry) > tick * .9 || n > 4) { carry = 0; return dt; } return q;
+}
 function frame(now) {
-  requestAnimationFrame(frame); let dt = (now - clock) / 1000; clock = now; if (dt <= 0) return; const real = dt; dt = Math.min(dt, .05); T += dt;
-  if (screen === 'game' && real < .3 && S.quality === 'auto') { cool -= real; if (real > .0225) slowF += 1; else slowF = Math.max(0, slowF - .5); if (real < .0175) fastF++; else fastF = 0; if (cool < 0 && slowF > 40 && pr > .7) { pr = Math.max(.7, pr * .86); slowF = 0; cool = 2; resize(); } else if (cool < 0 && fastF > 900 && pr < prMax) { pr = Math.min(prMax, pr * 1.08); fastF = 0; cool = 6; resize(); } }
+  requestAnimationFrame(frame); const real = (now - clock) / 1000; clock = now; if (real <= 0) return; const dt = Math.min(even(real), .05); T += dt;
+  if (screen === 'game' && !paused && real < .3 && S.quality === 'auto') {
+    cool -= real; if (real > .0225) slowF += 1; else slowF = Math.max(0, slowF - .5); if (real < .0175) fastF++; else fastF = Math.max(0, fastF - 20);
+    // a step down is small and waits for a moment that hides it: a kill, a quick turn, a shake. A step up only happens between rounds
+    if (cool < 0 && slowF > 40 && pr > .7) wantDown = true; if (wantDown && (slowF > 90 || game.hitstop > 0 || game.shake > .5 || game.state !== 'fight' || Math.hypot(game._look?.y || 0, game._look?.p || 0) > 2)) { wantDown = false; sharp(pr * (slowF > 90 ? .86 : .92)); slowF = 0; cool = 1.2; }
+    else if (cool < 0 && fastF > 600 && pr < prMax && game.state !== 'fight') { sharp(pr * 1.08); fastF = 0; cool = 4; }
+  }
   step(dt);
 }
-function step(dt) {
+function step(dt) { const t0 = performance.now(); play1(dt); if (warm.busy) { const used = performance.now() - t0; warm.run(screen !== 'game' || paused || game.state === 'between' ? 8 : Math.max(1.5, Math.min(5, 12 - used))); } }
+function play1(dt) {
   if (paused) { draw(!!game.vm); return; }
   if (screen === 'shop') { renderer.clear(); drawPreview(T); }
   if (game.running) { bossGun(); game.update(dt); fov(game.fovAdd || 0); world.update(game.dt ?? dt, T); fx.update(game.dt ?? dt, camera); }
@@ -137,6 +162,13 @@ addEventListener('pointerdown', () => audio.unlock(), true); addEventListener('k
 document.addEventListener('visibilitychange', () => { if (document.hidden) audio.suspend(); else audio.resume(); });
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (game.running) game.onPause(); }); canvas.addEventListener('webglcontextrestored', () => applyQuality());
 vols(); applyQuality(); fx.setReduceFlash(S.reduceFlash); filmSet(); touchSet();
-const boot = () => { prewarmEnemies(); title(); prewarmProps(scene, () => renderer.compile(scene, camera)); const b = document.getElementById('boot'); b.dataset.done = 1; b.style.opacity = 0; setTimeout(() => b.remove(), 400); requestAnimationFrame(t => { clock = t; frame(t); }); };
+// first use of every guest, shot, pick-up and gun happens here, not in the middle of a fight
+function first() { warm.add((function* () {
+  const L = Object.keys(ENEMIES), F = { fog: world.fog }; for (const t of L) { if (game.pool[t]?.length) continue; const m = createEnemyModel(t); m.reset(); yield; yield* warm.touch([m.root], F); (game.pool[t] ||= []).push(m); }
+  for (const f of [['drink', 'heart', 'die'].map(k => () => createPickup(k)), ['die', 'ball', 'chip', 'card', 'laser', 'shoe'].map(k => () => createProjectile(k))].flat()) { let o = null; try { o = f(); } catch {} yield; if (o) yield* warm.touch([o], F); }
+  yield* warm.touch([fx.group || scene, game.chipMesh, ...game.ringPool], F);
+})()); }
+let gunsFor = ''; game.onRun = () => { const k = save.hero + save.skin; if (k === gunsFor) return; gunsFor = k; const ids = weaponsOf(save.hero); warm.add((function* () { for (const id of ids) { const key = id + '|' + save.skin; if (!game.models[key]) { const m = createWeaponModel(id, save.skin); yield; game.models[key] ||= m; } yield* warm.touch([game.models[key].root]); } })()); };
+const boot = () => { prewarmEnemies(); title(); first(); prewarmProps(scene, () => renderer.compile(scene, camera)); const b = document.getElementById('boot'); b.dataset.done = 1; b.style.opacity = 0; setTimeout(() => b.remove(), 400); requestAnimationFrame(t => { clock = t; frame(t); }); };
 (document.fonts?.load ? Promise.race([Promise.all(['italic 40px Spicy Rice', '40px Spicy Rice', '40px "Bowlby One"', '600 20px "Grandstander"'].map(f => document.fonts.load(f, 'Loaded 0123'))).catch(() => {}), new Promise(r => setTimeout(r, 2500))]) : Promise.resolve()).then(() => setTimeout(boot, 30));
-if (__DEV__) Object.assign(window, { PROG, CARDS, CHARMSX, FILM: filmSet, G: game, UI: ui, R: renderer, SV: save, step, IN: input, AU: audio, CAM: camera, SCN: scene });
+if (__DEV__) Object.assign(window, { WARM: warm, NEXT: () => next, PR: () => pr, PROG, CARDS, CHARMSX, FILM: filmSet, G: game, UI: ui, R: renderer, SV: save, step, IN: input, AU: audio, CAM: camera, SCN: scene });

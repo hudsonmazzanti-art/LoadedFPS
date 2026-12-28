@@ -305,10 +305,10 @@ export class Kit {
       const d = Math.sqrt(d2) || 1e-4; let k = 1 - d2 / R2; k *= k; const nl = (nx * dx + ny * dy + nz * dz) / d; k *= clamp01(nl * .75 + .25); r += L.c[0] * k; g += L.c[1] * k; b += L.c[2] * k; }
     if (this.sun) { const S = this.sun, nl = clamp01(nx * S.d[0] + ny * S.d[1] + nz * S.d[2]); r += S.c[0] * nl; g += S.c[1] * nl; b += S.c[2] * nl; }
     out[0] = r; out[1] = g; out[2] = b; }
-  bake(b) {
+  *bake(b) {
     const n = b.pos.length / 3, lit = new Uint8Array(n * 4), col = new Uint8Array(n * 4), nor = new Int8Array(n * 4), o = [0, 0, 0], m = b.matrix, T = this.aoTop;
     N3.getNormalMatrix(m); const Z = this.zoneAt, ZL = Z && (this.zoneLamps ||= [0, 1, 2, 3].map(z => this.lamps.filter(l => Z(l.x, l.z) === z)));
-    for (let i = 0; i < n; i++) {
+    for (let i = 0; i < n; i++) { if (i % 1200 === 1199) yield;
       V1.set(b.pos[i * 3], b.pos[i * 3 + 1], b.pos[i * 3 + 2]).applyMatrix4(m); V2.set(b.nor[i * 4], b.nor[i * 4 + 1], b.nor[i * 4 + 2]);
       nor[i * 4] = V2.x * 127; nor[i * 4 + 1] = V2.y * 127; nor[i * 4 + 2] = V2.z * 127; nor[i * 4 + 3] = clamp01(b.nor[i * 4 + 3]) * 127;
       V2.applyMatrix3(N3).normalize();
@@ -334,13 +334,13 @@ export class Kit {
     const m = new THREE.ShaderMaterial({ vertexShader: UBER_V, fragmentShader: UBER_F, uniforms: u, defines: defs, fog, side: b.side }); this.materials.push(m); return m;
   }
   lmArea() { const a = this.area, h = this.half * 2 + 2; return a ? { cx: (a.minX + a.maxX) / 2, cz: (a.minZ + a.maxZ) / 2, w: a.maxX - a.minX + 2, d: a.maxZ - a.minZ + 2 } : { cx: 0, cz: 0, w: h, d: h }; }
-  paintLightmap() {
+  *paintLightmap() {
     const big = !!this.area, { cx, cz, w: W, d: D0 } = this.lmArea(), S = (this.low ? 512 : 1024) * (big ? 2 : 1), k = S / W, SZ = big ? Math.ceil(D0 * k) : S, X = x => (x - cx + W / 2) * k, Y = z => (z - cz + D0 / 2) * k;
     const mk = () => { const c = document.createElement('canvas'); c.width = S; c.height = SZ; return c; };
     const ao = mk(), A = ao.getContext('2d'); A.fillStyle = '#fff'; A.fillRect(0, 0, S, SZ);
     const ground = this.colliders.filter(c => c.minY < 1.4 && !c.noShadow && !c.wall), sorted = ground.slice().sort((p, q) => p.maxY - q.maxY);
     // contact shade. Drawn far off-canvas with only the blurred shadow landing on it
-    for (const c of sorted) { const tall = Math.min(1, (c.maxY - c.minY) / 1.2);
+    let nn = 0; for (const c of sorted) { if (++nn % 12 === 0) yield; const tall = Math.min(1, (c.maxY - c.minY) / 1.2);
       if (c.minY > .8) continue;
       for (const [bl, al] of [[.18, .55], [.75, .5]]) { A.save(); A.shadowColor = `rgba(0,0,0,${al * (.45 + .55 * tall)})`; A.shadowBlur = bl * k * 2; A.shadowOffsetX = S * 3; A.fillStyle = '#000'; A.fillRect(X(c.minX) - S * 3, Y(c.minZ), (c.maxX - c.minX) * k, (c.maxZ - c.minZ) * k); A.restore(); }
       if (c.walk) { A.fillStyle = '#fff'; A.fillRect(X(c.minX), Y(c.minZ), (c.maxX - c.minX) * k, (c.maxZ - c.minZ) * k); } }
@@ -357,14 +357,14 @@ export class Kit {
     const shadowPass = (proj, near) => { C.globalCompositeOperation = 'destination-out'; C.fillStyle = 'rgba(0,0,0,.86)'; C.shadowColor = 'rgba(0,0,0,.5)'; C.shadowBlur = .22 * k;
       for (const c of sorted) if (!c.walk && near(c)) poly(c, proj); for (const c of walls) if (near(c, 1)) poly(c, proj); C.shadowBlur = 0; C.globalCompositeOperation = 'source-over'; };
     const css = (c, i) => { const m = Math.min(1, i); tmpC.setRGB(c[0] * m, c[1] * m, c[2] * m); return tmpC.getStyle(); };
-    for (const l of this.lamps) { if (!l.floor) continue; const fr = Math.sqrt(Math.max(0, l.r * l.r - l.y * l.y)); if (fr < .3) continue;
+    for (const l of this.lamps) { if (!l.floor) continue; const fr = Math.sqrt(Math.max(0, l.r * l.r - l.y * l.y)); if (fr < .3) continue; yield;
       const box = [Math.floor(X(l.x - fr)) - 1, Math.floor(Y(l.z - fr)) - 1, Math.ceil(fr * 2 * k) + 3, Math.ceil(fr * 2 * k) + 3];
       if (big) { C.save(); C.beginPath(); C.rect(...box); C.clip(); } C.clearRect(0, 0, S, SZ); const g = C.createRadialGradient(X(l.x), Y(l.z), 0, X(l.x), Y(l.z), fr * k), hex = lin(l.hex);
       for (let q = 0; q <= 8; q++) { const d = q / 8 * fr, D = Math.hypot(d, l.y); let f = Math.max(0, 1 - D * D / (l.r * l.r)); f = f * f * (l.y / D * .75 + .25) * l.i / 2.2; g.addColorStop(q / 8, css(hex, f)); }
       C.fillStyle = g; C.fillRect(X(l.x - fr), Y(l.z - fr), fr * 2 * k, fr * 2 * k);
       if (l.shadow || big) shadowPass((x, z, h) => { const f = h >= l.y - .3 ? 12 : l.y / (l.y - h); return [l.x + (x - l.x) * f, l.z + (z - l.z) * f]; },
         (c, wall) => !(l.x > c.minX && l.x < c.maxX && l.z > c.minZ && l.z < c.maxZ) && (wall ? c.maxY > l.y - 1 && Math.max(c.minX - l.x, l.x - c.maxX) < fr && Math.max(c.minZ - l.z, l.z - c.maxZ) < fr : l.shadow && Math.hypot((c.minX + c.maxX) / 2 - l.x, (c.minZ + c.maxZ) / 2 - l.z) < fr + 2 && c.maxY < 7));
-      L.globalCompositeOperation = 'lighter'; if (big) { C.restore(); L.save(); L.beginPath(); L.rect(...box); L.clip(); } L.drawImage(sc, 0, 0); if (big) L.restore(); }
+      L.globalCompositeOperation = 'lighter'; if (big) { C.restore(); L.save(); L.beginPath(); L.rect(...box); L.clip(); } if (big) { const x0 = Math.max(0, box[0]), y0 = Math.max(0, box[1]), w = Math.min(S, box[0] + box[2]) - x0, h = Math.min(SZ, box[1] + box[3]) - y0; if (w > 0 && h > 0) L.drawImage(sc, x0, y0, w, h, x0, y0, w, h); L.restore(); } else L.drawImage(sc, 0, 0); }
     if (this.sun) { const s = this.sun; C.clearRect(0, 0, S, SZ); C.fillStyle = css(s.c, s.d[1] / 2.2 * (s.floorK || 1)); C.fillRect(0, 0, S, SZ);
       shadowPass((x, z, h) => [x - s.d[0] / s.d[1] * h, z - s.d[2] / s.d[1] * h], () => true);
       for (const p of s.extra || []) { C.globalCompositeOperation = 'destination-out'; C.fillStyle = 'rgba(0,0,0,.7)'; p(C, X, k, s, Y); C.globalCompositeOperation = 'source-over'; }
@@ -381,10 +381,11 @@ export class Kit {
       for (let z = 0; z < 4; z++) if (hit >> z & 1) out[z].push(ix[i], ix[i + 1], ix[i + 2]); }
     b.idx = []; const cut = [0]; for (const o of out) { for (const v of o) b.idx.push(v); cut.push(b.idx.length); } return cut;
   }
-  build() {
-    this.paintLightmap(); this.meshes = {};
-    for (const b of this.batches.values()) { if (!b.idx.length) continue; const cut = this.zoneAt && this.zoneSort(b);
-      const m = new THREE.Mesh(this.bake(b), this.material(b)); m.name = b.name; if (cut) m.userData.cut = cut; m.matrixAutoUpdate = !!b.origin && !b.still;
+  // in small steps, so the next room can be made while you play in this one
+  *steps() {
+    yield* this.paintLightmap(); this.meshes = {};
+    for (const b of this.batches.values()) { if (!b.idx.length) continue; yield; const cut = this.zoneAt && this.zoneSort(b);
+      const m = new THREE.Mesh(yield* this.bake(b), this.material(b)); m.name = b.name; if (cut) m.userData.cut = cut; m.matrixAutoUpdate = !!b.origin && !b.still;
       if (b.origin && !b.still) { m.position.set(...b.origin); m.rotation.y = b.ry; }
       (b.parent || this.group).add(m); this.meshes[b.name] = m; b.pos = b.nor = b.col = b.uv = b.idx = null; }
     if (this.bulbs.length) {
@@ -404,7 +405,7 @@ export class Kit {
       const m = new THREE.ShaderMaterial({ vertexShader: SHAFT_V, fragmentShader: SHAFT_F, uniforms: this.uniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
       const mesh = new THREE.Mesh(g, m); mesh.renderOrder = 4; mesh.name = 'shafts'; this.group.add(mesh); this.geometries.push(g); this.materials.push(m); this.meshes.shafts = mesh;
     }
-    bevelCache.clear(); geoCache.clear();
+    bevelCache.clear(); geoCache.clear(); this.built?.();
   }
-  dispose() { for (const g of this.geometries) g.dispose(); for (const m of this.materials) m.dispose(); for (const t of this.textures) t.dispose(); this.group.removeFromParent(); this.group.clear(); }
+  dispose() { for (const g of this.geometries) g.dispose(); /* materials are left to the collector: dropping them would drop their programs, and the next room would compile them all again */ for (const t of this.textures) t.dispose(); this.group.removeFromParent(); this.group.clear(); }
 }
