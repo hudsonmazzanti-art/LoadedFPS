@@ -1,6 +1,7 @@
 // The Pit Boss, The One-Armed Bandit
 import { PAL, SYMBOLS, SYMBOL_IDS } from '../config.js';
 import * as K from './kit.js';
+import { feel, face, plaster, crack, sector } from './bosskit.js';
 import { arm, step, SIDES, RED, INK, BLACK, CREAM, TEAL, GOLD, PINK, GREEN } from './crowd.js';
 const { FRONT, SHELL, bbox, ball, blob, onBlob, lathe, cyl, torus, tube, plate, rrect, disc, suit, cap, eyes, crosses, grin, glove, shoe, clamp, lerp, smooth, ramp, strike, outBack, outCubic, inCubic, bounceOut, spring, newSpring, SEVEN, scalePts, TAU, THREE } = K;
 const { sin, cos, abs, max, min, PI, floor } = Math;
@@ -13,7 +14,7 @@ export const pitboss = {
   build(b) {
     b.bone('pelvis', 'base', [0, 1.45, 0]); b.bone('chest', 'pelvis', [0, 1.95, 0]); b.bone('neck', 'chest', [0, 3.2, 0.12]); b.bone('head', 'neck', [0, 3.2, 0.12]); b.bone('jaw', 'head', [0, 3.52, 0.1]); b.bone('cigar', 'jaw', [0.22, 3.50, 0.56]);
     b.bone('eyes', 'head', [0, 3.84, 0.50]); b.bone('pupils', 'eyes', [0, 3.84, 0.50]); b.bone('dead', 'head', [0, 3.84, 0.62]); b.bone('browL', 'head', [0.19, 4.03, 0.55]); b.bone('browR', 'head', [-0.19, 4.03, 0.55]); b.bone('hair', 'head', [0, 4.05, 0.2]);
-    b.bone('halo', 'neck', [0, 3.82, -0.42]); b.bone('wheel', 'halo', [0, 3.82, -0.42]); b.bone('rball', 'halo', [0, 3.82, -0.42]); b.bone('tie', 'chest', [0, 3.1, 0.62]);
+    b.bone('halo', 'neck', [0, 3.82, -0.42]); b.bone('wheel', 'halo', [0, 3.82, -0.42]); b.bone('rball', 'halo', [0, 3.82, -0.42]); b.bone('tie', 'chest', [0, 3.1, 0.62]); b.bone('cape', 'chest', [0, 3.2, -0.3]); for (const [n, q] of [['z1cape', 'cape'], ['z2cape', 'cape'], ['a1tear', 'cape'], ['z2collar', 'chest'], ['z1rim', 'wheel'], ['z2rim', 'wheel'], ['a1hurt', 'head'], ['a2hurt', 'head'], ['a2tooth', 'jaw'], ['a2hair', 'hair'], ['a2shirt', 'chest'], ['a1shirt', 'chest']]) b.bone(n, q, b.at(q).slice());
     const BEL = [0, 2.02, 0.06], BR = [0.94, 0.72, 0.82, 0.85], CHE = [0, 2.70, 0], CR = [1.06, 0.62, 0.70, 0.75];
     for (const s of SIDES) {
       const x = SX[s];
@@ -38,50 +39,64 @@ export const pitboss = {
     for (const s of SIDES) b.add(bbox(0.40, 0.14, 0.18, 0.05), 'brow' + s, { c: BLACK, p: [0.195 * SX[s], 4.045, 0.53], r: [0, 0.2 * SX[s], 0.34 * SX[s]] });
     b.add(cap(0.44, 1.35, 16, 5), 'hair', { c: BLACK, p: [0, 3.88, 0.08], r: [-0.50, 0, 0], s: [1, 0.98, 1.02] }); b.add(tube([[-0.30, 4.12, 0.28], [-0.12, 4.22, 0.38], [0.10, 4.25, 0.40], [0.30, 4.15, 0.30]], [0.10, 0.14, 0.14, 0.08], 9), 'hair', { c: BLACK, gloss: 0.7 });
     b.add(tube([[0.20, 3.47, 0.56], [0.33, 3.49, 0.80], [0.45, 3.52, 1.02]], [0.07, 0.088, 0.076], 9), 'cigar', { c: '#9a5a30' }); b.add(torus(0.090, 0.024, 4, 10), 'cigar', { c: GOLD, p: [0.31, 3.487, 0.77], r: [0, 0.5, 0] }); b.add(ball(0.082, 9, 6), 'cigar', { c: '#ff5a1c', p: [0.468, 3.523, 1.055], glow: 1.1, dyn: 1 });
-    // roulette halo
-    const C = [0, 3.82, -0.42], N = 16, RW = 1.02;
-    b.add(lathe([[0.98, 0.12], [0.56, 0.06, 1], [0.40, 0.13]], N * 3), 'wheel', { fc: (x, y, z) => { const k = floor((Math.atan2(x, z) / TAU + 1) * N) % N; return Math.hypot(x, z) < 0.55 ? GOLD : k === 0 ? '#2fb56e' : k % 2 ? RED : BLACK; }, p: C, r: [PI / 2, 0, 0], glow: 0.3 });
-    b.add(cyl(0.98, 0.98, 0.14, 30, 0.03), 'wheel', { c: '#8a4f2a', p: [C[0], C[1], C[2] - 0.08], r: [PI / 2, 0, 0] }); b.add(torus(RW - 0.02, 0.085, 6, 32), 'halo', { c: GOLD, p: C }); b.add(torus(0.565, 0.032, 4, 24), 'wheel', { c: BLACK, p: [C[0], C[1], C[2] + 0.06] });
-    for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; b.add(ball(0.066, 8, 6), 'halo', { cull: FRONT, c: '#fffbe0', p: [C[0] + sin(a) * (RW - 0.02), C[1] + cos(a) * (RW - 0.02), C[2] + 0.07], glow: 1, dyn: 2 + (i % 4) / 4 + 0.001 }); }
-    for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; b.add(bbox(0.12, 0.80, 0.05, 0.02, 0.6, 1), 'wheel', { cull: [0, 0, -1, -0.5], c: GOLD, p: [C[0] + sin(a) * 0.46, C[1] + cos(a) * 0.46, C[2] - 0.17], r: [0, 0, -a] }); } b.add(ball(0.17, 10, 6), 'wheel', { cull: [0, 0, -1, -0.1], c: RED, p: [C[0], C[1], C[2] - 0.17], s: [1, 1, 0.6] });
-    b.add(ball(0.075, 10, 7), 'rball', { c: '#ffffff', p: [C[0], C[1] + 0.90, C[2] + 0.13], glow: 0.9 });
+    // roulette halo: three slabs, two of them break off
+    const C = [0, 3.82, -0.42], N = 16, RW = 1.36, cut = [[-0.35, 0.83], [2.2, 3.4]].map(([q, w]) => [q, w]), disk = lathe([[RW - 0.05, 0.12], [0.70, 0.06, 1], [0.44, 0.13]], N * 3), board = cyl(RW - 0.05, RW - 0.05, 0.14, 32, 0.03), paint = (x, y, z) => { const k = floor((Math.atan2(x, z) / TAU + 1) * N) % N; return Math.hypot(x, z) < 0.69 ? GOLD : k === 0 ? '#2fb56e' : k % 2 ? RED : BLACK; };
+    for (const [bn, q, w] of [['wheel', 0.83, 2.2], ['wheel', 3.4, TAU - 0.35], ['z1rim', ...cut[0]], ['z2rim', ...cut[1]]]) { b.add(sector(disk, q, w), bn, { fc: paint, p: C, r: [PI / 2, 0, 0], glow: 0.3 }); b.add(sector(board, q, w), bn, { c: '#8a4f2a', p: [C[0], C[1], C[2] - 0.08], r: [PI / 2, 0, 0] }); b.add(torus(RW - 0.02, 0.10, 6, 26, w - q), bn, { c: GOLD, p: C, r: [0, 0, q - PI / 2] }); }
+    b.add(torus(0.70, 0.032, 4, 24), 'wheel', { c: BLACK, p: [C[0], C[1], C[2] + 0.06] });
+    for (let i = 0; i < 14; i++) { const a = i / 14 * TAU, th = PI - a, w = ((th % TAU) + TAU) % TAU, bn = w < 0.83 || w > TAU - 0.35 ? 'z1rim' : w > 2.2 && w < 3.4 ? 'z2rim' : 'wheel'; b.add(ball(0.078, 8, 6), bn, { cull: FRONT, c: '#fffbe0', p: [C[0] + sin(a) * (RW - 0.02), C[1] + cos(a) * (RW - 0.02), C[2] + 0.08], glow: 1, dyn: 2 + (i % 4) / 4 + 0.001 }); }
+    for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; b.add(bbox(0.13, 1.06, 0.05, 0.02, 0.6, 1), 'wheel', { cull: [0, 0, -1, -0.5], c: GOLD, p: [C[0] + sin(a) * 0.58, C[1] + cos(a) * 0.58, C[2] - 0.17], r: [0, 0, -a] }); } b.add(ball(0.20, 10, 6), 'wheel', { cull: [0, 0, -1, -0.1], c: RED, p: [C[0], C[1], C[2] - 0.17], s: [1, 1, 0.6] });
+    b.add(ball(0.10, 10, 7), 'rball', { c: '#ffffff', p: [C[0], C[1] + 1.18, C[2] + 0.15], glow: 0.9 });
+    // a red cape with a gold hem and a fat fur collar
+    const cp = lathe([[1.52, 0.72], [1.44, 1.3], [1.20, 2.2], [1.06, 3.02]], 30, 1, 0.80);
+    for (const [bn, q, w] of [['z1cape', PI * 0.38, PI], ['z2cape', PI, PI * 1.62]]) { b.add(sector(cp, q, w), bn, { c: RED, p: [0, 0, -0.08] }); { const h = []; for (let i = 0; i <= 7; i++) { const a = lerp(q, w, i / 7); h.push([sin(a) * 1.52, 0.74, cos(a) * 1.22 - 0.08]); } b.add(tube(h, h.map(() => 0.075), 5), bn, { c: GOLD }); } }
+    b.add(sector(lathe([[1.24, 2.0], [1.06, 3.02]], 30, 1, 0.80), PI * 0.38, PI), 'a1tear', { c: RED, p: [0, 0, -0.08] });
+    for (let i = 0; i < 9; i++) { const a = PI * 0.34 + i / 8 * PI * 1.32; b.add(blob(0.24, 0.20, 0.22, 0.9, 9, 6), 'z2collar', { c: i % 2 ? '#fff4dc' : GOLD, p: [sin(a) * 1.10, 3.16, cos(a) * 0.74 - 0.05] }); }
+    // what a bad night does to him
+    plaster(b, 'a1hurt', [0.16, 4.10, 0.50], [-0.35, 0.25]); b.add(blob(0.20, 0.25, 0.07, 0.9, 12, 7), 'a1hurt', { c: '#b061c4', p: [-0.16, 3.82, 0.46], r: [0, -0.16, 0] }); b.add(blob(0.15, 0.17, 0.15, 0.9, 10, 7), 'a2hurt', { c: '#e85a3c', p: [-0.22, 4.30, 0.22], gloss: 0.6 }); plaster(b, 'a2hurt', [-0.22, 4.44, 0.30], [-0.7, 0], 0.7);
+    b.add(bbox(0.10, 0.085, 0.03, 0.01), 'a2tooth', { cull: FRONT, c: BLACK, p: [0.07, 3.49, 0.628] }); for (let i = 0; i < 3; i++) b.add(tube([[(i - 1) * 0.12, 4.22, 0.25], [(i - 1) * 0.2, 4.45, 0.2 + i * 0.06], [(i - 1) * 0.34 + 0.05, 4.62, 0.30]], [0.05, 0.045, 0.01], 6), 'a2hair', { c: BLACK });
+    b.add(blob(0.95, 0.40, 0.80, 0.80, 20, 8), 'a2shirt', { c: '#fffaf0', p: [0, 1.62, 0.07] }); for (const a of [-1.0, -0.5, 0, 0.5, 1.0]) b.add(plate(suit('heart', 0.24), 0.03, 0, 4), 'a2shirt', { c: RED, p: [sin(a) * 0.95, 1.64 + (abs(a) === 0.5 ? 0.1 : -0.04), 0.08 + cos(a) * 0.81], r: [0, a, 0] });
+    b.add(plate([[-0.30, 0.2], [-0.1, 0.12], [0.05, 0.24], [0.32, 0.14], [0.22, -0.2], [0.02, -0.12], [-0.2, -0.26]], 0.03, 0.01), 'a1shirt', { c: '#ffd9ae', p: [-0.52, 2.30, 0.74], r: [0, -0.55, 0] });
+    face(b, { x: 0.15, y: 3.85, z: 0.475, r: 0.135, ry: 1.32, d: 0.55, asym: 0.92, c: TAN2, top: 4.3, w: 0.62 });
   },
   muzzle: ['chest', 0, 2.6, 1.3], beats: 0.5, dip: 0.13,
-  init(st) { st.a = newSpring(); st.b = newSpring(); st.w = 0; st.wv = 1.5; }, reset(st) { st.a.fill(0); st.b.fill(0); st.w = 0; st.wv = 1.5; },
+  init(st) { st.a = newSpring(); st.b = newSpring(); st.c = newSpring(); st.w = 0; st.wv = 1.5; }, reset(st) { st.a.fill(0); st.b.fill(0); st.c.fill(0); st.stun = 0; st.w = 0; st.wv = 1.5; },
   animate(r, dt, s, st) {
-    const t = st.t, m = st.mv, ph = st.ph, W = st.windup, A = st.attack, D = st.dead, sp = st.spawn, kind = (s.data && s.data.attack) || 'slam';
-    const slam = kind === 'slam' ? 1 : 0, spin = kind === 'spin' ? 1 : 0, cards = 1 - slam - spin, h = strike(A, 0.16, 0.5), up = max(smooth(W * 1.5), A > 0 && A < 0.05 ? 1 : 0), br = sin(t * 1.6);
+    const t = st.t, m = st.mv, ph = st.ph, W = st.windup, A = st.attack, D = st.dead, sp = min(1, st.spawn * 1.9), kind = (s.data && s.data.attack) || 'slam', M = feel(r, dt, s, st), stun = st.stun = st.fresh ? 0 : (st.stun || 0) + ((s.data?.stun || 0) - (st.stun || 0)) * min(1, dt * 8);
+    const show = ramp(st.spawn, 0.55, 0.68) * (1 - ramp(st.spawn, 0.94, 1)), tau = max(M.tau, show), slam = kind === 'slam' || kind === 'bars' ? 1 : 0, spin = kind === 'spin' ? 1 : 0, bowl = kind === 'roll' ? 1 : 0, cards = 1 - slam - spin - bowl, h = strike(A, 0.16, 0.5), up = max(smooth(W * 1.5), A > 0 && A < 0.05 ? 1 : 0), br = sin(t * 1.6);
     const imp = A > 0.16 && A < 0.45 ? sin((A - 0.16) / 0.29 * PI) : 0, U = up * slam, H = h * slam, act = max(up, A > 0 ? 1 - ramp(A, 0.8, 1) : 0);
-    const bob = -abs(sin(ph)) * 0.12 * m, crouch = up * 0.12 + H * 0.56 + imp * 0.05, ty = bob - crouch + br * 0.012;
-    // entrance: rises through the floor, wheel first, turning
-    r.P('base', 0, (1 - outBack(sp, 0.9)) * -4.8, 0); r.R('base', 0, (1 - outCubic(sp)) * 6.3, 0);
-    r.P('pelvis', 0, -r.sink, 0); r.P('pelvis', sin(ph) * 0.12 * m, ty, 0); r.R('pelvis', 0, sin(ph) * 0.12 * m, -sin(ph) * 0.07 * m); if (spin && A > 0) r.R('pelvis', 0, 0, 0);
-    r.R('chest', 0.03 + m * 0.08 - U * 0.32 + H * 0.92 - up * cards * 0.14 + h * cards * 0.16 - st.hurt * 0.10, -sin(ph) * 0.22 * m - up * spin * 0.95 + sin(t * 0.7) * 0.05 * (1 - m), sin(ph) * 0.09 * m); r.setRate('chest', 18);
+    const bob = -abs(sin(ph)) * 0.12 * m, crouch = up * 0.12 + H * 0.56 + imp * 0.05 + bowl * (up * 0.5 + h * 0.3) + stun * 0.14, ty = bob - crouch + br * 0.012 + tau * abs(sin(t * 7)) * 0.10;
+    // entrance: rises through the floor, wheel first, turning, then flexes
+    r.P('base', 0, (1 - outBack(sp, 0.9)) * -6.2, 0); r.R('base', 0, (1 - outCubic(sp)) * 9.4, 0);
+    r.P('pelvis', 0, -r.sink, 0); r.P('pelvis', sin(ph) * 0.12 * m, ty, 0); r.R('pelvis', 0, sin(ph) * 0.12 * m, -sin(ph) * 0.07 * m);
+    r.R('chest', 0.03 + m * 0.08 - U * 0.32 + H * 0.92 - up * cards * 0.14 + h * cards * 0.16 - st.hurt * 0.10 + bowl * (up * 0.25 + h * 0.75) + stun * 0.16 - tau * 0.16, -sin(ph) * 0.22 * m - up * spin * 0.95 + sin(t * 0.7) * 0.05 * (1 - m) - bowl * up * 0.9 + bowl * h * 0.35, sin(ph) * 0.09 * m + stun * sin(t * 4) * 0.14); r.setRate('chest', 18);
     if (spin) { r.R('base', 0, smooth(A) * TAU * 3 * (A > 0 ? 1 : 0), 0); r.setRate('base', 400); } else r.setRate('base', 26);
     if (spin && A >= 0.999) r.R('base', 0, -TAU * 3, 0);
-    r.S('chest', 1 + br * 0.014 + up * 0.03, 1 + br * 0.012 - imp * 0.07, 1 + br * 0.024 + up * 0.04);
-    r.R('neck', -m * 0.05 + U * 0.22 - H * 0.75 + up * cards * 0.1 - D * 0.3, sin(ph) * 0.12 * m + sin(t * 0.6) * 0.16 * (1 - m) * (1 - act), sin(t * 0.43) * 0.06 + D * 0.4);
-    const chew = sin(t * 6.5) * (1 - act) * 0.5 + 0.5, laugh = act * (0.5 + 0.5 * sin(t * 24)); r.P('jaw', sin(t * 6.5) * 0.012, -chew * 0.012 - W * 0.05 - h * 0.06 - D * 0.08, 0); r.R('jaw', W * 0.10 + h * 0.14 + laugh * 0.03, 0, 0);
-    r.R('cigar', -0.10 + chew * 0.16 - W * 0.3 + D * 0.9, sin(t * 6.5) * 0.07, 0); st.charge = 0.75 + 0.35 * sin(t * 2.4) + W * 0.8;
-    if (D > 0.02) r.hide('pupils', 0); else { r.hide('dead', 0); r.S('eyes', 1 + W * 0.06, st.blink * (0.92 + W * 0.2), 1); } r.P('pupils', sin(t * 0.6) * 0.022 * (1 - act), -0.004, 0);
-    for (const q of SIDES) { const d = SX[q]; r.P('brow' + q, 0, -W * 0.045 + st.hurt * 0.05 + (q === 'L' ? 0.05 * max(0, sin(t * 0.8)) * (1 - act) : 0) + D * 0.12, 0); r.R('brow' + q, 0, 0, d * (W * 0.10 - D * 0.7)); }
+    r.S('chest', 1 + br * 0.014 + up * 0.03 + tau * 0.05, 1 + br * 0.012 - imp * 0.07, 1 + br * 0.024 + up * 0.04 + tau * 0.05);
+    r.R('neck', -m * 0.05 + U * 0.22 - H * 0.75 + up * cards * 0.1 - D * 0.3 - bowl * h * 0.5 + stun * 0.2, sin(ph) * 0.12 * m + sin(t * 0.6) * 0.16 * (1 - m) * (1 - act) + bowl * up * 0.8 + stun * sin(t * 3.1) * 0.4, sin(t * 0.43) * 0.06 + D * 0.4 + stun * cos(t * 3.1) * 0.3 + tau * sin(t * 7) * 0.08);
+    const chew = sin(t * 6.5) * (1 - act) * 0.5 + 0.5, laugh = max(act, tau) * (0.5 + 0.5 * sin(t * 24)); r.P('jaw', sin(t * 6.5) * 0.012, -chew * 0.012 - W * 0.05 - h * 0.06 - D * 0.08 - tau * laugh * 0.08, 0); r.R('jaw', W * 0.10 + h * 0.14 + laugh * 0.03, 0, 0);
+    r.R('cigar', -0.10 + chew * 0.16 - W * 0.3 + D * 0.9 + stun * 0.7 + M.panic * 0.7 - tau * 0.4, sin(t * 6.5) * 0.07, 0); st.charge = 0.75 + 0.35 * sin(t * 2.4) + W * 0.8;
+    if (D > 0.02 || stun > 0.4) r.hide('pupils', 0); else { r.hide('dead', 0); r.S('eyes', 1 + W * 0.06, st.blink * (0.92 + W * 0.2), 1); } r.P('pupils', sin(t * 0.6) * 0.022 * (1 - act), -0.004, 0);
+    for (const q of SIDES) { const d = SX[q]; r.P('brow' + q, 0, -W * 0.045 + st.hurt * 0.05 + (q === 'L' ? 0.05 * max(0, sin(t * 0.8)) * (1 - act) : 0) + (D + stun) * 0.12, 0); r.R('brow' + q, 0, 0, d * (W * 0.10 - (D + stun) * 0.6)); }
     r.R('hair', spring(st.b, sin(ph * 2) * 0.05 * m + H * 0.18, 120, 8, dt), 0, 0);
-    st.wv += ((D ? 0.4 : 1.3 + m * 0.8 + W * 9 + (A > 0 ? 8 * (1 - A) : 0)) - st.wv) * (1 - Math.exp(-3 * dt)); st.w += st.wv * dt; r.R('wheel', 0, 0, -st.w); r.R('rball', 0, 0, st.w * 1.7); r.setRate('wheel', 500); r.setRate('rball', 500);
-    r.R('halo', -0.06 + sin(t * 1.6) * 0.02 + H * 0.15 - D * 0.5, 0, D * 0.8); r.P('halo', 0, sin(t * 1.6) * 0.03 + D * 0.3, -D * 0.4); r.setRate('halo', 9);
+    r.R('cape', spring(st.c, 0.06 + m * 0.34 + h * 0.3 + up * 0.12 + tau * 0.2 + sin(t * 1.9) * 0.03, 40, 5, dt), 0, sin(ph) * 0.08 * m); r.setRate('cape', 60);
+    st.wv += ((D ? 11 * (1 - D) : 1.3 + m * 0.8 + W * 9 + tau * 5 + (A > 0 ? 8 * (1 - A) : 0)) - st.wv) * (1 - Math.exp(-3 * dt)); st.w += st.wv * dt; r.R('wheel', 0, 0, -st.w); r.R('rball', 0, 0, st.w * 1.7); r.setRate('wheel', 500); r.setRate('rball', 500);
+    r.R('halo', -0.06 + sin(t * 1.6) * 0.02 + H * 0.15 - D * 0.3, 0, M.k * 0.09 + D * 0.3); r.P('halo', 0, sin(t * 1.6) * 0.03 + D * 0.2, -D * 0.2); r.setRate('halo', 9);
     r.R('tie', -spring(st.a, H * 0.6 - U * 0.15 + sin(ph * 2) * 0.05 * m, 60, 6, dt), 0, sin(ph) * 0.10 * m);
-    for (const q of SIDES) step(r, q, ph, 1.04, 0.46 * m, 0.36 * m, 0, 0.10 + act * 0.10 + D * 0.1, -ty);
-    const limp = ramp(D, 0.05, 0.35), sw = sin(ph) * 0.45 * m;
+    for (const q of SIDES) step(r, q, ph, 1.04, 0.46 * m, 0.36 * m, 0, 0.10 + act * 0.10 + D * 0.1 + tau * 0.08, -ty);
+    const limp = max(ramp(D, 0.05, 0.3) * (1 - ramp(D, 0.4, 0.5)), stun * 0.8), sw = sin(ph) * 0.45 * m;
     for (const q of SIDES) {
       const d = SX[q], beat = sin(A * TAU * 2.5 + (d > 0 ? 0 : PI));  // cards: alternate flicks
       let F = 0.18 - sw * d, O = 0.14 + br * 0.02, T = 0, B = 0.55 + m * 0.25;
       F += U * 2.55 + H * 0.75; O += U * 0.05 - H * 0.02; B += U * 0.35 - H * 0.45; T += -0.25 * (U + H);
       F += spin * (up * 0.35 + (A > 0 ? 0.1 : 0)); O += spin * (up * 0.75 + (A > 0 ? 1.25 * (1 - ramp(A, 0.8, 1)) : 0)); B -= spin * (A > 0 ? 0.55 : 0); if (spin) T += d * -up * 0.4;
       F += cards * (up * 0.75 + (A > 0 ? (0.8 + beat * 0.55) * (1 - ramp(A, 0.85, 1)) : 0)); B += cards * (up * 1.1 + (A > 0 ? (0.35 - beat * 0.8) * (1 - ramp(A, 0.85, 1)) : 0)); O += cards * up * 0.1; T += cards * up * -0.55;
+      if (bowl) { F += d < 0 ? up * -1.5 + h * 2.7 : up * 0.7 - h * 0.4; O += d < 0 ? up * 0.2 : up * 0.7 + h * 0.8; B -= d < 0 ? 0.4 : 0; } // he bowls it, right hand
+      if (tau) { F += tau * (d > 0 ? 1.0 : 0.6); O += tau * 1.15; B += tau * (1.5 + sin(t * 7) * 0.25); } if (M.panic > 0.05) { F += M.panic * (1.6 + sin(t * 19 + d) * 0.25); O += M.panic * 0.5; B += M.panic * 0.6; }
       arm(r, q, lerp(F, 0.1, limp), lerp(O, 0.9, limp), T, max(0.05, lerp(B, 0.2, limp))); r.R('ha' + q, -0.1 + H * 0.2, 0, 0); r.S('ha' + q, 1 + U * 0.14 + H * 0.1, 1 + U * 0.14 - imp * 0.2, 1 + U * 0.14 + H * 0.1);
     }
-    if (D) { // staggers, spins up on one heel, then lets all the air out
-      const stag = sin(min(1, D / 0.3) * PI * 3) * 0.10 * (1 - ramp(D, 0.22, 0.34)), spn = outCubic((D - 0.1) / 0.55), air = ramp(D, 0.45, 0.9), fl = sin(D * 60) * 0.05 * ramp(D, 0.42, 0.5) * (1 - air);
-      r.R('base', stag * 0.6, spn * TAU * 3, stag + fl); r.S('base', 1 + air * 0.30, 1 - air * 0.72, 1 + air * 0.30); r.S('chest', 1 - air * 0.12 + fl, 1 - air * 0.2, 1 - air * 0.3); r.R('chest', air * 0.25, 0, air * 0.2); }
+    if (D) { // his own wheel grabs him: spun into a blur, stretched thin and sucked down the hole in the middle (boss-scenes.js moves him there)
+      const stag = sin(min(1, D / 0.2) * PI * 3) * 0.12 * (1 - ramp(D, 0.12, 0.22)), k = ramp(D, 0.16, 0.7), g = ramp(D, 0.55, 0.86), sq = 1 - g * 0.82; r.setRate('base', 400);
+      r.R('base', stag * 0.6 + k * (1 - g) * 0.35, D * D * TAU * 11, stag); r.S('base', sq, 1 + g * 0.55 * (1 - ramp(D, 0.8, 0.86)), sq); }
   },
 };
 
