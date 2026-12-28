@@ -151,7 +151,7 @@ class Sharp extends Hero {
   clear() { for (let i = this.cards.length - 1; i >= 0; i--) this.retire(i); for (const p of this.big) { this.g.scene.remove(p.m); (this.pool ||= []).push(p.m); } this.big.length = 0; this.storm = null; this.busy = 0; this.cover = false; ARMS.clear(this); }
   onDash() { this.dashK = 1; this.each(s => this.shuffleStep(s)); }
   shuffleStep(s) { const L = this.card('C11') && s.hand.length && !(s.dealT > 0) ? this.loose() : []; if (!L.length || s.deck.length < 8) return; L.forEach((x, i) => { s.deck.unshift(x.c); Object.assign(x, this.slot(s.deck.pop(), i * .04)); }); this.g.sfx('cards_deal', null, .6, 1.3); this.read(); this.sync(); }
-  onKill(e) { if (this.byHand && this.card('D12')) { const g = this.g; g.dumpChips(a.set(e.pos.x, e.pos.y + e.h * .5, e.pos.z), 4, 0, e.cfg.chips * (1 + (g.heat - 1) * .15) * (e.gold > 0 ? 5 : 1) * (e.vip ? 3 : 1)); } }
+  onKill(e) { if (this.byHand && this.card('D12')) { const g = this.g; g.dumpChips(a.set(e.pos.x, e.pos.y + e.h * .5, e.pos.z), 4, 0, e.worth); } }
   onHurt(dm) {
     const g = this.g, p = g.player, s = this.st; if (this.cover) { this.cover = false; p.hp += dm; g.tr.waveHurt -= dm; g.sfx('pad', null, .9, .8); g.fx.text3d(g.front(a, 2.4).setY(p.pos.y + 2), 'Covered!', GLOW.H); g.fx.ring(a.copy(p.pos).setY(p.pos.y + .2), 3, GLOW.H, .35); return; }
     if (this.card('H11') && s.hand.length && !(s.dealT > 0)) { this.each(q => { q.draws = Math.min(q.max, q.draws + (g.gun.cfg.two ? 2 : 3)); }); this.sync(); }
