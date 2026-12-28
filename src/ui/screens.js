@@ -130,8 +130,8 @@ export function shop(ctx, d0) {
 const pct = v => Math.round(v * 100) + '%';
 const SET = [
   ['Sound', [['sfx', 'Effects', 'range', 0, 1, .05, pct], ['music', 'Music', 'range', 0, 1, .05, pct]]],
-  ['Aiming', [['sens', 'Look speed', 'range', .3, 3, .1, v => (+v).toFixed(1)], ['fov', 'Field of view', 'range', 70, 110, 1, v => Math.round(v) + '°'], ['aimAssist', 'Aim assist', 'bool', 'Slows down over targets on touch and gamepad'], ['invertY', 'Invert up and down', 'bool']]],
-  ['Touch', [['buttonSize', 'Button size', 'range', .8, 1.4, .1, pct], ['lookSmooth', 'Steady aim', 'bool', 'Ignores small bumps while you look around'], ['autoFire', 'Auto-fire', 'bool', 'Shoots while you are on target'], ['fireButton', 'Show fire button', 'bool', 'Off: the gun fires by itself when you are on target'], ['leftHanded', 'Left-handed controls', 'bool', 'Swaps the thumb sides']]],
+  ['Aiming', [['sens', 'Look speed', 'range', .3, 3, .1, v => (+v).toFixed(1)], ['fov', 'Field of view', 'range', 70, 110, 1, v => Math.round(v) + '°'], ['aimHelp', 'Aim help', 'pick', [['off', 'Off'], ['normal', 'Normal'], ['strong', 'Strong']]], ['invertY', 'Invert up and down', 'bool']]],
+  ['Touch', [['buttonSize', 'Button size', 'range', .8, 1.4, .1, pct], ['lookSmooth', 'Steady aim', 'bool', 'Ignores small bumps while you look around'], ['autoFire', 'Auto-fire', 'bool', 'Shoots while you are on target'], ['fireButton', 'Show fire button', 'bool', 'Off: the gun fires by itself when you are on target'], ['leftHanded', 'Left-handed controls', 'bool', 'Swaps the thumb sides'], ['vibrate', 'Vibration', 'bool']]],
   ['Picture', [['film', 'Film', 'pick', [['colour', 'Technicolor'], ['ink', 'Black ink'], ['off', 'Clean']]], ['quality', 'Quality', 'pick', [['auto', 'Auto'], ['high', 'High'], ['low', 'Low']]], ['shake', 'Screen shake', 'range', 0, 1, .1, pct], ['reduceFlash', 'Fewer flashes', 'bool', 'Calms the jackpot rays and bulbs']]],
 ];
 export function settings(ctx, d) {

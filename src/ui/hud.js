@@ -50,7 +50,7 @@ export function createHud(root, play) {
     if (set('hpm', s.maxHp)) E.hpM.textContent = Math.round(s.maxHp);
     sx(E.hpF, 'hpf', hf); lagHp = lagHp < hf ? hf : lagHp + (hf - lagHp) * Math.min(1, dt * 3.5); sx(E.hpL, 'hpl', lagHp);
     if (set('hurtc', hf < .35)) E.hp.classList.toggle('crit', hf < .35);
-    const low = Math.round((s.low || 0) * 20) / 20; if (set('low', low)) E.low.style.opacity = low;
+    const low = Math.round((s.low || 0) * (s.beat ?? 1) * 20) / 20; if (set('low', low)) E.low.style.opacity = low;
     // pot rolls up toward the true value
     const tp = Math.floor(s.pot || 0);
     if (tp !== c.potT) { if (tp > (c.potT ?? tp)) bump(E.pot, 1.07); if (c.potT === undefined) pot = tp; c.potT = tp; }
