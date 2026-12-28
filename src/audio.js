@@ -552,6 +552,24 @@ Object.assign(SFX, {
     boss_out_house: V(5.6, (s) => { say(s, [[0, 4.3, 90, 340, 'a']], 1.4, { ...BIG, vib: 60 }); s.o('sawtooth', 55, 0, 4.4, 0.4, { to: 210, a: 0.5, vib: 30, vr: 18 }); for (let i = 0; i < 40; i++) s.sub(120, 70, i * 0.11, 0.12, 0.3 + i * 0.02); s.sub(210, 24, 4.5, 1, 2.4); s.n('lowpass', 2400, 4.5, 1, 2.4, { to: 120 }); s.cym(4.5, 1.1, 1); s.coins(4.6, 0.9, 30, 0.6); }, -8, { duck: 0.6, wet: 2, dr: 2 }),
   });
 }
+// ================================================================== ROOMS: things that break, ring and rumble (world/live.js)
+Object.assign(SFX, {
+  w_glass: { d: 0.5, n: 4, lv: -19, max: 3, gap: 0.03, wet: 1, f(s) { s.n('highpass', 3200, 0, 0.07, 1.4); for (let i = 0; i < 7; i++) s.o('sine', s.rnd(2600, 6400), i * 0.022 + s.rnd(0, 0.03), s.rnd(0.08, 0.28), 0.3); s.bell(s.rnd(2200, 2700), 0, 0.3, 0.4); } },
+  w_lamp: { d: 0.45, n: 3, lv: -18, max: 3, gap: 0.03, wet: 1, f(s) { s.pop(0, 1.2, 420); s.n('highpass', 2600, 0.01, 0.12, 1.2); for (let i = 0; i < 6; i++) s.o('sawtooth', s.rnd(600, 2400), 0.04 + i * 0.035, 0.018, 0.3, { hp: 500 }); s.o('sine', s.rnd(3000, 5000), 0.02, 0.2, 0.3); } },
+  w_slot: { d: 0.9, n: 2, lv: -17, max: 2, wet: 1, f(s) { s.clack(700, 0, 0.8, { d: 0.05 }); for (let i = 0; i < 5; i++) s.bell(mtof(i & 1 ? 86 : 91), 0.05 + i * 0.07, 0.2, 0.4); s.coins(0.1, 0.5, 9, 0.4); } },
+  w_ding: { d: 0.7, lv: -18, base: 79, max: 4, gap: 0.03, wet: 1, f(s) { s.bell(mtof(79), 0, 0.6, 1); s.xyl(91, 0, 0.5, 0.2); } },
+  w_piano: { d: 0.9, lv: -16, base: 67, max: 4, gap: 0.03, wet: 1, f(s) { for (const m of [55, 67, 71]) { s.o('triangle', mtof(m), 0, 0.8, 0.5, { fm: 2, fi: 0.7, fd: 0.09 }); } s.wood(62, 0, 0.5); } },
+  w_drum: { d: 0.5, n: 2, lv: -14, max: 2, f(s) { s.sub(170, 60, 0, 0.35, 1.4); s.n('lowpass', 900, 0, 0.12, 1.4); } },
+  w_pop: { d: 0.3, n: 3, lv: -14, max: 3, wet: 1, f(s) { s.n('highpass', 900, 0, 0.05, 2.4); s.pop(0, 1.2, 300); s.whistle(1200, 500, 0.03, 0.2, 0.3); } },
+  w_bubble: { d: 0.5, n: 3, lv: -20, max: 3, f(s) { for (let i = 0; i < 5; i++) s.o('sine', s.rnd(260, 480), i * 0.05, 0.08, 0.8, { to: s.rnd(700, 1200) }); } },
+  w_crate: { d: 0.5, n: 3, lv: -14, max: 2, f(s) { for (let i = 0; i < 6; i++) s.clack(s.rnd(300, 800), i * 0.03, 1 - i * 0.12, { d: 0.06 }); s.n('lowpass', 1200, 0, 0.16, 1.2, { to: 300 }); } },
+  w_whistle: { d: 2.2, lv: -15, max: 1, wet: 2, f(s) { for (const [t, d] of [[0, 0.5], [0.65, 1.4]]) for (const f of [370, 466, 554]) { s.o('sawtooth', f, t, d, 0.4, { a: 0.06, h: d * 0.6, bp: 1200, q: 0.8, vib: 14, to: f * 0.985 }); s.n('bandpass', f * 3, t, d, 0.5, { a: 0.05, h: d * 0.6, q: 3 }); } } },
+  w_rail: { d: 0.5, n: 2, lv: -27, max: 1, f(s) { for (const t of [0, 0.13]) { s.clack(300, t, 0.8, { d: 0.05, q: 5 }); s.sub(110, 60, t, 0.1, 0.8); } } },
+  w_rush: { d: 2.6, lv: -20, max: 1, f(s) { s.n('lowpass', 380, 0, 2.5, 2, { to: 700, a: 0.5, h: 1 }); s.n('bandpass', 900, 0.2, 2.2, 0.6, { a: 0.4, h: 0.9, q: 0.7 }); } },
+  w_whale: { d: 3, lv: -17, max: 1, wet: 2, f(s) { s.o('sine', 120, 0, 2.8, 1, { to: 210, a: 0.5, vib: 40, vr: 3 }); s.o('triangle', 240, 0.3, 2.2, 0.35, { to: 330, a: 0.5, vib: 60, vr: 4 }); s.o('sine', 330, 1.2, 1.5, 0.3, { to: 180, a: 0.4 }); } },
+  w_vent: { d: 1.1, n: 2, lv: -20, max: 2, f(s) { for (let i = 0; i < 14; i++) s.o('sine', s.rnd(180, 420), i * 0.06, 0.09, 0.7, { to: s.rnd(600, 1300) }); s.n('lowpass', 700, 0, 1, 0.9, { a: 0.15 }); } },
+  w_organ: { d: 1.8, lv: -21, max: 1, wet: 2, f(s) { [67, 71, 74, 79, 74, 71].forEach((m, i) => { for (const k of [0, 12]) s.o('triangle', mtof(m + k), i * 0.26, 0.24, 0.45, { a: 0.02, h: 0.14, vib: 18 }); s.o('square', mtof(m), i * 0.26, 0.2, 0.08, { a: 0.02, h: 0.12 }); }); } },
+});
 export const SFX_NAMES = Object.keys(SFX).filter((n) => n[0] !== '_');
 
 // ================================================================ The band. at = midi notes to sample (none = unpitched)

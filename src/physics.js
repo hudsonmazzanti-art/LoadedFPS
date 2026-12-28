@@ -9,7 +9,7 @@ export class Space {
   // colliders by 3 m cell, each list reaching 2 m past its cell: enough for every body and short ray that starts in it. Order is kept, so results match the full list
   index() {
     const b = this.b, S = 3, M = 2, W = this.gw = Math.ceil((b.maxX - b.minX) / S) + 2, H = this.gh = Math.ceil((b.maxZ - b.minZ) / S) + 2, L = this.lists = Array.from({ length: W * H }, () => []); this.of = this.c;
-    for (const c of this.c) { const i0 = Math.max(0, Math.floor((c.minX - M - b.minX) / S) + 1), i1 = Math.min(W - 1, Math.floor((c.maxX + M - b.minX) / S) + 1), j0 = Math.max(0, Math.floor((c.minZ - M - b.minZ) / S) + 1), j1 = Math.min(H - 1, Math.floor((c.maxZ + M - b.minZ) / S) + 1); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) L[j * W + i].push(c); }
+    for (const k of this.c) { const c = k.sw || k, i0 = Math.max(0, Math.floor((c.minX - M - b.minX) / S) + 1), i1 = Math.min(W - 1, Math.floor((c.maxX + M - b.minX) / S) + 1), j0 = Math.max(0, Math.floor((c.minZ - M - b.minZ) / S) + 1), j1 = Math.min(H - 1, Math.floor((c.maxZ + M - b.minZ) / S) + 1); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) L[j * W + i].push(k); }
   }
   near(x, z) { if (this.of !== this.c) return this.c; const i = Math.floor((x - this.b.minX) / 3) + 1, j = Math.floor((z - this.b.minZ) / 3) + 1; return i < 0 || j < 0 || i >= this.gw || j >= this.gh ? this.c : this.lists[j * this.gw + i]; }
   groundAt(x, z, r, feet) {
@@ -105,7 +105,7 @@ export class Space {
     for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) {
       const x = b.minX + (i + .5) * C, z = b.minZ + (j + .5) * C, r = .42; let top = 0;
       for (const k of this.near(x, z)) {
-        if (k.minY > 1.9 && k.minY > top + 1.9) continue;
+        if (k.mv || k.minY > 1.9 && k.minY > top + 1.9) continue;
         const dx = x - Math.max(k.minX, Math.min(x, k.maxX)), dz = z - Math.max(k.minZ, Math.min(z, k.maxZ));
         if (dx * dx + dz * dz < r * r && k.maxY > top) top = k.maxY;
       }

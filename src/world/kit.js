@@ -23,15 +23,23 @@ attribute vec4 aN; attribute vec4 aC;
 #ifndef FLOOR
 attribute vec4 aL; varying vec4 vL;
 #endif
+#ifdef RIG
+attribute float aB; uniform mat4 uBone[RIG];
+#endif
 varying vec4 vC; varying vec4 vN; varying vec3 vW;
 #ifdef MAP
 varying vec2 vUv; uniform vec2 uScroll;
 #endif
 #include <fog_pars_vertex>
 void main(){
-  vec4 w = modelMatrix * vec4(position,1.);
+  #ifdef RIG
+  mat4 mm = uBone[int(aB + .5)];
+  #else
+  mat4 mm = modelMatrix;
+  #endif
+  vec4 w = mm * vec4(position,1.);
   vW = w.xyz; vC = vec4(aC.rgb*aC.rgb, aC.a);
-  vN = vec4(mat3(modelMatrix)*aN.xyz, aN.w);
+  vN = vec4(mat3(mm)*aN.xyz, aN.w);
   #ifndef FLOOR
   vL = vec4(aL.rgb*aL.rgb*3., aL.a);
   #endif
@@ -45,6 +53,9 @@ void main(){
 const UBER_F = /* glsl */`
 varying vec4 vC; varying vec4 vN; varying vec3 vW;
 uniform vec3 uAmb, uKey; uniform float uGlow;
+#ifdef WATER
+uniform float uTime;
+#endif
 #ifdef FLOOR
 uniform sampler2D uLight, uAO; uniform vec2 uLm; uniform vec4 uLa;
 #else
@@ -68,6 +79,13 @@ void main(){
   vec3 lit = uAmb*texture2D(uAO, lu).g + uKey*texture2D(uLight, lu).rgb*uLm.y;
   #else
   vec3 lit = uAmb*vL.a + uKey*vL.rgb;
+  #endif
+  #ifdef WATER
+  { // light through moving water
+    vec2 q = vW.xz*.62 + vec2(vW.y*.45, -vW.y*.3); q += .35*vec2(sin(q.y*1.9 + uTime*.7), sin(q.x*1.7 - uTime*.6));
+    float a = abs(sin(q.x*2.1 + uTime*.5 + sin(q.y*1.3)*1.1)), b = abs(sin(q.y*2.3 - uTime*.45 + sin(q.x*1.1)*1.2)), k = 1. - smoothstep(.0, .34, min(a, b));
+    lit += vec3(.20,.62,.60)*k*k*(.45 + .55*clamp(vN.y,0.,1.))*uAmb;
+  }
   #endif
   vec3 col = alb*lit;
   float g = vN.w;
@@ -178,7 +196,7 @@ export function cached(key, make) { let g = geoCache.get(key); if (!g) { g = fro
 export const three = g => fromThree(g);
 
 // ------------------------------------------------------------------ Kit
-const M = new THREE.Matrix4(), N3 = new THREE.Matrix3(), Q = new THREE.Quaternion(), EU = new THREE.Euler(), V1 = new THREE.Vector3(), V2 = new THREE.Vector3();
+const V0 = new THREE.Vector3(0, 0, 0), M = new THREE.Matrix4(), N3 = new THREE.Matrix3(), Q = new THREE.Quaternion(), EU = new THREE.Euler(), V1 = new THREE.Vector3(), V2 = new THREE.Vector3();
 
 export class Kit {
   constructor({ quality = 'high', half = 18, wallH = 10 } = {}) {
@@ -187,6 +205,7 @@ export class Kit {
     this.batches = new Map(); this.cur = 'solid';
     this.stack = [new THREE.Matrix4()];
     this.colliders = []; this.lamps = []; this.bulbs = []; this.shafts = []; this.textures = []; this.materials = []; this.geometries = [];
+    this.reacts = []; this.movers = []; this.water = false; // see live.js
     this.area = null; this.zoneAt = null; // levels: {minX,maxX,minZ,maxZ} and (x,z) => zone 0..3, set by world.js before build()
     this.sun = null; this.white = .3; this.group = new THREE.Group();
     this.aoTop = [4, 9, .3]; // ambient falls off with height: from, to, amount
@@ -198,10 +217,22 @@ export class Kit {
     this.batch('solid');
   }
   // --- batches
-  batch(name, { map = null, floor = false, side = THREE.FrontSide, origin = null, ry = 0, cut = false, parent = null, noFog = false, scroll = null, still = false, glowU = null, zone = null } = {}) {
-    if (!this.batches.has(name)) this.batches.set(name, { name, map, floor, side, cut, parent, noFog, scroll, still, glowU, zone, pos: [], nor: [], col: [], uv: [], idx: [],
+  batch(name, { map = null, floor = false, side = THREE.FrontSide, origin = null, ry = 0, cut = false, parent = null, noFog = false, scroll = null, still = false, glowU = null, zone = null, rig = false } = {}) {
+    if (!this.batches.has(name)) this.batches.set(name, { name, map, floor, side, cut, parent, noFog, scroll, still, glowU, zone, rig, pos: [], nor: [], col: [], uv: [], idx: [],
       matrix: origin ? new THREE.Matrix4().makeRotationY(ry).setPosition(origin[0], origin[1], origin[2]) : new THREE.Matrix4(), origin, ry });
     return this;
+  }
+  // things you can shoot. fn draws it; whatever it adds to the big batches is remembered, so it can go dark, flash or vanish without a mesh of its own
+  react(kind, x, y, z, r, fn, o = {}) {
+    if (this.batches.get(this.cur).origin || this._re) { fn(this); return this; } this._re = true; const was = new Map(), nb = this.bulbs.length; for (const b of this.batches.values()) was.set(b.name, b.pos.length / 3); fn(this); this._re = false;
+    const parts = []; for (const b of this.batches.values()) { const a = was.get(b.name) || 0, e = b.pos.length / 3; if (e > a) parts.push([b.name, a, e]); } V1.set(x, y, z).applyMatrix4(this.top);
+    this.reacts.push({ kind, x: V1.x, y: V1.y, z: V1.z, r, parts, bulbs: [nb, this.bulbs.length], off: 0, ...o }); return this;
+  }
+  // a set piece that moves and that you can stand on or hide behind. path(t, o) fills o.x o.y o.z (offset) and o.ry. sweep: how far its boxes ever get, [x0, y0, z0, x1, y1, z1]
+  mover(name, x, y, z, path, sweep, fn, o = {}) {
+    this.batch(name, { origin: [x, y, z], rig: true, ...o }); const m = { name, x, y, z, path, box: [], src: [] };
+    this.use(name, () => fn(this, (a, b, c, w, h, d, q = {}) => { this.solid(x + a, y + b, z + c, w, h, d, { noShadow: true, ...q }); const s = this.colliders[this.colliders.length - 1]; s.mv = m; const [x0, y0, z0, x1, y1, z1] = sweep; s.sw = { minX: s.minX + x0, minY: s.minY + y0, minZ: s.minZ + z0, maxX: s.maxX + x1, maxY: s.maxY + y1, maxZ: s.maxZ + z1 }; }));
+    this.movers.push(m); return this;
   }
   use(name, fn) { const p = this.cur; this.cur = name; fn(this); this.cur = p; return this; }
   // --- transform stack
@@ -328,7 +359,7 @@ export class Kit {
   material(b) {
     const u = { ...this.uniforms }, defs = {}; if (b.glowU) u.uGlow = b.glowU;
     if (b.map) { defs.MAP = 1; u.uMap = { value: b.map }; u.uScroll = b.scroll || { value: new THREE.Vector2() }; }
-    if (b.cut) defs.CUT = 1;
+    if (b.cut) defs.CUT = 1; if (b.rig) defs.RIG = b.rig; if (this.water && !b.noFog) defs.WATER = 1;
     if (b.floor) { defs.FLOOR = 1; u.uLight = { value: this.lightTex }; u.uAO = { value: this.aoTex }; u.uLm = { value: new THREE.Vector2(1 / (this.half * 2 + 2), 2.2) }; const a = this.lmArea(); u.uLa = { value: new THREE.Vector4(a.cx, a.cz, 1 / a.w, 1 / a.d) }; }
     const fog = !b.noFog; if (fog) Object.assign(u, THREE.UniformsUtils.clone(THREE.UniformsLib.fog));
     const m = new THREE.ShaderMaterial({ vertexShader: UBER_V, fragmentShader: UBER_F, uniforms: u, defines: defs, fog, side: b.side }); this.materials.push(m); return m;
@@ -374,6 +405,7 @@ export class Kit {
   }
   // levels: triangles are grouped by the zone they stand in, so a zone behind a shut door is one shorter draw range. Big ones that cross zones are listed in each
   *zoneSort(b) {
+    if (b.zone === 'all') return null; // scenery outside: always there
     const Z = this.zoneAt; if (b.origin || b.zone != null) { const z = b.zone ?? Z(b.origin[0], b.origin[2]), n = b.idx.length; return [0, 1, 2, 3, 4].map(i => i > z ? n : 0); }
     const out = [[], [], [], []], p = b.pos, q = b.nor, ix = b.idx;
     for (let i = 0; i < ix.length; i += 3) { if (i % 6000 === 5997) yield; const A = ix[i] * 3, B = ix[i + 1] * 3, C = ix[i + 2] * 3, L = Math.max(Math.hypot(p[A] - p[B], p[A + 2] - p[B + 2]), Math.hypot(p[A] - p[C], p[A + 2] - p[C + 2]), Math.hypot(p[B] - p[C], p[B + 2] - p[C + 2])), n = L < 3 ? 0 : Math.ceil(L / 1.5), a4 = ix[i] * 4, b4 = ix[i + 1] * 4, c4 = ix[i + 2] * 4, X = q[a4] + q[b4] + q[c4], Y = q[a4 + 2] + q[b4 + 2] + q[c4 + 2], N = Math.hypot(X, Y), W = N > 2 ? (x, y) => Z.face(x, y, X / N, Y / N) : Z; let hit = 0;
@@ -381,10 +413,23 @@ export class Kit {
       for (let z = 0; z < 4; z++) if (hit >> z & 1) out[z].push(ix[i], ix[i + 1], ix[i + 2]); }
     b.idx = []; const cut = [0]; for (const o of out) { for (const v of o) b.idx.push(v); cut.push(b.idx.length); } return cut;
   }
+  // everything that moves and is only painted (no texture) goes in one mesh: each part has its own matrix, so forty turning things cost one draw call.
+  // K.meshes[name] is then a plain Object3D: move it, turn it, or hide it
+  *buildRig() {
+    const L = [...this.batches.values()].filter(b => b.rig && b.idx.length); if (!L.length) return; const zOf = b => b.zone ?? (this.zoneAt ? this.zoneAt(b.origin[0], b.origin[2]) : 0); L.sort((a, b) => zOf(a) - zOf(b));
+    const gs = [], cut = [0, 0, 0, 0, 0]; let nv = 0, ni = 0; for (const b of L) { yield; const ob = new THREE.Object3D(); ob.position.set(...b.origin); ob.rotation.y = b.ry; this.meshes[b.name] = ob; this.bones.push(ob); const ix = b.idx; b.idx = [0]; const g = yield* this.bake(b); this.geometries.pop(); gs.push([g, ix]); nv += b.pos.length / 3; ni += ix.length; for (let z = zOf(b) + 1; z < 5; z++) cut[z] = ni; b.pos = b.nor = b.col = b.uv = b.idx = null; }
+    yield; const g = new THREE.BufferGeometry(), P = new Float32Array(nv * 3), A = { aN: new Int8Array(nv * 4), aC: new Uint8Array(nv * 4), aL: new Uint8Array(nv * 4) }, B = new Float32Array(nv), I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let v = 0, i = 0;
+    gs.forEach(([q, ix], k) => { const n = q.attributes.position.count; P.set(q.attributes.position.array, v * 3); for (const a in A) A[a].set(q.attributes[a].array, v * 4); B.fill(k, v, v + n); for (const j of ix) I[i++] = j + v; v += n; q.dispose(); });
+    g.setAttribute('position', new THREE.BufferAttribute(P, 3)); for (const a in A) g.setAttribute(a, new THREE.BufferAttribute(A[a], 4, true)); g.setAttribute('aB', new THREE.BufferAttribute(B, 1)); g.setIndex(new THREE.BufferAttribute(I, 1));
+    this.boneU = this.bones.map(() => new THREE.Matrix4()); const m = new THREE.Mesh(g, this.material({ rig: L.length, side: THREE.FrontSide })); m.material.uniforms.uBone = { value: this.boneU }; m.name = 'rig'; m.frustumCulled = false; m.matrixAutoUpdate = false; if (this.zoneAt) m.userData.cut = cut;
+    this.geometries.push(g); this.group.add(m); this.meshes.rig = m; this.poseRig();
+  }
+  poseRig() { const L = this.bones; if (L) for (let i = 0; i < L.length; i++) { const o = L[i]; o.updateMatrix(); this.boneU[i].copy(o.matrix); if (!o.visible) this.boneU[i].scale(V0); } }
   // in small steps, so the next room can be made while you play in this one
   *steps() {
     yield* this.paintLightmap(); this.meshes = {};
-    for (const b of this.batches.values()) { if (!b.idx.length) continue; yield; const cut = this.zoneAt && (yield* this.zoneSort(b));
+    this.bones = []; yield* this.buildRig();
+    for (const b of this.batches.values()) { if (b.rig || !b.idx.length) continue; yield; const cut = this.zoneAt && (yield* this.zoneSort(b));
       const m = new THREE.Mesh(yield* this.bake(b), this.material(b)); m.name = b.name; if (cut) m.userData.cut = cut; m.matrixAutoUpdate = !!b.origin && !b.still;
       if (b.origin && !b.still) { m.position.set(...b.origin); m.rotation.y = b.ry; }
       (b.parent || this.group).add(m); this.meshes[b.name] = m; b.pos = b.nor = b.col = b.uv = b.idx = null; }
