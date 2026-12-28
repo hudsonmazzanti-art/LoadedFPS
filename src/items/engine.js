@@ -202,7 +202,7 @@ export class Items {
   time() { return this.hooks.time ? this.mul('time') : 1; }
 
   // ------------------------------------------------------------ every frame
-  clear() { this.fliers.length = this.patches.length = this.wells.length = this.wait.length = this.auras.length = 0; this.depth = 0; this.stage.hide(); this.prizes.clear(); for (const o of this.things) this.g.kit.free(o.prop, o.m); this.things.length = 0; this.spot = null; for (const p of this.pals) p.m.visible = false; this.lastWave = this.g.wave; }
+  clear() { this.fliers.length = this.patches.length = this.wells.length = this.wait.length = this.auras.length = 0; this.depth = 0; this.stage.hide(); for (const o of this.things) this.g.kit.free(o.prop, o.m); this.things.length = 0; this.spot = null; for (const p of this.pals) p.m.visible = false; this.lastWave = this.g.wave; }
   update(dt, raw) {
     const g = this.g; this.t += dt; this.sub = LIM.sub; this.spawnB = LIM.spawn; this.boomB = Math.min(LIM.booms, (this.boomB || 0) + dt * 16); this.cur = this.M; this.k = 1; this.depth = 0; const fight = g.state === 'fight' || g.state === 'clear';
     for (let i = this.wait.length - 1; i >= 0; i--) if ((this.wait[i].t -= dt) <= 0) { const w = this.wait.splice(i, 1)[0]; this.depth = 0; this.cur = this.M; w.f(); }

@@ -5,6 +5,7 @@ import { createHud, createTouch, createPops } from './ui/hud.js';
 import { spinWheel, wheelDisc } from './ui/wheel.js';
 import { between } from './ui/between.js';
 import { cardTable } from './ui/table.js';
+import { pickItem, trader } from './ui/pick.js';
 import * as S from './ui/screens.js';
 import * as CR from './ui/career.js';
 import { book } from './ui/book.js';
@@ -48,7 +49,7 @@ export function createUI(rootEl, { play: rawPlay } = {}) {
     title(d) { pops.clear(); if (d.settings) for (const k of ['leftHanded', 'reduceFlash']) ctx.setting(k, d.settings[k]); S.title(ctx, d); },
     shop: d => S.shop(ctx, d), heroes: d => CR.heroes(ctx, d), jobs: d => CR.jobs(ctx, d), book: d => book(ctx, d), settings: d => S.settings(ctx, d), how: d => S.how(ctx, d), pause: d => S.pause(ctx, d),
     results: d => { pops.clear(); return S.results(ctx, d); }, between: d => { pops.clear(); return between(ctx, d); },
-    table: d => { pops.clear(); return cardTable(ctx, d); },
+    table: d => { pops.clear(); return cardTable(ctx, d); }, pick: d => { pops.clear(); return pickItem(ctx, d); }, trader: d => { pops.clear(); return trader(ctx, d); },
     hideAll() { if (cur) ctx.close(cur.node); },
     showHud: hud.show, hideHud() { hud.hide(); pops.clear(); }, hud: hud.update, hit: hud.hit, hurtFrom: hud.hurt,
     toast: pops.toast, announce: pops.announce, jackpot: pops.jackpot, machine: pops.machine, countdown: pops.countdown,

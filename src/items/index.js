@@ -30,11 +30,21 @@ export const combosOf = set => Object.keys(COMBOS).filter(id => met(COMBOS[id], 
 /** combos that this item would finish */
 export const finishes = (set, id) => set.has(id) ? [] : Object.keys(COMBOS).filter(k => !met(COMBOS[k], set) && met(COMBOS[k], set, id));
 
+/** what this item goes together with: { combos: [ids it finishes], forms: [{ id, have, n }] it brings a step closer, with: [your items it joins] } */
+export function joins(set, id) {
+  const combos = finishes(set, id), forms = []; if (!set.has(id)) for (const k in COMBOS) { const c = COMBOS[k]; if (!c.form || !c.of.includes(id)) continue; const have = c.of.filter(i => set.has(i)).length; if (have && have + 1 < c.n) forms.push({ id: k, have: have + 1, n: c.n }); }
+  forms.sort((a, b) => b.have / b.n - a.have / a.n); const c = COMBOS[combos[0] || forms[0]?.id]; return { combos, forms, with: c ? c.form ? c.of.filter(i => set.has(i)).slice(-3) : c.need.map(q => q.find(i => set.has(i))).filter(Boolean) : [] };
+}
+/** how much the house likes to offer it to somebody who holds these: what fits with your things turns up far more often */
+const lure = (set, id) => { const j = joins(set, id); return j.combos.length ? 5 : j.forms.length ? 2.2 : 1; };
+
 /** n different items to choose from. tiers: weight of [bronze, silver, gold] */
 export function rollItems(s, h, owned, n, tiers, rnd = Math.random) {
-  const pool = ALL.filter(id => !owned.has(id) && open(s, h, id)), out = [];
+  const pool = ALL.filter(id => !owned.has(id) && open(s, h, id)), out = [], many = [1, 2, 3].map(t => pool.filter(x => CHARMS[x].tier === t).length), L = new Map(pool.map(id => [id, lure(owned, id)]));
   while (out.length < n && pool.length) {
-    const w = pool.map(id => { const c = CHARMS[id]; return (tiers[c.tier - 1] || .02) * (c.hero ? 1.5 : 1) * (finishes(owned, id).length ? 2.6 : 1) / (1 + pool.filter(x => CHARMS[x].tier === c.tier).length * .04); });
+    // the last card of three goes with something you hold, when anything does and none of the others did
+    const last = n > 2 && out.length === n - 1 && !out.some(id => L.get(id) > 1) && rnd() < .8;
+    const w = pool.map(id => { const c = CHARMS[id], k = L.get(id); return (tiers[c.tier - 1] || 1e-6) * (c.hero ? 1.5 : 1) * k * (last && k < 2 ? .01 : 1) / (1 + many[c.tier - 1] * .04); });
     let t = rnd() * w.reduce((a, b) => a + b, 0), i = 0; while (i < w.length - 1 && (t -= w[i]) > 0) i++; out.push(pool.splice(i, 1)[0]);
   } return out;
 }

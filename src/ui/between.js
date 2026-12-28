@@ -1,4 +1,4 @@
-// After each wave: deal three cards, take one, then the big question.
+// After each wave: deal three cards, take one, then the big question. d.cards false: only the question.
 import { HAND_SIZE, evalHand } from '../cards.js';
 import { el, $, $$, fmt, mult, anim, roll, wait, esc, calm, bulbs, SPRING, OUT, IN } from './dom.js';
 import { I } from './icons.js';
@@ -91,6 +91,6 @@ export function between(ctx, d) {
       }
       return false;
     });
-    deal();
+    if (d.cards === false) stepTwo(null, null, hand, before); else deal();
   });
 }
