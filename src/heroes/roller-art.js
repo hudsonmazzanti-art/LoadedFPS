@@ -38,7 +38,7 @@ export function hands(p, s, st, spread) {
   return H.busy ? 0 : H.back;
 }
 export function juggled(m, home, k, ph, s, amp, sz = 1) { // a die that keeps hopping in the palm, and pops back up out of the sleeve after a throw
-  m.visible = k > .02; if (!m.visible) return; const T = s.t * 3.1 + ph, u = (T / PI) % 1, hop = Math.sin(u * PI), live = HANDS.riding ? 1 : .55, e = back(k), q = Math.floor(T / PI);
+  m.visible = k > .02; if (!m.visible) return 0; const T = s.t * 3.1 + ph, u = (T / PI) % 1, hop = Math.sin(u * PI), live = HANDS.riding ? 1 : .55, e = back(k), q = Math.floor(T / PI);
   m.position.set(home.x, home.y + amp * hop * live * k - .16 * (1 - e) + (HANDS.win < .9 ? .075 * Math.sin(HANDS.win / .9 * PI) : 0), home.z); m.scale.setScalar(sz * Math.max(.05, Math.min(1.12, e)) * (1 + (hop < .12 && k >= 1 ? .05 : 0))); const spin = ease(u); m.rotation.set((q + spin) * PI / 2 * (live > .9 ? 1 : 0) + .18, .42 + ph * .2, .10 * Math.sin(T)); if (k < 1) m.rotation.x += (1 - k) * 7; return k >= 1 && live > .9 ? Math.max(0, 1 - hop * 3.2) : 0;
 }
 

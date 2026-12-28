@@ -8,7 +8,7 @@ import { toyMesh, toyMany, TOP_SIDES } from './roller-arms-art.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), a = V(), b = V(), c = V(), d0 = V(), h0 = V(), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), M = new THREE.Matrix4(), ONE = V(1, 1, 1), TAU = Math.PI * 2;
 const rnd = (l, h) => l + Math.random() * (h - l), clamp = (x, l, h) => Math.max(l, Math.min(h, x)), ease = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, six = () => 1 + (Math.random() * 6 | 0), G0 = 24;
 export const ARMS = ['knuckles', 'tops', 'longshot', 'yoyos', 'dominoes', 'flail', 'mortar'];
-const W = { knuckles: 1.5, tops: 2.4, longshot: 1.9, yoyos: 2.2, dominoes: 2, flail: 1.5, mortar: 2.4 }; // how loud a roll is. Slow weapons roll less, so each one counts for more
+const W = { knuckles: 1.5, tops: 2.4, longshot: 1.9, yoyos: 2.2, dominoes: 2, flail: 1.3, mortar: 2.4 }; // how loud a roll is. Slow weapons roll less, so each one counts for more
 const flat = cfg => cfg.flat ||= { ...cfg, melee: 0, falloff: 999 };
 
 export class Arms {
@@ -33,7 +33,7 @@ export class Arms {
   mid(e, o) { return o.set(e.pos.x, e.pos.y + e.h * .55, e.pos.z); }
   ok(e) { return !e.dead && e.spawnT > .25; }
   /** where his hand is in the room. s: 1 right, -1 left */
-  hand(s, o) { const g = this.g, B = g.vm?.bits, m = B && (s > 0 ? B.handR : B.handL); if (!m) return g.muzzleWorld(o); m.getWorldPosition(o); return o.multiplyScalar(1.15).applyQuaternion(g.camera.quaternion).add(g.camera.position); }
+  hand(s, o) { const g = this.g, B = g.vm?.bits, m = B && (s > 0 ? B.handR : B.handL); if (!m) return g.muzzleWorld(o); m.getWorldPosition(o); if (!(o.lengthSq() < 99)) return g.muzzleWorld(o); return o.multiplyScalar(1.15).applyQuaternion(g.camera.quaternion).add(g.camera.position); }
   fire(id, cfg, o, d, mz) { this[id](cfg, o, d, mz); }
 
   // ------------------------------------------------------------ dice on the knuckles: arms like rubber hoses, a number on every punch
@@ -184,7 +184,7 @@ export class Arms {
     for (let i = 0; i < this.toys.length; i++) { const T = this.toys[i]; if (T.dead) continue; T.t += dt; if (this[T.kind](T, dt)) T.dead = true; } for (let i = this.toys.length - 1; i >= 0; i--) if (this.toys[i].dead) { this.free(this.toys[i]); this.toys.splice(i, 1); } this.drawRows(); this.g.items.cur = this.g.items.M; this.g.items.k = 1;
   }
   /** seven out: nothing that is still going counts any more */
-  out() { for (const T of this.toys) { T.roll.void = true; if (T.kind === 'top' && T.s > 0) T.s = Math.min(T.s, .02); if (T.kind === 'yo') T.mode = 2; } if (this.fl.T) this.fl.T.roll.void = true; this.fl.on = 0; this.pull = null; }
+  out() { for (const T of this.toys) { T.roll.void = true; if (T.kind === 'top' && T.s > 0) T.s = Math.min(T.s, .02); if (T.kind === 'yo') T.mode = 2; } if (this.fl.T) this.fl.T.roll.void = true; this.fl.on = 0; if (this.pull) this.g.fireCd = .2; this.pull = null; }
   /** another weapon came into hand */
   drop() { const g = this.g; if (this.pull || this.out_ > 0) g.fireCd = Math.min(g.fireCd, .2); this.pull = null; this.out_ = 0; for (const T of this.toys) if (T.kind === 'yo') { T.lost = true; T.mode = 2; } HANDS.yo[0] = HANDS.yo[1] = 0; HANDS.f[0] = 5; HANDS.f[1] = 2; this.fl.on = 0; }
   clear() { for (const T of this.toys) { this.free(T); if (T.bm && !T.dead) this.give('tile', T.bm); } this.toys.length = 0; const F = this.fl; if (F.m) for (const m of F.m) this.give('die', m); F.m = null; F.on = F.R = F.w = 0; F.T = null; for (const k in this.many) { const m = this.many[k]; m.count = 0; m.removeFromParent(); } this.drop(); if (this.g.fireCd > 1) this.g.fireCd = .2; }

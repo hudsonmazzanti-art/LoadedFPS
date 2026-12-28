@@ -127,7 +127,7 @@ export const armModels = {
     build(K, on) {
       [['rh', 'd1', 1, 1], ['lh', 'd2', -1, 0]].forEach(([h, d, s, j]) => { const x = .092 * s; K.part(h, x, 0, .02); if (on) palm(K, h, s, x, 0, 0); K.part(d, x, .050, -.006); const T = g => xf(xf(g, 0, 0, 0, 0, 0, PI / 2), x, .050, -.006, .72, -.16 * s, 0, .108); yoyo(K, d, T, 'red', false);
         for (let n = 1; n < 7; n++) { const f = d + 'f' + n; K.part(f, x, .050, -.006, d); for (const g of dots(n, .145, .060)) K.add(f, T(g.translate(0, 0, .280).rotateY(PI / 2)), 'red', { ao: 0 }); }
-        K.add(h, xf(torus(.0185, .0040, 5, 14), x + s * .002, .022, -.084, .5, 0, 0, 1, 1.1, 1), 'ivory'); });
+        if (on) K.add(h, xf(torus(.0185, .0040, 5, 14), x + s * .002, .022, -.084, .5, 0, 0, 1, 1.1, 1), 'ivory'); });
       tapBox(K, .28, .165);
     },
     anim(p, s, st) {
