@@ -147,17 +147,17 @@ export const LAST_WAVE = 25;
 // game: what you must win to open the boss up. cap: the most health one win can cost it, so the games always matter.
 export const BOSSES = [
   { type: 'pitboss', map: 'wheelroom', game: ['wheel'], cap: .31 },
-  { type: 'onearm',  map: 'slotroom',  game: ['slots'], cap: .31 },
-  { type: 'queen',   map: 'cardroom',  game: ['cards'], cap: .31 },
-  { type: 'piggy',   map: 'bankroom',  game: ['hilo'],  cap: .31 },
+  { type: 'onearm',  map: 'slotroom',  game: ['slots'], cap: .25 },
+  { type: 'queen',   map: 'cardroom',  game: ['cards'], cap: .22 },
+  { type: 'piggy',   map: 'bankroom',  game: ['hilo'],  cap: .22 },
   { type: 'house',   map: 'stage',     game: ['wheel', 'slots', 'cards', 'hilo'], cap: .19 },
 ];
 // the other boss of the same wave. CAST says who is on tonight, chosen once a run. You meet the new one after beating the old one
 export const ALTS = [
   { type: 'lou',     map: 'paddock',   game: ['race'],  cap: .31 },
-  { type: 'jack',    map: 'playfield', game: ['ball'],  cap: .31 },
-  { type: 'nine',    map: 'midnight', game: ['nines'], cap: .31 },
-  { type: 'slim',    map: 'studio',   game: ['green'], cap: .31 },
+  { type: 'jack',    map: 'playfield', game: ['ball'],  cap: .25 },
+  { type: 'nine',    map: 'midnight', game: ['nines'], cap: .22 },
+  { type: 'slim',    map: 'studio',   game: ['green'], cap: .22 },
 ];
 export const CAST = [];
 export const bossAt = w => w % 5 === 0 ? CAST[w / 5 - 1] || BOSSES[Math.min(BOSSES.length, w / 5) - 1] : null;
