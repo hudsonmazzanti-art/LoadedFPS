@@ -93,7 +93,7 @@ function title() {
   ui.title({ bank: save.bank, best: save.best, weapon: { id: save.heroes[save.hero].weapon, name: WEAPONS[save.heroes[save.hero].weapon].name }, settings: S, hero: save.hero, rank: heroRank(save, save.hero), stake: save.heroes[save.hero].stake, first: save.runs === 0, canContinue: false, on: { play, shop, heroes, jobs, settings: () => settings(title), how: () => { screen = 'how'; ui.how({ hero: save.hero, on: { back: title } }); } } });
 }
 async function play() {
-  audio.unlock(); await ui.fade(true); setCast(false); ui.hideAll(); screen = 'game'; paused = false; try { game.start(); } catch (e) { console.error(e); throw e; } for (const t = performance.now(); warm.busy && performance.now() - t < 1100;) { warm.run(24, true); await new Promise(r => setTimeout(r, 0)); } input.lock(); ui.fade(false);
+  audio.unlock(); await ui.fade(true); setCast(false); ui.hideAll(); screen = 'game'; paused = false; try { game.start(); } catch (e) { console.error(e); throw e; } for (const t = performance.now(); warm.busy && performance.now() - t < 1100;) { warm.run(24, true); await new Promise(r => setTimeout(r, 0)); } if (game.running && screen === 'game' && !paused) input.lock(); ui.fade(false);
 }
 game.onEnd = async r => { if (r === 'again') play(); else { await ui.fade(true); title(); ui.fade(false); } };
 game.onPause = () => { if (paused || !game.running) return; paused = true; input.setActive(false); audio.setMusic('off'); audio.setLowHealth(0); pauseMenu(); };
