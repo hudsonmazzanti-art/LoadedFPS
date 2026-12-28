@@ -1,3 +1,4 @@
+import { DECK } from './cards.js';
 // Charms: run-long upgrades won at the card tables. tier 1 bronze, 2 silver, 3 gold. Behaviour lives in charm-kit.js.
 export const TIERS = [null, { name: 'Bronze', color: '#c17a45' }, { name: 'Silver', color: '#a9b7b4' }, { name: 'Gold', color: '#e2ad45' }];
 export const CHARMS = {
@@ -44,6 +45,8 @@ export const CHARMS = {
   jukebox:  { tier: 3, name: 'Jukebox',        desc: 'Every 15 kills a song comes on and everyone has to dance for 3 seconds' },
   haunted:  { tier: 3, name: 'Haunted reels',  desc: 'Each reel attacks as it stops: fire, lightning, blasts, even anvils' },
 };
+// a charm in the current hero's words
+export const charmInfo = id => { const c = CHARMS[id], t = DECK.charms[id]; return t ? { ...c, name: t[0], desc: t[1] } : c; };
 export const CHARM_IDS = Object.keys(CHARMS); // the shared set; heroes add more to CHARMS
 const take = (a, rnd) => a.splice(rnd() * a.length | 0, 1)[0];
 // n distinct charms you do not own. Runs down through lower tiers first, then up, when a tier is sold out.

@@ -55,7 +55,7 @@ export const deck = {
   S13: ['Every fourth', 'Every fourth roll also drops a golden die on someone'],
   S14: ['Left on the table', 'Dice stay on the floor and blow up when someone comes near'],
   H10: ['Double dose', 'Rolling a double heals 2'],
-  H11: ['Quit while ahead', 'Cashing in heals you. Let it ride and it heals far more'],
+  H11: ['Quit while ahead', 'Cashing in heals you. Wait and it heals more'],
   H12: ['Safe hands', 'Nothing can hurt you while you pick up lost dice'],
   H13: ['Hot hand', 'Each step of your streak blocks 7% damage, up to 35%'],
   H14: ['Blood bet', 'Each throw costs 1 health but hits 50% harder. Points heal 10'],

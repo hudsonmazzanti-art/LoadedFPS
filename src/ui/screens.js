@@ -1,4 +1,4 @@
-import { CHARMS } from '../charms.js';
+import { charmInfo } from '../charms.js';
 import { charmSVG } from './charmart.js';
 // Title, shop, settings, how to play, pause and results.
 import { WEAPONS, SKINS, RARITY, COMPS, compCost, DIP_COST, SYMBOLS, SYMBOL_IDS } from '../config.js';
@@ -181,7 +181,7 @@ export function how(ctx, d) {
 // ---------------------------------------------------------------- pause
 export function pause(ctx, d) {
   const on = d.on || {}, h = d.hand || [], ev = evalHand(h);
-  const n = el(`<div class="screen pause" role="dialog" aria-label="Paused"><div class="pz"><div class="pz-stripe"><i></i><i></i><i></i></div><h1>Intermission</h1><div class="pz-info"><span>Wave ${d.wave} of 25</span>${pill(d.pot)}</div>${h.length || d.charms?.length ? `<div class="pz-hand">${h.map(c => `<div class="pz-c"><div class="mc">${miniSVG(c)}</div><p><b>${esc(c.name)}</b>${esc(c.desc)}</p></div>`).join('')}${(d.charms || []).map(id => `<div class="pz-c">${charmSVG(id)}<p><b>${esc(CHARMS[id].name)}</b>${esc(CHARMS[id].desc)}</p></div>`).join('')}</div>` : ''}${h.length ? `<div class="be-line"><span class="be-name">${ev.name}</span><b class="num be-mult">${mult(ev.mult)}</b></div>` : ''}
+  const n = el(`<div class="screen pause" role="dialog" aria-label="Paused"><div class="pz"><div class="pz-stripe"><i></i><i></i><i></i></div><h1>Intermission</h1><div class="pz-info"><span>Wave ${d.wave} of 25</span>${pill(d.pot)}</div>${h.length || d.charms?.length ? `<div class="pz-hand">${h.map(c => `<div class="pz-c"><div class="mc">${miniSVG(c)}</div><p><b>${esc(c.name)}</b>${esc(c.desc)}</p></div>`).join('')}${(d.charms || []).map(id => `<div class="pz-c">${charmSVG(id)}<p><b>${esc(charmInfo(id).name)}</b>${esc(charmInfo(id).desc)}</p></div>`).join('')}</div>` : ''}${h.length ? `<div class="be-line"><span class="be-name">${ev.name}</span><b class="num be-mult">${mult(ev.mult)}</b></div>` : ''}
     <div class="pz-b"><button type="button" class="btn go res"><span>Resume</span></button><div class="t-row"><button type="button" class="btn wine pset">Settings</button><button type="button" class="btn wine quit">Quit run</button></div></div>${ctx.device() === 'touch' ? '' : keyRow(d.hero)}</div></div>`);
   tap(ctx, $(n, '.res'), () => on.resume?.()); tap(ctx, $(n, '.pset'), () => on.settings?.()); const q = $(n, '.quit'); let sure = 0;
   q.onclick = () => { if (sure) { ctx.play('ui_back'); on.quit?.(); return; } sure = 1; ctx.play('ui_tap'); q.textContent = 'Tap to confirm'; setTimeout(() => { sure = 0; if (q.isConnected) q.textContent = 'Quit run'; }, 2600); };

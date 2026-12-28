@@ -1,7 +1,7 @@
 // The card tables. Choose a game, play one hand, collect charms. Resolves with the ids taken.
 import { evalHand } from '../cards.js';
 import { newDeck, bjValue, bjResult, isNatural, dealerDraws, pokerResult, hiloOk, handRank, RULES, EDGE_MAX, trades, houseTrades, houseKeeps } from '../tables.js';
-import { CHARMS, TIERS, prizeFor } from '../charms.js';
+import { charmInfo, TIERS, prizeFor } from '../charms.js';
 import { el, $, $$, fmt, anim, wait, esc, calm, SPRING, OUT, IN } from './dom.js';
 import { I } from './icons.js';
 import { miniSVG, cardLabel, back } from './cardart.js';
@@ -98,7 +98,7 @@ export function cardTable(ctx, d) {
     }
     function prizes({ ids, picks, tier }) {
       const got = new Set(), many = picks > 1; let last = -1;
-      show(`<h2 class="b-q">${many ? `Take ${picks} charms` : 'Take a charm'}</h2><div class="ct-prizes ${ids.length > 3 ? 'four' : ''}">${ids.map((id, i) => { const c = CHARMS[id]; return `<button type="button" class="cp" aria-pressed="false" style="--c:${TIERS[c.tier].color}"><span class="cp-e">${charmSVG(id)}</span><span class="cp-t"><em>${TIERS[c.tier].name}</em><b>${esc(c.name)}</b><span>${esc(c.desc)}</span></span></button>`; }).join('')}</div><p class="ct-note">Charms last until the end of your run</p><div class="ct-acts">${btn(many ? `Pick ${picks}` : 'Pick one', 'go takeit', 'disabled')}</div>`, { 1: () => pickOne(0), 2: () => pickOne(1), 3: () => pickOne(2), 4: () => pickOne(3), Enter: () => got.size < picks ? pickOne([...ids.keys()].find(i => !got.has(i))) : done() });
+      show(`<h2 class="b-q">${many ? `Take ${picks} charms` : 'Take a charm'}</h2><div class="ct-prizes ${ids.length > 3 ? 'four' : ''}">${ids.map((id, i) => { const c = charmInfo(id); return `<button type="button" class="cp" aria-pressed="false" style="--c:${TIERS[c.tier].color}"><span class="cp-e">${charmSVG(id)}</span><span class="cp-t"><em>${TIERS[c.tier].name}</em><b>${esc(c.name)}</b><span>${esc(c.desc)}</span></span></button>`; }).join('')}</div><p class="ct-note">Charms last until the end of your run</p><div class="ct-acts">${btn(many ? `Pick ${picks}` : 'Pick one', 'go takeit', 'disabled')}</div>`, { 1: () => pickOne(0), 2: () => pickOne(1), 3: () => pickOne(2), 4: () => pickOne(3), Enter: () => got.size < picks ? pickOne([...ids.keys()].find(i => !got.has(i))) : done() });
       const b = q('.takeit'), els = $$(body, '.cp'); play(tier === 3 ? 'dip_legend' : 'dip_reveal'); els.forEach((e, i) => { e.onclick = () => pickOne(i); anim(e, [{ transform: 'translateY(60vh) rotate(9deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], 440, { delay: i * 90 * T, fill: 'backwards', easing: SPRING }); });
       b.onclick = () => done(); setTimeout(() => { busy = false; }, 420 * T);
       function pickOne(i) { if (busy || i == null || !els[i]) return; if (got.has(i)) got.delete(i); else { if (got.size >= picks) got.delete(many ? last : [...got][0]); got.add(i); last = i; } play('card_pick', { pitch: 1 + i * .08 }); els.forEach((e, k) => { e.classList.toggle('sel', got.has(k)); e.setAttribute('aria-pressed', got.has(k)); }); b.disabled = got.size < picks; b.firstElementChild.textContent = got.size < picks ? (many ? `Pick ${picks - got.size} more` : 'Pick one') : many ? 'Take both' : 'Take it'; }
