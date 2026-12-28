@@ -10,6 +10,7 @@ import { initBrain, think } from './ai.js';
 import { BossShow } from './boss-games.js';
 import { CharmKit } from './charm-kit.js';
 import { Items } from './items/engine.js';
+import { COMBOS, finishes } from './items/index.js';
 import { CHARMS, rollCharms, tableAfter, prizeFor } from './charms.js';
 import { createEnemyModel } from './enemies-art.js';
 import { SWING, swing } from './weapons/guns.js';
@@ -456,7 +457,7 @@ export class Game {
   }
   async cardTable(boss) { // win charms at blackjack, draw poker or higher-or-lower
     const host = boss ? ENEMIES[bossAt(this.wave).type].name : null, own = this.kit.owned, S = this.save, ok = id => charmOpen(S, this.hero.def.id, id); if (Object.keys(CHARMS).filter(ok).every(id => own.includes(id))) return;
-    const got = await this.ui.table({ wave: this.wave, boss, host, pot: Math.round(this.pot), edge: this.edge, owned: own, offer: (result, info = {}) => { const T = this.tr, z = prizeFor(result, boss), ids = rollCharms(own, z.tier, z.n + (startOn(S, 'slot') ? 1 : 0), Math.random, ok, this.hero.def.deck ? this.hero.def.id : null); if (result > 1) T.tableWins++; if (result > 2) T.tableBig++; if (result > 1 && info.total === 21) T.t21++; return { ids, picks: Math.min(z.picks, ids.length), tier: z.tier }; } });
+    const got = await this.ui.table({ wave: this.wave, boss, host, pot: Math.round(this.pot), edge: this.edge, owned: own, combo: id => COMBOS[finishes(this.kit.set, id)[0]]?.name, offer: (result, info = {}) => { const T = this.tr, z = prizeFor(result, boss), ids = rollCharms(own, z.tier, z.n + (startOn(S, 'slot') ? 1 : 0), Math.random, ok, this.hero.def.deck ? this.hero.def.id : null); if (result > 1) T.tableWins++; if (result > 2) T.tableBig++; if (result > 1 && info.total === 21) T.t21++; return { ids, picks: Math.min(z.picks, ids.length), tier: z.tier }; } });
     if (!this.running) return; this.edge++; for (const id of got || []) this.kit.add(id); this.tr.charms = Math.max(this.tr.charms, this.kit.owned.length); this.claim();
   }
   rerollCost() { return this.freeDeal ? 0 : 40 + this.wave * 10 + this.rerolls * 30; }

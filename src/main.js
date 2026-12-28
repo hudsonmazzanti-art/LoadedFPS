@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import * as ITEMSX from './items/index.js';
+const { ALL, COMBOS } = ITEMSX;
 import { PAL, WEAPONS, SKINS, SKINS as SK, RARITY, COMPS, compCost, DIP_COST, MAPS } from './config.js';
 import { loadSave, store, DEFAULT_SETTINGS } from './save.js';
 import { createAudio } from './audio.js';
@@ -76,7 +78,7 @@ function setCast(on) {
 }
 function title() {
   screen = 'title'; paused = false; game.running = false; game.clearAll(); game.updChipsHide?.(); if (game.vm) vmRoot.remove(game.vm.root); setWorld('lounge'); world.setMood('fight'); audio.setLoaded(false); audio.setLowHealth(0); audio.setMusic('menu'); setCast(true); input.setActive(false); ui.hideHud();
-  ui.title({ bank: save.bank, best: save.best, weapon: { id: save.heroes[save.hero].weapon, name: WEAPONS[save.heroes[save.hero].weapon].name }, settings: S, hero: save.hero, rank: heroRank(save, save.hero), stake: save.heroes[save.hero].stake, first: save.runs === 0, canContinue: false, on: { play, shop, heroes, jobs, settings: () => settings(title), how: () => { screen = 'how'; ui.how({ hero: save.hero, on: { back: title } }); } } });
+  ui.title({ bank: save.bank, best: save.best, weapon: { id: save.heroes[save.hero].weapon, name: WEAPONS[save.heroes[save.hero].weapon].name }, settings: S, hero: save.hero, rank: heroRank(save, save.hero), stake: save.heroes[save.hero].stake, first: save.runs === 0, canContinue: false, on: { play, shop, heroes, jobs, book, settings: () => settings(title), how: () => { screen = 'how'; ui.how({ hero: save.hero, on: { back: title } }); } } });
 }
 async function play() {
   audio.unlock(); await ui.fade(true); setCast(false); ui.hideAll(); screen = 'game'; paused = false; try { game.start(); } catch (e) { console.error(e); throw e; } input.lock(); ui.fade(false);
@@ -84,7 +86,7 @@ async function play() {
 game.onEnd = async r => { if (r === 'again') play(); else { await ui.fade(true); title(); ui.fade(false); } };
 game.onPause = () => { if (paused || !game.running) return; paused = true; input.setActive(false); audio.setMusic('off'); audio.setLowHealth(0); pauseMenu(); };
 const resume = () => { ui.hideAll(); paused = false; audio.setMusic(game.state === 'between' ? 'shop' : game.wave >= 25 ? (game.show?.allIn ? 'allin' : 'final') : game.boss || game.wave % 5 === 0 ? 'boss' : 'fight'); input.setActive(true); input.lock(); clock = performance.now(); };
-const pauseMenu = () => { screen = 'pause'; ui.pause({ hero: save.hero, pot: Math.round(game.pot), wave: game.wave, hand: game.hand, charms: game.kit.owned, on: { resume: () => { screen = 'game'; resume(); }, settings: () => settings(pauseMenu), quit: () => { ui.hideAll(); paused = false; screen = 'game'; game.finish(false); } } }); };
+const pauseMenu = () => { screen = 'pause'; ui.pause({ hero: save.hero, pot: Math.round(game.pot), wave: game.wave, hand: game.hand, charms: game.kit.owned, combos: game.items.combos.map(id => ({ ...COMBOS[id], ids: COMBOS[id].need.map(q => q.find(i => game.items.has(i))) })), on: { resume: () => { screen = 'game'; resume(); }, settings: () => settings(pauseMenu), quit: () => { ui.hideAll(); paused = false; screen = 'game'; game.finish(false); } } }); };
 function settings(back) {
   screen = 'settings'; ui.settings({ values: S, on: { change: (k, v) => { S[k] = v; if (k === 'sfx' || k === 'music') vols(); if (k === 'quality') applyQuality(); if (k === 'fov') fov(0); if (k === 'reduceFlash') { fx.setReduceFlash(v); filmSet(); } if (k === 'film') filmSet(); if (k === 'buttonSize' || k === 'fireButton' || k === 'autoFire') touchSet(); persist(); }, reset: () => { Object.assign(S, DEFAULT_SETTINGS); vols(); applyQuality(); filmSet(); touchSet(); fx.setReduceFlash(S.reduceFlash); persist(); settings(back); }, back } });
 }
@@ -98,6 +100,7 @@ function heroes() {
     stake: k => { save.heroes[save.hero].stake = Math.max(0, Math.min(stakeOpen(save, save.hero), k)); persist(); return view(); },
     play, back: title } });
 }
+const book = () => { screen = 'book'; ui.book({ hero: save.hero, book: save.book, items: ALL, combos: Object.values(COMBOS), on: { back: title } }); };
 const jobs = () => { screen = 'jobs'; ui.jobs({ ...view(), on: { back: title } }); };
 function shop() {
   screen = 'shop'; audio.setMusic('shop'); preview(held(), save.skin);
@@ -139,4 +142,4 @@ canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (game.
 vols(); applyQuality(); fx.setReduceFlash(S.reduceFlash); filmSet(); touchSet();
 const boot = () => { prewarmEnemies(); title(); prewarmProps(scene, () => renderer.compile(scene, camera)); const b = document.getElementById('boot'); b.dataset.done = 1; b.style.opacity = 0; setTimeout(() => b.remove(), 400); requestAnimationFrame(t => { clock = t; frame(t); }); };
 (document.fonts?.load ? Promise.race([Promise.all(['italic 40px Spicy Rice', '40px Spicy Rice', '40px "Bowlby One"', '600 20px "Grandstander"'].map(f => document.fonts.load(f, 'Loaded 0123'))).catch(() => {}), new Promise(r => setTimeout(r, 2500))]) : Promise.resolve()).then(() => setTimeout(boot, 30));
-if (__DEV__) Object.assign(window, { PROG, CARDS, CHARMSX, FILM: filmSet, G: game, UI: ui, R: renderer, SV: save, step, IN: input, AU: audio, CAM: camera, SCN: scene });
+if (__DEV__) Object.assign(window, { ITEMSX, PROG, CARDS, CHARMSX, FILM: filmSet, G: game, UI: ui, R: renderer, SV: save, step, IN: input, AU: audio, CAM: camera, SCN: scene });
