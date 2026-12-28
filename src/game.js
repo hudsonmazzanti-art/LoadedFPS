@@ -87,13 +87,13 @@ export class Game {
     const w = ++this.wave, def = bossAt(w), boss = !!def; const map = mapAt(w, this.plan), fresh = map !== this.mapIdx % MAPS.length || this.mapIdx < 0;
     if (fresh) { this.loadMap(map); this.changedMap = true; } if (!boss) this.walk.begin(w, fresh);
     this.mercy = true; this.boss = null; this.state = 'intro'; this.introT = w === 1 ? 2.2 : boss ? 2.8 : 3.6; this.mod = null; this.queue = []; this.waveKills = 0;
-    this.maxAlive = Math.min(this.lowEnd ? 13 : 16, 5 + Math.floor(w * .9) + (w > 3 && w < 14 ? 1 : 0)) + (this.stake > 5 ? 3 : 0); Object.assign(this.tr, { wave: w, waveHurt: 0, jackNow: 0 }); this.recalc(); this.spawnT = 0;
+    this.maxAlive = Math.min(this.lowEnd ? 13 : 16, 5 + Math.floor(w * .9) + (w > 3 ? 1 : 0)) + (this.stake > 5 ? 3 : 0); Object.assign(this.tr, { wave: w, waveHurt: 0, jackNow: 0 }); this.recalc(); this.spawnT = 0;
     if (w > 1 && !boss) { const M = modsFor(this.save, this.hero.def.id), i = Math.random() * M.length | 0; this.pendingMod = M[i]; this.ui.wheel({ mods: M, index: i, wave: w }).then(() => { if (this.running && this.wave === w && !this.mod) this.applyMod(M[i]); }); } else this.pendingMod = null;
     this.show?.clear(); this.show = null;
     this.ui.announce(boss ? ENEMIES[def.type].name : 'Wave ' + w, boss ? MAPS[map].name : w === 1 ? this.hero.def.tagline : MAPS[map].name, boss ? 'bad' : 'info');
     this.sfx(boss ? 'boss_intro' : 'wave_start'); this.audio.setMusic(w === LAST_WAVE ? 'final' : boss ? 'boss' : 'fight'); this.world.setMood(boss ? 'boss' : 'fight');
     // build the guest list
-    let budget = 6 + w * 3.3 + Math.max(0, w - 10) * 1.5 + (w > 3 ? Math.max(0, Math.min((w - 3) * .9, 5 - (w - 10) * .6)) : 0); if (boss) budget = w === 5 ? 3 : w === 10 ? 6 : Math.min(budget * .25, 9); const cnt = {}; const types = Object.keys(ENEMIES).filter(k => ENEMIES[k].from <= w && ENEMIES[k].cost && !(w === 5 && k === 'dicer'));
+    let budget = 6 + w * 3.3 + Math.max(0, w - 4) * .85 + Math.max(0, w - 10) * 1.5 + (w > 3 ? Math.max(0, Math.min((w - 3) * .9, 5 - (w - 10) * .6)) : 0); if (boss) budget = w === 5 ? 3 : w === 10 ? 6 : Math.min(budget * .25, 9); const cnt = {}; const types = Object.keys(ENEMIES).filter(k => ENEMIES[k].from <= w && ENEMIES[k].cost && !(w === 5 && k === 'dicer'));
     const cap = { dealer: 3 + w / 3, eye: 2 + w / 5, bouncer: 1 + w / 6, joker: 1 + w / 5, dicer: 3 + w / 2 }; let guard = 300;
     if (types.length > 1) { const nw = types.find(k => ENEMIES[k].from === w); if (nw) { this.queue.push(nw); if (w < 6) this.queue.push(nw); budget -= ENEMIES[nw].cost; } }
     while (budget > 0 && guard--) { const t = Math.random() < .4 ? 'stacker' : pick(types); if (ENEMIES[t].cost > budget + 1 || (cnt[t] || 0) >= (cap[t] || 99)) continue; cnt[t] = (cnt[t] || 0) + 1; this.queue.push(t); budget -= ENEMIES[t].cost; }
@@ -125,7 +125,7 @@ export class Game {
   tint(e) { const c = e.model.material.color; if (e.vip === 'fast') c.setRGB(1.25, .66, 1.05); else if (e.vip) c.setRGB(.55, 1.12, 1.1); else c.setRGB(1, 1, 1); }
   spawn(type, at) {
     const cfg = ENEMIES[type], s = at || (cfg.boss && this.world.bossSpawn) || this.spawnPoint(8), w = this.wave, model = this.pool[type]?.pop() || createEnemyModel(type);
-    model.reset(); const hpK = (cfg.boss ? 1 : 1 + .13 * (w - 1) + .014 * (w - 1) ** 2) * (this.stake > 0 ? 1.15 : 1);
+    model.reset(); const hpK = (cfg.boss ? 1 : (1 + .13 * (w - 1) + .014 * (w - 1) ** 2) * (1 + .05 * (w - 1))) * (this.stake > 0 ? 1.15 : 1);
     const e = { id: this.eid = (this.eid || 0) + 1, type, cfg, model, pos: V(s.x, cfg.flying ? 6 : 0, s.z), vel: V(), aim: V(), grounded: true, wall: false, yaw: Math.atan2(this.player.pos.x - s.x, this.player.pos.z - s.z), hp: cfg.hp * hpK, maxHp: cfg.hp * hpK, r: cfg.radius, h: cfg.height, hurt: 0, spawnT: 0, burn: 0, burnT: 0, burnTick: 0, shock: 0, rings: [], k: 1, hover: cfg.flying || 0, dead: false, deadT: 0, dmgAcc: 0, dmgT: 0, dmgKind: 'normal',
       s: { t: Math.random() * 9, speed: 0, mode: 'idle', p: 0, hp: 1, hurt: 0, spawn: 0, burn: 0, shock: 0, air: false, data: {} } };
     e.pos.y = cfg.flying ? 5 : this.space.groundAt(s.x, s.z, .3, .5); initBrain(e, this); e.life = 22; model.head.scale.setScalar(1);
