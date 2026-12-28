@@ -2,13 +2,16 @@
 //
 // How it works: every effect and every instrument note is a small synth patch rendered once into an AudioBuffer by an
 // OfflineAudioContext at load (off the main thread), loudness-matched, then replayed as ONE buffer source. So a six-layer gunshot
-// costs a phone the same as a click. Music is sequenced live from those notes by a lookahead scheduler.
+// costs a phone the same as a click. The band is played live from the same kind of notes: see src/music (tunes, score, player).
 //
 // Style: a 1930s cartoon pit band on an optical film track. The music (never the effects) is band-limited, slightly saturated and
 // wobbled, with gramophone crackle underneath.
 //
-// Harmony: the band plays in G, C and E minor. Every tonal effect lives in G major pentatonic (G A B D E), which belongs to all
-// three, so wins agree with the tune. The LOADED key lift is +2 semitones and tonal effects follow it.
+// Harmony: the band plays in G, C, D, E minor, A minor and D minor. Every tonal effect lives in G major pentatonic (G A B D E),
+// which sits well in all of them, so wins agree with the tune. The LOADED key lift is +2 semitones and tonal effects follow it.
+
+import { INST, RATE } from './music/band.js';
+import { createPlayer, tuneOf } from './music/player.js';
 
 const SR = 44100;
 const LIFT = 2;
@@ -554,169 +557,6 @@ Object.assign(SFX, {
 }
 export const SFX_NAMES = Object.keys(SFX).filter((n) => n[0] !== '_');
 
-// ================================================================ The band. at = midi notes to sample (none = unpitched)
-const INST = {
-  kick: { d: 0.3, f(s) { s.sub(150, 62, 0, 0.24, 1); s.o('triangle', 240, 0, 0.06, 0.6, { to: 100 }); s.n('bandpass', 700, 0, 0.02, 0.6); } },
-  bdrum: { d: 0.5, f(s) { s.sub(170, 58, 0, 0.45, 1.1); s.o('triangle', 300, 0, 0.12, 0.8, { to: 90 }); s.n('bandpass', 600, 0, 0.05, 1.2); } },
-  snare: { d: 0.22, f(s) { s.o('triangle', 340, 0, 0.08, 0.6, { to: 210 }); s.n('bandpass', 2300, 0, 0.16, 1.2, { q: 0.6 }); s.n('highpass', 4500, 0, 0.09, 0.4); } },
-  brush: { d: 0.17, f(s) { s.n('bandpass', 3000, 0, 0.14, 1, { q: 0.6, a: 0.008 }); s.o('triangle', 260, 0, 0.04, 0.2); } },
-  stir: { d: 0.36, f(s) { s.n('bandpass', 2600, 0, 0.34, 1, { q: 0.7, a: 0.12, h: 0.08, to: 3800 }); } },
-  roll: { d: 0.5, f(s) { for (let i = 0; i < 15; i++) s.n('bandpass', 2200, i * 0.029, 0.05, 0.35 + i * 0.045, { q: 0.6 }); } },
-  ride: { d: 0.5, f(s) { for (const [f, a] of [[3150, 0.5], [4720, 0.6], [5480, 0.4]]) s.o('sine', f, 0, 0.32, a * 0.35, { fm: 1.37, fi: 0.8 }); s.n('bandpass', 5400, 0, 0.42, 0.7, { q: 1.2 }); s.n('highpass', 5000, 0, 0.02, 0.9); } },
-  chick: { d: 0.07, f(s) { s.n('bandpass', 5200, 0, 0.05, 1, { q: 1.2 }); } },
-  splash: { d: 0.55, f(s) { s.cym(0, 0.5, 1); } },
-  crash: { d: 1.4, f(s) { s.cym(0, 1.35, 1); } },
-  wood: { d: 0.1, f(s) { s.wood(86, 0, 1); } },
-  teml: { d: 0.14, f(s) { s.wood(67, 0, 1); s.o('sine', mtof(67), 0, 0.12, 0.5); } },
-  temh: { d: 0.13, f(s) { s.wood(74, 0, 1); s.o('sine', mtof(74), 0, 0.1, 0.4); } },
-  toml: { d: 0.42, f(s) { s.o('sine', 150, 0, 0.38, 1, { to: 98, tt: 0.08 }); s.o('triangle', 210, 0, 0.13, 0.6, { to: 110 }); s.n('bandpass', 800, 0, 0.03, 1.2); } },
-  tomm: { d: 0.36, f(s) { s.o('sine', 210, 0, 0.32, 1, { to: 147, tt: 0.07 }); s.o('triangle', 290, 0, 0.11, 0.6, { to: 160 }); s.n('bandpass', 1000, 0, 0.03, 1.2); } },
-  tomh: { d: 0.3, f(s) { s.o('sine', 300, 0, 0.27, 1, { to: 220, tt: 0.06 }); s.o('triangle', 400, 0, 0.09, 0.5, { to: 230 }); s.n('bandpass', 1300, 0, 0.025, 1.2); } },
-  bass: { d: 0.7, at: [38, 43, 48, 53], f(s, f) { s.o('triangle', f, 0, 0.65, 1); s.o('sawtooth', f, 0, 0.4, 0.5, { lp: 1500, lpTo: 260, lpT: 0.13, q: 2 }); s.o('sine', f * 2, 0, 0.4, 0.45); s.o('sine', f * 3, 0, 0.18, 0.25); s.n('bandpass', 1100, 0, 0.02, 1.3); s.n('bandpass', 2600, 0.006, 0.012, 0.5); } }, // gut strings, finger thump
-  pno: { d: 0.95, at: [43, 50, 57, 63, 69, 75, 81, 87], f(s, f) { // bar-room upright, strings a touch out
-    for (const det of [-7, 6]) { s.o('triangle', f, 0, 0.9, 0.6, { det }); s.o('sawtooth', f, 0, 0.45, 0.28, { det, lp: Math.min(9000, f * 7), lpTo: f * 2, lpT: 0.2 }); }
-    s.o('sine', f * 4.02, 0, 0.16, 0.14); s.n('bandpass', 1900, 0, 0.016, 0.9); } },
-  clar: { d: 1.2, at: [66, 72, 78, 84, 90], f(s, f) { s.o('square', f, 0, 1.15, 0.5, { a: 0.022, h: 0.9, lp: f * 5, vib: 14, vr: 5.6, vt: 0.3 }); s.o('sine', f, 0, 1.15, 0.5, { a: 0.022, h: 0.9, vib: 14, vr: 5.6, vt: 0.3 }); s.n('bandpass', f * 2, 0, 0.9, 0.18, { a: 0.02, q: 3 }); } },
-  tpt: { d: 1.2, at: [64, 69, 74, 79, 84], f(s, f) { const m = 69 + 12 * Math.log2(f / 440); s.wahT(m, 0, 1.15, 1, { shake: 26 }); s.o('sawtooth', f, 0, 1.1, 0.4, { a: 0.02, h: 0.6, bp: 1200, q: 2, fm: 27 / f, fi: 0.9, fd: 1.6 }); } }, // the second voice is the growl
-  tbn: { d: 1.2, at: [47, 53, 59, 65], f(s, f) { for (const det of [-6, 5]) s.o('sawtooth', f, 0, 1.15, 0.5, { a: 0.03, h: 0.8, det, lp: 600, lpTo: 2300, lpT: 0.1, q: 1, vib: 16, vr: 5.2, vt: 0.35 }); } },
-  brass: { d: 0.8, at: [62, 67, 72, 77, 82, 87], f(s, f) { for (const det of [-9, 0, 8]) s.o('sawtooth', f, 0, 0.75, 0.4, { a: 0.014, h: 0.45, det, lp: 900, lpTo: 5000, lpT: 0.05, q: 1.2 }); } },
-  xyl: { d: 0.4, at: [76, 82, 88, 94], f(s, f) { s.xyl(69 + 12 * Math.log2(f / 440), 0, 1, 0.38); } },
-  film: { d: 5, dr: 0.8, f(s) { // gramophone surface: hiss, dust, and one scratch that comes round every 0.77s (78rpm)
-    s.n('bandpass', 3400, 0, 4.99, 0.09, { q: 0.4, a: 0.01, h: 4.95 });
-    for (let i = 0; i < 70; i++) s.n('bandpass', s.rnd(1300, 4200), s.rnd(0.01, 4.9), s.rnd(0.002, 0.006), Math.pow(s.r(), 3) * 1.6 + 0.12, { q: 1 });
-    for (let i = 0; i < 6; i++) s.n('bandpass', 1700, 0.2 + i * 0.77, 0.007, 0.8, { q: 1.2 }); } },
-};
-
-// ================================================================ Songs. All tunes and riffs are original.
-// One row = 16 swung eighths = two bars of 4/4. ch: one chord per bar. Walking bass and stride left hand are generated from the chords.
-// Lines are [instrument, level, row...]: midi numbers, '-' holds, '.' rests, '~' scoops up into the note, 'r' is a quick run into it.
-// Brass lines give the top note; the section is voiced underneath it. Drum lanes: X accent, x hit, o ghost; toms and temple blocks l m h.
-const QUAL = { 6: [0, 4, 7, 9], 7: [0, 4, 7, 10], m6: [0, 3, 7, 9], m7: [0, 3, 7, 10], o: [0, 3, 6, 9] };
-const CH = {};
-const fold = (n, lo) => lo + ((((n - lo) % 12) + 12) % 12);
-function chord(name) {
-  if (!CH[name]) {
-    const m = /^([A-G])([b#]?)(.*)$/.exec(name), root = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1]] + (m[2] === 'b' ? -1 : m[2] === '#' ? 1 : 0), iv = QUAL[m[3]];
-    CH[name] = { root, iv, pcs: iv.map((x) => (root + x + 12) % 12), pah: iv.slice(1).map((x) => fold(root + x, 55)).sort((a, b) => a - b), rh: iv.slice(1).map((x) => fold(root + x, 62)).sort((a, b) => a - b) };
-  }
-  return CH[name];
-}
-const RIDE = 'x.xXx.xXx.xXx.xX', FOOT = '..x...x...x...x.', FOUR = 'x.x.x.x.x.x.x.x.';
-const G_A = ['G6', 'Eb7', 'G6', 'E7', 'A7', 'D7', 'G6', 'D7'];
-const SONGS = {
-  // sly mid-tempo swing in G
-  menu: { bpm: 138, swing: 0.33, gain: 1, secs: {
-    i: { ch: G_A, two: true, stride: true, br: 'x.xxx.xxx.xxx.xx', st: 'x...x...x...x...', hh: FOOT, tb: ['............h.l.', '................'] },
-    a: { ch: G_A, stride: true, k: FOUR, br: '..x...x...x...xo', rd: RIDE, hh: FOOT, L: [
-      ['tpt', 1, '. . 74 71 . 74 - . ~73 - 70 . 67 - - .', '. . 74 71 . 74 - 76 . 80 - 76 74 - - .', '. 73 - 76 ~79 - 76 . 78 - 74 . 72 - 69 .', '71 . 67 . 69 70 71 - - - . . . . . .'],
-      ['clar', 0.8, '. . . . . . . . . . . . . . . .', '. . . . . . . . . . . . . . . .', '. . . . . . . . . . . . . . . .', '. . . . . . . . r78 . 81 . 84 - 81 78']] },
-    b: { ch: ['C6', 'Cm6', 'G6', 'E7', 'A7', 'A7', 'D7', 'D7'], stride: true, k: FOUR, br: '..x...x...x...x.', rd: RIDE, hh: FOOT, tb: ['................', '................', '................', 'h..h..h.l..l..l.'], L: [
-      ['clar', 1, '76 - - 79 - 76 - . 75 - - 79 - 75 - .', '74 - - 71 - 74 - . 71 - 74 . 76 - - .', '73 - 76 - 79 - 81 79 - 76 - . r73 - . .', '74 . . 74 . . 74 . 72 - 69 - 66 - - .'],
-      ['tbn', 0.8, '~60 - - - - - - - ~57 - - - - - - -', '~59 - - - - - - - ~56 - - - - - - -', '~55 - - - - - - - 57 - - - ~61 - - -', '60 - - - - - . . . . . . . . . .']] },
-    c: { ch: G_A, stride: true, br: 'x.x.x.x.x.x.x.x.', wb: ['..x..x..x..x..x.', '..x..x..x..x.xx.'], tb: ['l...h...l...h...', 'l...h...l..hh.l.'], L: [ // rag: threes against the left hand's four
-      ['pno', 1, '83 - 79 83 - 79 74 . 82 - 79 82 - 79 75 .', '83 - 79 83 - 79 74 . 80 - 76 80 - 76 74 .', '85 . 81 85 . 81 79 . 84 . 81 84 . 78 74 .', '79 . 83 . 86 . 83 . 78 . . . . . . .'],
-      ['xyl', 0.8, '83 - 79 83 - 79 74 . 82 - 79 82 - 79 75 .', '83 - 79 83 - 79 74 . 80 - 76 80 - 76 74 .', '85 . 81 85 . 81 79 . 84 . 81 84 . 78 74 .', '79 . 83 . 86 . 83 . 90 . . . . . . .']] },
-    d: { ch: G_A, stride: true, k: FOUR, br: '..x...x...x...xo', rd: RIDE, hh: FOOT, L: [
-      ['tbn', 1, '~59 - - - 62 - - . ~58 - - - 55 - - .', '~59 - - - 62 - 64 - ~68 - - - 64 - - .', '~61 - - - 57 - - . ~60 - - - 57 - 54 .', '55 - - - - - . . . . . . . . . .'],
-      ['brass', 0.7, '. . . . . . . 74 . 75 . . . . . .', '. . . . . . . 74 . 76 . . . . . .', '. . . . . . . 76 . 78 . . . . . .', '. . 79 . 79 . . . . . . . 78 . 78 .'],
-      ['clar', 0.7, '. . . . . . . . . . . . . . . .', '. . . . . . . . . . . . . . . .', '. . . . . . . . . . . . . . . .', '. . . . . . r83 . 86 - 84 . 81 . 78 .']] } },
-    order: ['i', 'a', 'b', 'a', 'c', 'd', 'b', 'c'] },
-  // soft-shoe in C: piano, brushes and taps
-  shop: { bpm: 112, swing: 0.33, gain: 1.05, secs: {
-    a: { ch: ['C6', 'Am7', 'Dm7', 'G7', 'C6', 'A7', 'Dm7', 'G7'], two: true, stride: true, br: 'x.xxx.xxx.xxx.xx', st: 'x...x...x...x...', L: [
-      ['pno', 1, '79 - 76 . 72 - 76 . 79 - 76 - 72 - - .', '77 - 74 . 69 - 74 . 77 - 74 - 71 - - .', '79 - 76 . 72 - 76 . 81 - 79 - 73 - - .', '74 - 77 . 76 - 74 . 71 - 74 . 79 - - .']] },
-    b: { ch: ['F6', 'Fm6', 'C6', 'A7', 'D7', 'D7', 'G7', 'G7'], two: true, stride: true, br: 'x.xxx.xxx.xxx.xx', st: 'x...x...x...x...', L: [
-      ['clar', 0.75, '81 - - - 77 - 81 - 80 - - - 77 - 80 -', '79 - - - 76 - 79 - 76 - - - 73 - - -', '78 - - 78 . 78 - 81 - - 78 - 74 - - .', '77 - - 77 . 77 - 79 - - 74 - 71 - - .']] },
-    c: { ch: ['C6', 'C6', 'D7', 'D7', 'G7', 'G7', 'C6', 'G7'], two: true, br: '..x...x...x...x.', wb: ['x.xxx.x.x.xxx.x.', 'x.xxx.x.xxx.x...', 'x.xxx.x.x.xxx.x.', 'xxx.xxx.x.x.x...'], tb: ['................', '............h.l.'], L: [
-      ['pno', 1, '76 . . . . . . . 72 . 76 . 79 . . .', '78 . . . . . . . 74 . 78 . 81 . . .', '77 . . . . . . . 74 . 77 . 83 . . .', '84 . 79 . 76 . 72 . 71 . 74 . 77 . . .'], ['xyl', 0.5, '. . . . . . . . . . . . . . . .', '. . . . . . . . . . . . . . . .', '. . . . . . . . . . . . . . . .', '. . . . . . . . 83 . 86 . 89 . . .']] },
-    d: { ch: ['C6', 'Am7', 'Dm7', 'G7', 'C6', 'A7', 'Dm7', 'G7'], stride: true, br: 'x.xxx.xxx.xxx.xx', hh: FOOT, L: [
-      ['tpt', 0.6, '. . 76 . 79 - 76 . . . 72 . 76 - - .', '. . 74 . 77 - 74 . . . 71 . 74 - - .', '. . 76 . 79 - 76 . . . 73 . 76 - 79 -', '77 - 74 - 72 - 69 - 71 - - - . . . .'], ['xyl', 0.5, '. . . . . . . . 84 . . . . . 81 .', '. . . . . . . . 83 . . . . . 79 .', '. . . . . . . . 85 . . . . . . .', '. . . . . . . . . . 83 . 86 . . .']] } },
-    order: ['a', 'b', 'd', 'c', 'a', 'b'] },
-  // fast swing in G
-  fight: { bpm: 216, swing: 0.27, gain: 1.05, secs: {
-    a: { ch: ['G6', 'G6', 'G6', 'G7', 'C7', 'C7', 'G6', 'D7'], stride: true, k: FOUR, br: '..X...X...X...Xo', rd: RIDE, hh: FOOT, wb: ['................', '..........x..x..'], L: [
-      ['pno', 1.1, '79 . 82 83 . 79 . 74 . 76 . 79 . . . .', '79 . 82 83 . 86 . 83 . 79 . 77 . 74 . .', '79 . 82 84 . 79 . 76 . 75 76 . 72 . . .', '79 . 82 83 . 79 . 74 - . . . . . . .'],
-      ['xyl', 0.6, '. . . . . . . . . 88 . 91 . . . .', '. . . . . . . . . 91 . 89 . 86 . .', '. . . . . . . . . 88 . 91 . . . .', '. . . . . . . . . . 86 . 90 . 93 .'],
-      ['clar', 0.8, '. . . . . . . . . . . . r86 - 83 -', '88 - 86 83 - 79 . . . . . . . . . .', '. . . . . . . . r84 - 82 79 - 76 - .', '74 76 79 83 86 - - - - - 84 - 81 - 78 .'],
-      ['brass', 1, '. . . . . . . 74 . . . . . . . .', '. . . . . . . 74 . 74 . . . . . .', '. . . . . . . 76 . . . . . . . .', '. . . . . . . 74 . . . 78 . 78 . .']] },
-    b: { ch: ['D7', 'D7', 'C7', 'C7', 'G6', 'E7', 'A7', 'D7'], stride: true, k: FOUR, br: '..X...X...X...Xo', rd: RIDE, hh: FOOT, tb: 'l..h..l.h..l..h.', L: [
-      ['tpt', 1, '~81 - - 78 - 81 - . 81 - 78 - 74 - - .', '~79 - - 76 - 79 - . 82 - 79 - 76 - - .', '83 - 79 . 74 - 79 . ~80 - 76 . 74 - 71 .', '73 - 76 . 79 - 76 . 78 . 78 . 74 - - .'],
-      ['brass', 0.85, '. . . . . . . . . . . . . . 81 81', '. . . . . . . . . . . . . . 79 79', '. . . . . . . . . . . . . . 80 80', '. . . . . . . . 81 . 81 . 84 . . .'],
-      ['clar', 0.6, '. . . . . . 86 90 . . . . . . . .', '. . . . . . 84 88 . . . . . . . .', '. . . . . . . . . . . . . . . .', '. . . . . . . . . . . . 86 84 81 78']] },
-    c: { ch: ['B7', 'B7', 'E7', 'E7', 'A7', 'A7', 'D7', 'D7'], stride: true, k: FOUR, br: '..X...X...X...Xo', rd: RIDE, hh: FOOT, L: [
-      ['clar', 1, '83 81 78 75 71 75 78 81 83 - - 87 - 83 . .', '80 83 86 88 86 83 80 76 74 - - 80 - 76 . .', '85 88 85 81 79 76 73 76 79 - - 81 - 85 . .', '86 84 81 78 74 78 81 84 86 . 86 . 84 . 81 .'],
-      ['tbn', 0.8, '~59 - - - - - - . ~57 - - - 54 - - .', '~56 - - - - - - . ~59 - - - 62 - - .', '~61 - - - - - - . ~64 - - - 61 - - .', '~60 - - - - - - . 57 - 54 - 50 - - .'],
-      ['pno', 0.8, '. . . 75 . 78 . . 81 . . 78 . 75 . .', '. . . 74 . 76 . . 80 . . 76 . 74 . .', '. . . 73 . 76 . . 79 . . 76 . 73 . .', '. . . 74 . 78 . . 81 . 81 . 78 . 74 .']] },
-    d: { ch: ['Em7', 'Em7', 'A7', 'A7', 'Em7', 'Em7', 'D7', 'D7'], k: FOUR, tb: ['l.h.l.hhl.h.l.hh', 'l.h.l.hhl.hhl.h.'], wb: '..x...x...x...xx', br: '..x...x...x...x.', L: [
-      ['xyl', 1.1, '88 . 86 83 . 79 . 76 . 79 . 83 86 . 83 .', '85 . 83 81 . 79 . 76 . 73 . 76 79 . 81 .', '83 . 86 88 . 91 . 88 . 86 . 83 79 . 83 .', '81 . 78 74 . 78 . 81 . 84 . 86 90 . 93 .'],
-      ['pno', 0.8, '76 . 74 71 . 67 . 64 . . . . . . . .', '73 . 71 69 . 67 . 64 . . . . . . . .', '71 . 74 76 . 79 . 76 . . . . . . . .', '69 . 66 62 . 66 . 69 . . . . . . . .'],
-      ['tpt', 0.8, '. . . . . . . . . . . . ~79 - 76 -', '. . . . . . . . . . . . ~76 - 73 -', '. . . . . . . . . . . . ~79 - 76 -', '. . . . . . . . 78 - 81 - 84 - - .'],
-      ['brass', 0.9, '. . . . . . . . . . . . . . . .', '. . . . . . . . . . . . 81 . 81 .', '. . . . . . . . . . . . . . . .', '. . . . . . . . 81 . . 81 . . 81 .']] },
-    shout: { bars: 8, ch: ['G6', 'E7', 'A7', 'D7', 'G6', 'E7', 'A7', 'D7', 'C7', 'C#o', 'G6', 'E7', 'A7', 'D7', 'G6', 'D7'], k: FOUR, sn: ['..X...X...X.x.Xo', '..X...X...X.xxXx'], rd: 'X.xXX.xXX.xXX.xX', hh: FOOT, L: [
-      ['brass', 1.25, '83 . 83 . . 86 - . 88 - 86 . 83 . 80 .', '85 . 85 . . 88 - . 90 - 88 . 84 . 81 .', '86 - - 83 . 86 - . 88 . 86 . 83 . 80 .', '81 . 85 . 88 . 90 . 90 - - - - - . .',
-        '88 . . 88 . . 88 . 88 . . 85 . . 88 .', '86 . 83 . 86 - . . 86 . 83 . 88 - . .', '85 . 88 . 85 . 81 . 84 . 81 . 90 - . .', '91 . . 91 . . 91 - - - . . 90 . 90 .'],
-      ['tbn', 1, '~55 - - - 62 - - . ~56 - - - 62 - - .', '~57 - - - 61 - - . ~60 - - - 57 - - .', '~59 - - - 62 - - . ~64 - - - 62 - - .', '~61 - - - 57 - - . ~54 - 57 - 60 - - .',
-        '~60 - - - - - - . ~61 - - - - - - .', '~62 - - - - - - . ~64 - - - - - - .', '~61 - - - - - - . ~60 - - - - - - .', '~59 - - - 55 - - . 57 - 54 - 50 - - .'],
-      ['clar', 0.8, '. . . . r91 - - - . . . . . . . .', '. . . . r93 - - - . . . . . . . .', '. . . . r91 - - - . . . . . . . .', '. . . . . . . . r93 - 90 - 86 - 84 -',
-        '91 - 88 - 84 - 88 - 91 - 88 - 85 - 88 -', '91 - - - 86 - - - 92 - - - 88 - - -', '93 - - - 88 - - - 90 - - - 86 - - -', '91 88 86 83 79 83 86 88 90 - - - . . . .'],
-      ['xyl', 0.8, '91 . 91 . . . . . . . . . . . . .', '93 . 93 . . . . . . . . . . . . .', '91 . 88 86 . 83 . . . . . . . . . .', '. . . . . . . . 86 . 90 . 93 . 96 .', '. . . . . . . . . . . . . . . .']] } },
-    order: ['a', 'b', 'a', 'c', 'd', 'a', 'c', 'b', 'd'] },
-  // frantic, E minor, on the tom-toms
-  boss: { bpm: 238, swing: 0.24, gain: 1, heavy: true, secs: {
-    a: { ch: ['Em6', 'Em6', 'Em6', 'B7'], k: FOUR, t: ['l.lmh.l.lml.hhm.', 'l.lmh.l.l.hmhml.'], hh: FOOT, riff: ['52 . . 55 . . 58 57 . 55 . 52 . . 50 51', '52 . . 55 . . 58 57 . 54 . 51 . 47 . 51'], L: [
-      ['tbn', 1, '. . . . . . . . . . . . . . . .', '. . . . . . . . . . . . . . . .', '~64 - - - - - 61 . ~64 - - - 67 - - .', '~64 - - - 61 - - . ~63 - - - 59 - - .'],
-      ['pno', 0.8, '. . . 67 . . 70 69 . 67 . 64 . . . .', '. . . 67 . . 70 69 . 66 . 63 . 59 . .'],
-      ['clar', 0.9, '. . . . . . . . r83 - - 79 - 76 - .', '. . . . . . . . r81 - - 78 - 75 - .'],
-      ['brass', 1, '76 . . . . . . . . . . . . . 76 76', '. . . . . . . . 75 . . . 78 . . .']] },
-    b: { ch: ['Em6', 'Em6', 'F7', 'F7', 'Em6', 'C7', 'B7', 'B7'], k: FOUR, stride: true, t: '......h.....l.lm', sn: '..x...x...x...x.', rd: RIDE, L: [
-      ['tpt', 1.1, '~76 - 79 - 82 - 81 79 - 76 - 73 . . . .', '~77 - 81 - 84 - 81 77 75 - 72 . . . . .', '~88 - 87 - 88 - 85 . 82 - 79 - 76 - . .', '83 . 81 . 78 . 75 . 71 . 75 . 78 . 81 .'],
-      ['clar', 0.7, '. . . . . . . . . . . . 85 88 91 88', '. . . . . . . . . . . . 84 87 89 87', '. . . . . . . . . . . . 84 82 79 76', '. . . . . . . . 83 87 90 87 83 81 78 75'],
-      ['brass', 1, '. . . . . . . . . . . . 79 . 79 .', '. . . . . . . . . . . . 81 . 81 .', '. . . . . . . . . . . . 82 . 82 .', '83 . . 83 . . 83 . . . . . . . . .']] },
-    c: { ch: ['Em6', 'Em6', 'Em6', 'Em6', 'Em6', 'Em6', 'B7', 'B7'], nobass: true, k: 'x...x...x...x...', t: ['L.mlh.mll.mlhhmm', 'l.hml.hmlhmlhml.', 'llm.llh.llm.hhm.', 'lmhlmhlmhlmhmmll'], wb: ['................', '..x..x..x..x..x.'], tb: ['................', '................', 'h..l..h..l..h.l.', '................'], L: [ // drum break
-      ['brass', 1.1, '76 . . . . . . . . . . . . . . .', '. . . . . . . . . . . . . . . .', '79 . . . . . . 76 . . . . . . . .', '. . . . . . . . 75 . 78 . 81 . 83 .'],
-      ['xyl', 0.9, '. . . . . . . . 88 87 88 . 85 . 83 .', '. . . . . . . . 79 78 79 . 76 . . .', '. . . . . . . . 91 90 91 . 88 . 85 .', '. . . . . . . . . . . . . . . .']] },
-    shout: { bars: 8, ch: ['Em6', 'Em6', 'C7', 'B7', 'Em6', 'Em6', 'F7', 'B7'], k: FOUR, sn: '..X...X...X...Xx', t: 'l.lm..l.l.lm..hm', rd: 'X.xXX.xXX.xXX.xX', L: [
-      ['brass', 1.25, '88 . . 88 . 85 . 83 . 85 . 88 - . . .', '88 . . 88 . 84 . 82 . 83 . 87 - . . .', '88 . . 91 . 88 . 85 . 83 . 85 . 88 - .', '89 - - 87 . 84 . . 90 . 87 . 83 . 87 .', '91 - - - 88 - . . 91 . 88 . 85 . 83 .', '84 . 88 . 91 - . . 90 . 87 . 83 - . .', '88 . 85 . 88 . 91 . . 88 . 91 - - . .', '89 . 89 . . 87 . . 87 . 87 . 90 - - .'],
-      ['tbn', 1, '~52 - - - 55 - - . ~61 - - - 59 - - .', '~60 - - - 58 - - . ~59 - - - 57 - - .', '~52 - - - 55 - - . ~61 - - - 64 - - .', '~65 - - - 63 - - . ~63 - - - 59 - - .'],
-      ['clar', 0.8, '. . . . . . . . . . . . r91 - 88 -', '. . . . . . . . . . . . r90 - 87 -', '. . . . . . . . . . . . r91 - 88 -', 'r93 - 89 - 87 - 84 - 87 90 87 83 81 78 75 71']] } },
-    order: ['a', 'b', 'c', 'a', 'b'] },
-  // slow bluesy tag
-  results: { bpm: 80, swing: 0.36, gain: 1.05, secs: {
-    a: { ch: ['G6', 'C7', 'G6', 'G7', 'C7', 'Cm6', 'G6', 'D7'], stride: true, two: true, br: 'x.xxx.xxx.xxx.xx', st: 'x...x...x...x...', L: [
-      ['tpt', 0.9, '. 74 - 77 ~74 - 71 - ~72 - - - 67 - - .', '~74 - 77 74 - 71 - - - - 65 - 67 - - .', '. 72 - 76 - 79 - 76 ~75 - - 79 - 75 - .', '74 - 71 - 67 - 64 - 66 - 69 - ~72 - - .'],
-      ['pno', 0.7, '. . . . . . . . . . . 82 84 82 79 76', '. . . . . . . 79 82 83 . . . . . .', '. . . . . . . . . . . . . . . .', '. . . . . . . . 78 . 81 . 84 . . .']] },
-    b: { ch: ['G6', 'E7', 'A7', 'D7', 'G6', 'C7', 'G6', 'D7'], stride: true, two: true, br: 'x.xxx.xxx.xxx.xx', st: 'x...x...x...x...', wb: ['................', '................', '................', '..........x.x.x.'], L: [
-      ['clar', 0.75, '83 - - 79 - 74 - - 80 - - 76 - 74 - .', '81 - - 79 - 76 - - 78 - - 74 - 72 - .', '71 - 74 - 79 - 83 - 82 - 79 - 76 - - .', 'r83 - 79 - - - - . . . . . . . . .'],
-      ['tbn', 0.7, '~59 - - - - - - . ~56 - - - - - - .', '~61 - - - - - - . ~60 - - - - - - .', '~59 - - - - - - . ~58 - - - - - - .', '~55 - - - - - - . 54 - - - . . . .']] } },
-    order: ['a', 'b'] },
-};
-// the last boss gets the boss tune up a tone and flat out, then again higher when he goes all in
-{ const K = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'], ALT = { 'C#': 'Db', 'D#': 'Eb', 'F#': 'Gb', 'G#': 'Ab', 'A#': 'Bb' }, up = (n) => (x) => typeof x === 'string' ? x.split(' ').map((k) => k.replace(/^(\D*)(\d+)$/, (_, p, v) => p + (+v + n))).join(' ') : x, chd = (n) => (c) => c.replace(/^[A-G][b#]?/, (r) => K[(K.indexOf(ALT[r] || r) + n) % 12]);
-  const lift = (n, bpm) => { const B = SONGS.boss, secs = {}; for (const k in B.secs) { const s = B.secs[k]; secs[k] = { ...s, ch: s.ch.map(chd(n)), ...(s.riff ? { riff: s.riff.map(up(n)) } : {}), ...(s.L ? { L: s.L.map(([i, v, ...r]) => [i, v, ...r.map(up(n))]) } : {}) }; } return { ...B, bpm, secs }; };
-  SONGS.final = lift(2, 252); SONGS.allin = lift(4, 268); }
-for (const song of Object.values(SONGS)) for (const s of Object.values(song.secs)) { // parse once
-  const row = (x) => {
-    const tk = x.split(' '), out = new Array(16).fill(null);
-    tk.forEach((c, i) => {
-      if (c === '.' || c === '-') return;
-      let len = 1; while (tk[i + len] === '-') len++;
-      out[i] = { n: +c.replace(/^\D+/, ''), len, scoop: c[0] === '~', run: c[0] === 'r' };
-    });
-    return out;
-  };
-  s.bars ||= 4; s.chords = s.ch.map(chord);
-  for (const k of ['k', 'sn', 'br', 'st', 'rd', 'hh', 'wb', 'tb', 't']) if (typeof s[k] === 'string') s[k] = [s[k]];
-  if (s.riff) s.riff = s.riff.map(row);
-  s.L = (s.L || []).map(([inst, v, ...rows]) => ({ inst, v, rows: rows.map(row) }));
-  for (const l of s.L) if (l.inst === 'brass') l.rows.forEach((r, bi) => r.forEach((q, i) => { // two chord tones under the lead
-    if (!q) return; q.under = [];
-    const pcs = s.chords[(bi * 2 + (i >> 3)) % s.chords.length].pcs;
-    for (let m = q.n - 2; q.under.length < 2 && m > q.n - 14; m--) if (pcs.includes(m % 12) && (!q.under.length || q.under[0] - m > 1)) q.under.push(m);
-  }));
-}
-export { SONGS as _SONGS, CH as _CH };
-const at = (arr, bar) => arr[bar % arr.length];
-
 // ================================================================ Rendering patches to buffers
 const OAC = () => globalThis.OfflineAudioContext || globalThis.webkitOfflineAudioContext;
 function renderOffline(oc) {
@@ -726,8 +566,8 @@ function renderOffline(oc) {
     if (p && p.then) p.then(res, rej);
   });
 }
-async function bake(def, seed, freq) {
-  const ch = def.ch || 1, oc = new (OAC())(ch, Math.ceil((def.d + 0.03) * SR), SR);
+async function bake(def, seed, freq, rate = SR) {
+  const ch = def.ch || 1; let oc; try { oc = new (OAC())(ch, Math.ceil((def.d + 0.03) * rate), rate); } catch (e) { oc = new (OAC())(ch, Math.ceil((def.d + 0.03) * SR), SR); }
   def.f(new Synth(oc, seed), freq);
   const src = await renderOffline(oc);
   // saturate, then set loudness
@@ -749,7 +589,12 @@ async function bake(def, seed, freq) {
     if (i > len - fade) y *= (len - i) / fade;
     x[i] = y;
   }
-  return src;
+  if (def.whole) return src;
+  // drop the silence at the end: it only takes memory
+  let end = 0; for (const x of data) { let i = len - 1; while (i > end && Math.abs(x[i]) < 0.0008) i--; end = Math.max(end, i); }
+  end = Math.min(len, end + 200); if (end > len * 0.92) return src;
+  const cut = oc.createBuffer(ch, end, src.sampleRate); for (let c = 0; c < ch; c++) { const y = cut.getChannelData(c); y.set(data[c].subarray(0, end)); for (let i = Math.max(0, end - 200); i < end; i++) y[i] *= (end - i) / 200; }
+  return cut;
 }
 
 // ================================================================ Engine
@@ -762,7 +607,7 @@ function queueAll() {
   const sfx = (n) => { const d = SFX[n]; for (let i = 0; i < (d.n || 1); i++) { const sd = seed++ * 7919; jobs.push({ key: n, run: async () => { const b = await bake(d, sd); if (!lib.has(n)) lib.set(n, []); lib.get(n).push(b); } }); } };
   const names = Object.keys(SFX);
   names.slice(0, 2).forEach(sfx); // menu taps first, then the band, then everything else
-  for (const n of Object.keys(INST)) { const d = INST[n]; for (const m of d.at || [0]) { const sd = seed++ * 7919; jobs.push({ key: '~' + n, run: async () => { const b = await bake(d, sd, m && mtof(m)); (instSamples[n] ||= []).push({ m, buf: b }); } }); } }
+  for (const n of Object.keys(INST)) { const d = INST[n]; for (const m of d.at || [0]) { const sd = seed++ * 7919; jobs.push({ key: '~' + n, run: async () => { const b = await bake(d, sd, m && mtof(m), RATE); (instSamples[n] ||= []).push({ m, buf: b }); } }); } }
   jobs.push({ key: '~', run: async () => { musicReady = true; } });
   names.slice(2).forEach(sfx);
 }
@@ -782,16 +627,15 @@ function loadLibrary() {
 const bakeErrors = [];
 
 const LOOKAHEAD = 0.22, TICK = 45;
-const MAX_SFX = 16, MAX_MUS = 23; // plus one for the film crackle = 40
-const MIX = { kick: 0.36, bdrum: 0.6, snare: 0.42, brush: 0.33, stir: 0.14, roll: 0.24, ride: 0.22, chick: 0.22, splash: 0.2, crash: 0.26, wood: 0.32, teml: 0.38, temh: 0.36, toml: 0.6, tomm: 0.52, tomh: 0.46, bass: 0.42, pno: 0.3, clar: 0.18, tpt: 0.31, tbn: 0.34, brass: 0.4, xyl: 0.36, film: 0.2 };
-const BUS = { kick: 'dr', bdrum: 'dr', snare: 'dr', brush: 'dr', stir: 'dr', roll: 'dr', ride: 'dr', chick: 'dr', splash: 'dr', crash: 'dr', toml: 'dr', tomm: 'dr', tomh: 'dr', wood: 'pc', teml: 'pc', temh: 'pc', xyl: 'pc', bass: 'bs', pno: 'pn', clar: 'cl', tpt: 'mt', tbn: 'mt', brass: 'br' };
-const BUSES = { dr: 0, pc: 0.22, bs: 0, pn: -0.18, cl: 0.2, mt: -0.12, br: 0.12 }; // pan: narrow, the source is one horn
+// sounds that warn you: the band leans back while they play
+const TELL = new Set(['warning', 'enemy_charge_laser', 'foe_fuse', 'foe_growl', 'foe_creak', 'foe_roar', 'foe_wand', 'foe_wrong', 'foe_boing', 'boss_rumble', 'boss_roar', 'boss_ping', 'boss_rise', 'boss_last', 'b_duck', 'b_tock', 'b_late']);
+const MAX_SFX = 16; // the band keeps to 22 more, see music/player.js
 
 /** @param {BaseAudioContext} [context] optional: use this context (e.g. an OfflineAudioContext in tests) instead of making one on unlock() */
 export function createAudio(context) {
   let ctx = null, N = null, timer = 0, userSuspended = false, unlockedAt = -1e9, hiddenBySelf = false;
   const live = new Map(), sfxLive = [], lastAt = new Map();
-  const drops = {}, musEnds = []; let musCount = 0, peakMus = 0, peakSfx = 0, started = 0, ended = 0;
+  let band = null, peakSfx = 0, started = 0, ended = 0;
   const vol = { master: 0.9, sfx: 1, music: 0.7 };
   const offline = !!(context && typeof context.startRendering === 'function');
 
@@ -830,15 +674,7 @@ export function createAudio(context) {
     const ret = gain(0.8); rev.connect(ret); ret.connect(master); musRev.connect(rev);
     const wet = [0, 0.13, 0.3].map((s) => { const g = gain(1); g.connect(sfx); if (s) { const x = gain(s * vol.sfx); x.base = s; g.connect(x); x.connect(rev); g.send = x; } return g; });
     N = { master, sfx, music, musRev, duck, muffle, wet, gain };
-    N.decks = [0, 1].map(() => {
-      const d = { out: gain(0), bus: {} }; d.out.connect(muffle);
-      for (const k in BUSES) {
-        const b = d.bus[k] = gain(1);
-        if (BUSES[k] && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = BUSES[k]; b.connect(p); p.connect(d.out); } else b.connect(d.out);
-      }
-      return d;
-    });
-    applyLayers(0);
+    band = createPlayer({ ctx, samples: instSamples, out: muffle, duck, track, seed: offline ? 7 : undefined }); band.heat(intensity); band.loaded(loaded); band.stage(stage); band.set(...want); muff(0);
   }
 
   // ---------------- one-shots
@@ -853,9 +689,6 @@ export function createAudio(context) {
     peakSfx = Math.max(peakSfx, sfxLive.length + 1);
     src.onended = () => { src.onended = null; ended++; live.delete(src); src.disconnect(); for (const n of nodes) n.disconnect(); if (onEnd) onEnd(); };
   }
-  let shift = 0, pendingShift = null; // audible key lift
-  function audibleShift(t) { if (pendingShift && t >= pendingShift.t - 0.03) { shift = pendingShift.s; pendingShift = null; } return shift; }
-
   function play(name, opts) {
     try {
       if (!ctx || !Object.prototype.hasOwnProperty.call(SFX, name) || !running()) return;
@@ -879,7 +712,7 @@ export function createAudio(context) {
         if (q.lv > def.lv) return; killVoice(q, ctx.currentTime);
       }
       let rate = clamp(num(o.pitch, 1), 0.25, 5);
-      if (def.base) rate = snapToKey(rate, def.base) * semis(def.lift ? LIFT : audibleShift(t));
+      if (def.base) rate = snapToKey(rate, def.base) * semis(def.lift ? LIFT : band.lift(t));
       else rate *= 1 + (Math.random() * 2 - 1) * (def.jit ?? 0.035);
       const src = ctx.createBufferSource(), g = ctx.createGain();
       src.buffer = bufs[(Math.random() * bufs.length) | 0]; src.playbackRate.value = rate;
@@ -891,7 +724,9 @@ export function createAudio(context) {
       const voice = { name, src, g, lv: def.lv, end: t + src.buffer.duration / rate, dead: false };
       track(src, nodes, () => { voice.dead = true; const i = sfxLive.indexOf(voice); if (i >= 0) sfxLive.splice(i, 1); });
       sfxLive.push(voice); src.start(t);
-      if (def.duck) dip(t, def.duck * Math.min(1, v), def.dt || 0.12);
+      if (name === 'jackpot') band.hit();
+      if (TELL.has(name)) dip(t, 0.4 * Math.min(1, v * 1.4), 0.5);
+      else if (def.duck) dip(t, def.duck * Math.min(1, v), def.dt || 0.12);
     } catch (e) { /* sound must never break the game */ }
   }
   let duckUntil = 0, duckDepth = 0;
@@ -902,126 +737,12 @@ export function createAudio(context) {
     p.setTargetAtTime(1 - depth, t, 0.012); p.setTargetAtTime(1, t + hold, 0.18);
   }
 
-  // ---------------- sequencer
-  let want = 'off', cur = null, deckI = 0, intensity = 0.4, low = 0, loaded = false, beatT = 0, film = null;
-  // cur: {song, deck, oi (order index), bar (row), step, t, big (playing the shout chorus)}
-  // Heat brings the band in: rhythm section, then clarinet, then plunger brass, then the full section.
-  function applyLayers(t) {
-    const x = loaded ? 1 : intensity, up = (a, b) => clamp((x - a) / (b - a), 0, 1);
-    const calm = !cur || (cur.name !== 'fight' && cur.name !== 'boss');
-    const L = calm ? { dr: 0.9, pc: 0.9, bs: 1, pn: 1, cl: 1, mt: 1, br: 0.85 }
-      : { dr: 0.8 + 0.2 * x, pc: 0.5 + 0.5 * up(0.1, 0.4), bs: 1, pn: 1 - 0.2 * up(0.6, 1), cl: up(0.3, 0.45), mt: up(0.42, 0.6), br: up(0.58, 0.8) };
-    if (loaded) for (const k in L) L[k] *= k === 'bs' || k === 'dr' ? 1 : 0.82;
-    applyLayers.L = L;
-    for (const d of N.decks) for (const k in L) d.bus[k].gain.setTargetAtTime(L[k], t, 0.12);
-    const f = low > 0.01 ? 18000 * Math.pow(0.032, Math.min(1, low)) : 18000;
-    N.muffle.frequency.setTargetAtTime(f, t, 0.15);
-  }
-  const SOFT = { ride: 1, chick: 1, stir: 1, brush: 1, wood: 1 };
-  function note(inst, midi, t, dur, vel, d, scoop) {
-    const set = instSamples[inst]; if (!set || (api._solo && api._solo !== inst)) return;
-    const layer = applyLayers.L[BUS[inst]]; if (layer < 0.02) return;
-    let busy = 0; // voices still sounding when this one starts
-    for (let i = musEnds.length - 1; i >= 0; i--) { if (musEnds[i] > t) busy++; else if (musEnds[i] < ctx.currentTime) { musEnds[i] = musEnds[musEnds.length - 1]; musEnds.pop(); } }
-    if (busy >= MAX_MUS || (SOFT[inst] && busy >= MAX_MUS - 5)) { drops[inst] = (drops[inst] || 0) + 1; return; }
-    let s = set[0], rate = 1;
-    if (s.m) { for (const x of set) if (Math.abs(x.m - midi) < Math.abs(s.m - midi)) s = x; rate = semis(midi - s.m); }
-    const src = ctx.createBufferSource(), g = ctx.createGain(), v = vel * MIX[inst] * (0.94 + Math.random() * 0.12);
-    t = Math.max(t + (Math.random() - 0.5) * 0.006, ctx.currentTime);
-    src.buffer = s.buf; src.playbackRate.value = rate; g.gain.value = v; src.connect(g); g.connect(d.bus[BUS[inst]]);
-    if (scoop) { src.playbackRate.setValueAtTime(rate * semis(inst === 'tbn' ? -4 : -2), t); src.playbackRate.exponentialRampToValueAtTime(rate, t + Math.min(inst === 'tbn' ? 0.17 : 0.09, dur * 0.5)); }
-    src.start(t);
-    const natural = s.buf.duration / rate, cut = dur && dur + 0.08 < natural;
-    if (cut) { g.gain.setValueAtTime(v, t + dur); g.gain.setTargetAtTime(0, t + dur, 0.018); src.stop(t + dur + 0.09); }
-    musEnds.push(t + (cut ? dur + 0.09 : natural));
-    musCount++; peakMus = Math.max(peakMus, busy + 1);
-    track(src, [g], () => { musCount--; });
-  }
-  const VEL = { X: 1, x: 0.75, o: 0.4 }, TOM = { l: 'toml', m: 'tomm', h: 'tomh', L: 'toml' }, BLOCK = { l: 'teml', h: 'temh' };
-  function lane(arr, bar, i, inst, t, d, mul = 1) { if (!arr) return; const v = VEL[at(arr, bar)[i]]; if (v) note(inst, 0, t, 0, v * mul, d); }
-  const secOf = (c) => (c.big && c.song.secs.shout) || c.song.secs[c.song.order[c.oi]];
-  function step(c) {
-    const song = c.song, d = c.deck, sp = 30 / song.bpm;
-    let hitIt = false;
-    if (c.step % 2 === 0 && loaded !== c.big) { // on the next beat, everybody up for the shout chorus (and down again after)
-      c.big = loaded; hitIt = true; if (song.secs.shout) { c.bar = 0; c.step = 0; }
-      c.shift = loaded ? LIFT : 0; pendingShift = { t: c.t, s: c.shift };
-    }
-    const sec = secOf(c), i = c.step, bar = c.bar, tr = c.shift, t = c.t + (i % 2 ? song.swing * sp : 0);
-    const nb = bar * 2 + (i >> 3), ch = sec.chords[nb % sec.chords.length], nx = sec.chords[(nb + 1) % sec.chords.length], q = i % 8;
-    const fill = bar === sec.bars - 1 && i >= 12 && (song.heavy || c.name === 'fight');
-    // bass and stride first: they carry the tune if voices run short
-    if (sec.riff) { const r = at(sec.riff, bar)[i]; if (r) { note('bass', r.n + tr, t, r.len * sp * 0.95, 1.1, d); note('tbn', r.n + tr, t, r.len * sp * 0.8, 0.7, d); } }
-    else if (!sec.nobass && q % 2 === 0) {
-      const r = fold(ch.root, 38), beat = q / 2, same = nx === ch, nr = fold(nx.root, 38);
-      let n;
-      if (sec.two) n = beat === 0 ? r : beat === 2 ? fold(r + 7, 38) : beat === 3 && nb % 2 ? nr + (nr > r ? -1 : 1) : null;
-      else if (same) n = [r, r + ch.iv[1], r + 7, r + ch.iv[3]][beat];
-      else if (nb % 4 === 3) n = [r + 12, r + ch.iv[3], r + 7, nr + 1][beat];
-      else n = [r, r + ch.iv[1], r + 7, nr + (nr > r + 7 ? -1 : 1)][beat];
-      if (n !== null) note('bass', n + tr, t, sp * (sec.two ? 3 : 1.75), beat % 2 ? 0.9 : 1, d);
-    }
-    if (sec.stride && !c.big && q % 2 === 0) {
-      if (q % 4 === 0) note('pno', fold(ch.root + (q ? 7 : 0), 43) + tr, t, sp * 1.1, 0.75, d);
-      else for (const m of ch.pah) note('pno', m + tr, t, sp * 0.7, 0.55, d);
-    }
-    // tunes
-    for (const l of sec.L) {
-      const m = at(l.rows, bar)[i]; if (!m) continue;
-      const len = m.len > 1 ? (m.len - 0.35) * sp : sp * (i % 2 ? 0.6 : 0.85), v = l.v * (i % 2 ? 0.95 : 1);
-      if (m.run) { const g = Math.min(0.045, sp * 0.3); for (let k = 0; k < 3; k++) note(l.inst, m.n - 3 + k + tr, t + k * g, g, v * 0.75, d); note(l.inst, m.n + tr, t + 3 * g, Math.max(0.08, len - 3 * g), v, d); }
-      else note(l.inst, m.n + tr, t, l.inst === 'pno' || l.inst === 'xyl' ? len + 0.12 : len, v, d, m.scoop);
-      if (m.under) for (const u of m.under) note('brass', u + tr, t, len, v * 0.8, d);
-    }
-    // drums
-    lane(sec.k, bar, i, c.big && i % 4 === 0 ? 'bdrum' : 'kick', t, d, c.big ? 0.95 : i % 4 ? 0.6 : 0.8);
-    if (fill) note(['snare', 'snare', 'tomh', 'toml'][i - 12], 0, t, 0, 0.75 + (i - 12) * 0.08, d);
-    else {
-      lane(sec.sn, bar, i, 'snare', t, d); lane(sec.br, bar, i, c.name === 'fight' && i % 4 === 2 && intensity > 0.55 ? 'snare' : 'brush', t, d, 0.85);
-      if (sec.t) { const n = TOM[at(sec.t, bar)[i]]; if (n) note(n, 0, t, 0, i % 4 === 0 ? 1 : 0.75, d); }
-    }
-    lane(sec.rd, bar, i, 'ride', t, d); lane(sec.hh, bar, i, 'chick', t, d); lane(sec.st, bar, i, 'stir', t, d); lane(sec.wb, bar, i, 'wood', t, d);
-    if (sec.tb) { const n = BLOCK[at(sec.tb, bar)[i]]; if (n) note(n, 0, t, 0, 0.85, d); }
-    if (hitIt || (i === 0 && bar === 0 && c.played)) { const hot = c.big || song.heavy || c.name === 'fight'; note(hot ? 'crash' : 'splash', 0, t, 0, hitIt || c.big ? 1 : 0.6, d); if (hitIt) note('bdrum', 0, t, 0, 1.1, d); }
-    if (i === 12 && bar === sec.bars - 1 && c.name === 'menu') note('roll', 0, t, 0, 0.5, d);
-    c.played = true;
-  }
-  function advance(c) {
-    c.t += 30 / c.song.bpm;
-    if (++c.step > 15) { c.step = 0; if (++c.bar >= secOf(c).bars) { c.bar = 0; if (!(c.big && c.song.secs.shout)) c.oi = (c.oi + 1) % c.song.order.length; } }
-  }
-  const curName = () => (cur ? cur.name : 'off');
-  // the projector: crackle runs only while there is music
-  function filmOn(t) {
-    if (film || !instSamples.film) return;
-    const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = instSamples.film[0].buf; src.loop = true;
-    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(MIX.film, t + 0.4); src.connect(g); g.connect(N.duck); src.start(t); film = { src, g }; track(src, [g]);
-  }
-  function filmOff(t) { if (!film) return; film.g.gain.cancelScheduledValues(t); film.g.gain.setTargetAtTime(0, t, 0.12); film.src.stop(t + 0.8); film = null; }
-  function swap(t) {
-    const old = cur;
-    if (old) { const g = old.deck.out.gain; g.cancelScheduledValues(t); g.setValueAtTime(old.song.gain, t); g.setTargetAtTime(0, t, 0.12); }
-    cur = null;
-    if (SONGS[want]) {
-      deckI ^= 1;
-      const song = SONGS[want], deck = N.decks[deckI], g = deck.out.gain;
-      cur = { name: want, song, deck, oi: 0, bar: 0, step: 0, t, big: false, shift: old ? old.shift : 0, played: !!old };
-      if (!loaded && cur.shift) { cur.shift = 0; pendingShift = { t, s: 0 }; }
-      g.cancelScheduledValues(t); g.setValueAtTime(old ? song.gain * 0.35 : 0.0001, t); g.linearRampToValueAtTime(song.gain, t + (old ? 0.15 : 0.03));
-      applyLayers(ctx.currentTime); filmOn(t);
-    } else { pendingShift = { t, s: 0 }; filmOff(t); }
-  }
+  // ---------------- the band follows the fight. The tunes and the players are in music/
+  let want = ['off'], intensity = 0.4, low = 0, loaded = false, stage = 0, beatT = 0;
+  const muff = (t) => N.muffle.frequency.setTargetAtTime(low > 0.01 ? 18000 * Math.pow(0.032, Math.min(1, low)) : 18000, t, 0.15);
   /** schedule everything due before ctx time `until` */
   function schedule(until, now = ctx.currentTime) {
-    if (musicReady) {
-      if (!cur && want !== 'off') swap(now + 0.06);
-      // after a stall or a hidden tab, move silently along the song: no burst of late notes
-      if (cur && cur.t < now - 0.03) while (cur.t < now + 0.02) advance(cur);
-      while (cur && cur.t < until) {
-        if (cur.name !== want && cur.step % 2 === 0) { swap(cur.t); continue; }
-        step(cur); advance(cur);
-      }
-    }
+    if (musicReady) band.schedule(until, now);
     if (low > 0.05) {
       if (beatT < now) beatT = now + 0.05;
       while (beatT < until) { play('_heart', { vol: 0.35 + 0.65 * low, delay: Math.max(0, beatT - ctx.currentTime) }); beatT += 1.05 - 0.4 * low; }
@@ -1064,10 +785,13 @@ export function createAudio(context) {
 
   const api = {
     unlock, play,
-    setMusic(state) { want = SONGS[state] ? state : 'off'; },
-    setIntensity(x) { x = clamp(num(x, 0), 0, 1); if (Math.abs(x - intensity) < 0.005) return; intensity = x; if (ctx) applyLayers(ctx.currentTime); },
-    setLowHealth(x) { x = clamp(num(x, 0), 0, 1); if (Math.abs(x - low) < 0.01 && !(x === 0 && low)) return; low = x; if (ctx) applyLayers(ctx.currentTime); },
-    setLoaded(b) { b = !!b; if (b === loaded) return; loaded = b; if (ctx) applyLayers(ctx.currentTime); },
+    /** menu, shop, table, fight (room id), boss (boss type), win, lose or off */
+    setMusic(state, id) { want = [state, id]; if (band) band.set(state, id); },
+    /** 0 to 2: how far the boss fight is, 3: the last stand */
+    setStage(n) { if (n !== stage) { stage = n; if (band) band.stage(n); } },
+    setIntensity(x) { x = clamp(num(x, 0), 0, 1); if (Math.abs(x - intensity) < 0.005) return; intensity = x; if (band) band.heat(x); },
+    setLowHealth(x) { x = clamp(num(x, 0), 0, 1); if (Math.abs(x - low) < 0.01 && !(x === 0 && low)) return; low = x; if (ctx) muff(ctx.currentTime); },
+    setLoaded(b) { b = !!b; if (b === loaded) return; loaded = b; if (band) band.loaded(b); },
     setVolumes(v) {
       for (const k of ['master', 'sfx', 'music']) if (v && Number.isFinite(v[k])) vol[k] = clamp(v[k], 0, 1.5);
       if (!ctx) return;
@@ -1079,10 +803,9 @@ export function createAudio(context) {
     // extras
     ready, // resolves when every patch is rendered
     _schedule: schedule,
-    _stats: () => ({ live: live.size, music: musCount, sfx: sfxLive.length, peakMus, peakSfx, // most voices sounding at once
-      started, ended, song: curName(), t: cur ? cur.t : 0, sec: cur ? cur.oi : -1, state: ctx ? ctx.state : 'none', jobs: jobs.length, bakeErrors,
+    _stats: () => ({ live: live.size, sfx: sfxLive.length, peakSfx, started, ended, state: ctx ? ctx.state : 'none', jobs: jobs.length, bakeErrors, music: 0, peakMus: 0, song: 'off', ...(band ? band.stats() : {}),
       bytes: [...lib.values()].flat().concat(Object.values(instSamples).flat().map((x) => x.buf)).reduce((a, b) => a + b.length * b.numberOfChannels * 4, 0) }),
-    _drops: drops, _solo: null,
+    _tune: tuneOf, _samples: instSamples, _solo: (i) => band && band.solo(i),
   };
   return api;
 }
