@@ -358,7 +358,7 @@ export class Game {
     if (x) this.blast(pt, dm, x, e);
   }
   blast(pt, dm, x, skip) { const R = [0, 1.7, 2.3, 3.3][Math.min(3, x)]; this.fx.explosion(pt, R, PAL.orange); this.sfx('explode', pt, .35 + x * .15, 1.35 - x * .1); for (const n of this.enemies) if (n !== skip && !n.dead && n.spawnT > .25 && Math.hypot(n.pos.x - pt.x, n.pos.y + n.h * .5 - pt.y, n.pos.z - pt.z) < R + n.r) this.damage(n, dm * [0, .3, .5, .85][Math.min(3, x)], 'normal'); }
-  nearest(p, max, skip) { let b = null, bd = max; for (const n of this.enemies) { if (n.dead || n.spawnT < .3 || skip.includes(n)) continue; const d = Math.hypot(n.pos.x - p.x, n.pos.z - p.z); if (d < bd) { bd = d; b = n; } } return b; }
+  nearest(p, max, skip) { let b = null, bd = max; for (const n of this.enemies) { if (n.dead || n.spawnT < .3 || skip.includes(n) || n.guard && this.props.length) continue; /* while his game waits for your shots nothing chases the shielded boss, or curving shots could never reach its targets */ const d = Math.hypot(n.pos.x - p.x, n.pos.z - p.z); if (d < bd) { bd = d; b = n; } } return b; }
   throwDie(mz, d, k = 1) { const s = this.items.born(this.getShot('die')); s.mine = true; s.pos.copy(mz); s.vel.copy(d).multiplyScalar(25); s.vel.y += 3; s.life = 1.5; s.r = .22; s.g = 16; s.dmg = this.gun.cfg.dmg * k; this.sfx('dice_roll', null, .5); }
   // Tilt: a steel ball that heads for the next guest after every hit
   pinball(mz, d, k = 1) { const s = this.items.born(this.getShot('ball')); s.mine = s.pin = true; s.pos.copy(mz); s.vel.copy(d).multiplyScalar(34); s.life = 2.2; s.r = .3; s.g = 3; s.dmg = this.gun.cfg.dmg * k; s.n = 7 + s.fx.bounce * 2 + s.fx.pierce; s.last = null; s.m.scale.setScalar(.8 * (1 + s.fx.size * .5)); }

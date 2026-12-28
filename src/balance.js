@@ -14,9 +14,9 @@ export const tough = w => { let i = 1; while (i < HP.length - 1 && w > HP[i][0])
 /** the same for a boss, as a share of config.js: with few items he would take too long */
 export const boss = .82;
 /** what a hit takes off you */
-export const sting = (w, boss) => w < 3 ? .7 : 1 + (w - 3) * (boss ? .016 : .09) + (boss ? 0 : Math.max(0, w - 14) * .05);
+export const sting = (w, boss) => w < 3 ? .7 : 1 + (w - 3) * (boss ? .022 : .09) + (boss ? 0 : Math.max(0, w - 14) * .08);
 /** how quickly guests get ready for the next swing or shot */
-export const temper = w => 1 + Math.min(.7, Math.max(0, w - 5) * .045);
+export const temper = w => 1 + Math.max(0, w - 5) * .035 + Math.max(0, w - 14) * .045;
 /** many damage bonuses at once count a little less each: the first ones are worth all they say, and every next one still helps */
 export const soft = k => k <= 2.5 ? k : 2.5 * (k / 2.5) ** .42;
 /** how hard things made by an item hit (fireballs, blasts, sparks, helpers). Items are few, so each one has to be felt */

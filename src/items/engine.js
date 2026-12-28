@@ -76,7 +76,7 @@ export class Items {
   // no one in the way? then bend towards somebody close to the line. d is changed in place
   bend(o, d, max, grow) {
     const h = this.cur.homing; this.bent = false; if (!h) return; const g = this.g; if (g.castEnemy(o, d, max, null, grow).e) return; let best = null, bs = .10 + .09 * h;
-    for (const e of g.enemies) { if (e.dead || e.spawnT < .4) continue; a.set(e.pos.x - o.x, e.pos.y + e.h * .6 - o.y, e.pos.z - o.z); const l = a.length(); if (l > 40) continue; const q = Math.acos(clamp(a.dot(d) / l, -1, 1)) - Math.atan(e.r / l) * .5; if (q < bs && g.space.los(o.x, o.y, o.z, e.pos.x, e.pos.y + e.h * .6, e.pos.z)) { bs = q; best = e; } }
+    for (const e of g.enemies) { if (e.dead || e.spawnT < .4 || e.guard && g.props.length) continue; a.set(e.pos.x - o.x, e.pos.y + e.h * .6 - o.y, e.pos.z - o.z); const l = a.length(); if (l > 40) continue; const q = Math.acos(clamp(a.dot(d) / l, -1, 1)) - Math.atan(e.r / l) * .5; if (q < bs && g.space.los(o.x, o.y, o.z, e.pos.x, e.pos.y + e.h * .6, e.pos.z)) { bs = q; best = e; } }
     if (best) { (this.d0 ||= V()).copy(d); d.set(best.pos.x - o.x, best.pos.y + best.h * .6 - o.y, best.pos.z - o.z).normalize(); this.bent = true; }
   }
   /** the streak of a bullet: fat, coloured, bent, one strand for each kind of effect on it */
@@ -104,7 +104,7 @@ export class Items {
     this.g.world.live?.fly(this.g, pos, vel, dt);
     const m = q.fx, g = this.g; if (!m || !this.any) return; if (m.homing && home) { const e = this.ahead(pos, vel, 5 + 2.5 * m.homing); if (e) { a.set(e.pos.x - pos.x, e.pos.y + e.h * .55 - pos.y, e.pos.z - pos.z); const s = vel.length(), l = a.length() || 1; vel.addScaledVector(a, s * (3 + 3.5 * m.homing) * dt / l).setLength(s); } }
     if (m.cols.length && this.auras.length < 60) this.auras.push({ x: pos.x, y: pos.y, z: pos.z, vx: vel.x, vy: vel.y, vz: vel.z, r: r * (1 + m.size * .3), col: m.cols[(q.ci ??= this.vol + this.auras.length) % m.cols.length], n: m.cols.length }); this.drip(pos, m); this.cur = m; this.along(q, pos); this.cur = this.M; }
-  ahead(p, v, R) { let best = null, bs = 1e9; const s = v.length() || 1; for (const e of this.g.enemies) { if (e.dead || e.spawnT < .3) continue; const x = e.pos.x - p.x, y = e.pos.y + e.h * .5 - p.y, z = e.pos.z - p.z, l = Math.hypot(x, y, z); if (l > R) continue; const f = (x * v.x + y * v.y + z * v.z) / (l * s); if (f < .15) continue; const k = l * (1.6 - f); if (k < bs) { bs = k; best = e; } } return best; }
+  ahead(p, v, R) { let best = null, bs = 1e9; const s = v.length() || 1; for (const e of this.g.enemies) { if (e.dead || e.spawnT < .3 || e.guard && this.g.props.length) continue; const x = e.pos.x - p.x, y = e.pos.y + e.h * .5 - p.y, z = e.pos.z - p.z, l = Math.hypot(x, y, z); if (l > R) continue; const f = (x * v.x + y * v.y + z * v.z) / (l * s); if (f < .15) continue; const k = l * (1.6 - f); if (k < bs) { bs = k; best = e; } } return best; }
   drip(p, m) { if (this.t < (this.dripT || 0)) return; const g = this.g; this.dripT = this.t + (g.lowEnd ? .09 : .055); const L = []; if (m.burn) L.push(0); if (m.frost) L.push(1); if (m.poison) L.push(2); if (m.chain) L.push(3); if (!L.length) return; const k = L[Math.random() * L.length | 0]; if (!k) g.fx.fire(p, .45); else g.fx.sparkle(p, [0, COL.ice, COL.goo, COL.zap][k]); }
   along(q, p) { const m = this.cur; if (!(m.trailFire || m.trailGoo || m.trailIce)) return; if (!q.lp) q.lp = V(p.x, p.y, p.z); else if (q.lp.distanceToSquared(p) > 3.4) { q.lp.copy(p); this.patch(p.x, p.y, p.z); } }
 
