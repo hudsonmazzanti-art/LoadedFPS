@@ -13,6 +13,7 @@ const N = STRIP.length, clamp = (x, a, b) => x < a ? a : x > b ? b : x, ss = (a,
 /** Recommended root pose in camera space. aspect = width / height. Writes into out {position, rotation}-like (an Object3D works). */
 export function viewPose(weaponId, aspect, out) {
   const p = ss(.55, 1.5, aspect); // 0 = phone portrait, 1 = landscape
+  if (weaponId === 'sword') { out.position.set(.100 + .215 * p, -.310 + .030 * p, -.640 + .02 * p); out.rotation.set(1.10, -.42 + .16 * p, .10); return out; } // held upright in both hands, blade leaning out of the way
   out.position.set(.026 + .184 * p, -.243 + .040 * p, -.545 + .130 * p);
   out.rotation.set(.015 + .015 * p, .02 + .10 * p, -.03 * p);
   return out;
@@ -25,7 +26,7 @@ export function createWeaponModel(weaponId, skinId = 'house', { hands = true, fo
   const root = new THREE.Group(), rig = new THREE.Group(); root.name = 'weapon_' + weaponId; root.add(rig);
   const p = {}, home = {}, geos = [];
   for (const name in K.parts) { const m = K.mesh(name, name === 'glass' ? glassMaterial(fog) : mat); if (!m) continue; if (name === 'glass') m.renderOrder = 2; p[name] = m; home[name] = m.position.clone(); geos.push(m.geometry); rig.add(m); }
-  const dm = drumMaterial(), drums = new THREE.Mesh(drumGeometry(), dm); drums.name = 'reels'; drums.frustumCulled = false; drums.position.set(HOUSE.x, HOUSE.y, HOUSE.z); drums.rotation.set(-HOUSE.tilt, HOUSE.yaw, 0, 'YXZ'); rig.add(drums);
+  const dm = drumMaterial(), drums = new THREE.Mesh(drumGeometry(), dm); drums.name = 'reels'; drums.frustumCulled = false; drums.position.set(HOUSE.x, HOUSE.y, HOUSE.z); drums.rotation.set(-HOUSE.tilt, HOUSE.yaw, 0, 'YXZ'); if (!def.plain) rig.add(drums);
   const muzzle = new THREE.Object3D(); muzzle.position.set(...def.muzzle).applyMatrix4(FRONT); rig.add(muzzle);
 
   const U = dm.uniforms, pos = [0, 0, 0], last = [0, 0, 0], G = [U.uG0.value, U.uG1.value, U.uG2.value], glow = [0, 0, 0];
@@ -49,7 +50,7 @@ export function createWeaponModel(weaponId, skinId = 'house', { hands = true, fo
       }
       st.seen = true;
       // lever: yanked at the start of a reload, springs back
-      const lv = S.reload < 0 ? 0 : ss(0, .07, S.reload) * (1 - ss(.10, .30, S.reload)); st.lever += (lv - st.lever) * Math.min(1, dt * 30); p.lever.rotation.x = st.lever * 1.25;
+      const lv = S.reload < 0 ? 0 : ss(0, .07, S.reload) * (1 - ss(.10, .30, S.reload)); st.lever += (lv - st.lever) * Math.min(1, dt * 30); if (p.lever) p.lever.rotation.x = st.lever * 1.25;
       def.anim(p, S, st, dt);
       // body: hard snap back + climb, small roll; reload tucks the gun up and in so the drums face you
       const r = S.recoil, k = kick * r * r, o = st.open, wob = r * r * r * st.side;
@@ -69,9 +70,9 @@ function gunPickup(id, skinId) {
   const key = id + skinId; let c = gunCache[key];
   if (!c) { const K = new Kit(skinId); K.part('body'); GUNS[id].build(K, false); const glass = K.parts.glass && K.mesh('glass', glassMaterial(true)); const m = K.flat(loungeMaterial(K.skinId, { fog: true }), ['glass']); const dm = drumMaterial(); dm.uniforms.uPos.value.set(10, 10, 10); m.geometry.computeBoundingBox(); c = gunCache[key] = { geo: m.geometry, glass: glass && { geo: glass.geometry, pos: glass.position.clone() }, dm, box: m.geometry.boundingBox.clone(), mat: m.material }; }
   const root = new THREE.Group(), inner = new THREE.Group(), body = new THREE.Mesh(c.geo, c.mat); inner.add(body);
-  const d = new THREE.Mesh(drumGeometry(), c.dm); d.position.set(HOUSE.x, HOUSE.y, HOUSE.z); d.rotation.set(-HOUSE.tilt, HOUSE.yaw, 0, 'YXZ'); inner.add(d);
+  const d = new THREE.Mesh(drumGeometry(), c.dm); d.position.set(HOUSE.x, HOUSE.y, HOUSE.z); d.rotation.set(-HOUSE.tilt, HOUSE.yaw, 0, 'YXZ'); if (!GUNS[id].plain) inner.add(d);
   if (c.glass) { const g = new THREE.Mesh(c.glass.geo, glassMaterial(true)); g.position.copy(c.glass.pos); g.renderOrder = 2; inner.add(g); }
-  const ctr = c.box.getCenter(new THREE.Vector3()), k = 1 / Math.max(.62, c.box.max.z - c.box.min.z) * .95; inner.position.set(-ctr.x, -ctr.y, -ctr.z); const h = new THREE.Group(); h.add(inner); h.scale.setScalar(k); h.rotation.y = Math.PI / 2; root.add(h); root.name = 'gun_' + id; return root;
+  const ctr = c.box.getCenter(new THREE.Vector3()), k = 1 / Math.max(.62, c.box.max.z - c.box.min.z) * .95; inner.position.set(-ctr.x, -ctr.y, -ctr.z); const h = new THREE.Group(); h.add(inner); h.scale.setScalar(k); h.rotation.set(0, Math.PI / 2, GUNS[id].plain ? 1.25 : 0, 'YXZ'); root.add(h); root.name = 'gun_' + id; return root;
 }
 export function createPickup(kind, skinId = 'house') { if (kind.startsWith('gun_')) { const id = kind.slice(4); return gunPickup(WEAPONS[id] ? id : 'snake', skinId); } return pickupProp(kind); }
 export const createProjectile = (kind) => projectileProp(kind);

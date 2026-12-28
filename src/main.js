@@ -44,14 +44,14 @@ function resize() {
   W = Math.max(1, innerWidth); H = Math.max(1, innerHeight); renderer.setPixelRatio(pr); renderer.setSize(W, H, false); const a = W / H;
   camera.aspect = vmCam.aspect = a; vmCam.fov = a < 1 ? 70 : 62; vmCam.updateProjectionMatrix(); fov(0); if (game.vm) { game.placeVM(); game.onMount(); }
 }
-const onMount = () => { let r = game.reelRect(vmCam, W, H);
+const onMount = () => { vmCam.fov = W < H ? 70 : 62; vmCam.updateProjectionMatrix(); let r = game.reelRect(vmCam, W, H);
   // wide touch screens: slide the gun left until the thumb buttons no longer cover the drums
   if (r && input.st.device === 'touch' && W > H) for (let i = 0; i < 3; i++) { const over = r.x + r.w - (W - 130); if (over <= 1) break; game.vmBase.x -= over / W * 2 * Math.tan(vmCam.fov * Math.PI / 360) * vmCam.aspect * .42; r = game.reelRect(vmCam, W, H); }
   if (r) ui.setReelRect?.(r); (rest ||= {}).r = r; rest.x = game.vmBase.x; rest.y = game.vmBase.y; rest.k = 0; };
 // Boss fights: the gun shrinks toward its own corner so the floor stays clear. The buttons hold still and the reload button follows the drums.
 let rest = null;
 function bossGun() {
-  const k = Math.round(Math.min(1, game.fovB || 0) * 50) / 50; if (!rest?.r || k === rest.k) return; rest.k = k; const a = W / H, b = game.vmBase, R = rest.r; b.x = rest.x; b.y = rest.y;
+  const k = Math.round(Math.min(1, game.fovB || 0) * 50) / 50; if (!rest?.r || k === rest.k) return;  rest.k = k; const a = W / H, b = game.vmBase, R = rest.r; b.x = rest.x; b.y = rest.y;
   vmCam.fov = (a < 1 ? 70 : 62) + (a < 1 ? 15 : 11) * k; vmCam.updateProjectionMatrix(); const u = Math.tan(vmCam.fov * Math.PI / 360) * .9; let r = game.reelRect(vmCam, W, H);
   if (k) for (let i = 0; i < 4; i++) { b.y += (r.y + r.h - R.y - R.h + (a < 1 ? 12 * k : 0)) / H * u; if (a > 1) b.x -= (r.x + r.w - R.x - R.w) / W * u * a; r = game.reelRect(vmCam, W, H); }
   ui.setReelRect?.(r, true);
@@ -97,7 +97,7 @@ function shop() {
     preview, back: () => { if (prev) { vmRoot.remove(prev.root); prev = null; } title(); } } });
 }
 const previews = {};
-function preview(w, s) { if (prev) vmRoot.remove(prev.root); const k = w + '|' + s; prev = previews[k] ||= createWeaponModel(w, s, { hands: false }); vmRoot.add(prev.root); prev.root.position.set(0, 0, 0); prev.root.rotation.set(0, 0, 0); [10, 10, 10].forEach((p, i) => { prev.setReel(i, p); prev.setReelGlow(i, null); }); }
+function preview(w, s) { if (prev) vmRoot.remove(prev.root); const k = w + '|' + s; prev = previews[k] ||= createWeaponModel(w, s, { hands: false }); vmRoot.add(prev.root); prev.root.position.set(0, 0, 0); prev.root.rotation.set(0, 0, w === 'sword' ? 1.2 : 0); [10, 10, 10].forEach((p, i) => { prev.setReel(i, p); prev.setReelGlow(i, null); }); }
 const box = new THREE.Box3(), ctr = new THREE.Vector3(), sz = new THREE.Vector3(), pvCam = new THREE.PerspectiveCamera(30, 1, .01, 20);
 function drawPreview(t) {
   const el = document.getElementById('gun-preview'); if (!el || !prev) return; const cv = el instanceof HTMLCanvasElement ? el : el.querySelector('canvas') || el.appendChild(Object.assign(document.createElement('canvas'), { style: 'width:100%;height:100%;display:block' })), r = cv.getBoundingClientRect(); if (r.width < 4) return;

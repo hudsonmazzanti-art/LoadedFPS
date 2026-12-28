@@ -47,21 +47,26 @@ const ease = x => { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); }
 export const SWING = { rate: 1.7, hit: .30, tip: 1.30 }, swing = u => ({ env: ease(u / .13) * (1 - ease((u - .62) / .38)), q: 1.12 * ease(u / .15) - 2.12 * ease((u - .15) / .30) });
 
 export const GUNS = {
-  // ------------------------------------------------ ACE OF BLADES: a long playing card with an edge, dice on the crossguard, reels in the hilt
+  // ------------------------------------------------ ACE OF BLADES: a real two-handed sword. Runs along -Z from the grip at the origin, edges to +-X, flats to +-Y. No reels, no trigger
   sword: {
-    muzzle: [0, .22, -.66], kick: .35,
+    muzzle: [0, 0, -1.2], kick: 0, plain: true,
     build(K, hands) {
-      const put = buildHousing(K, 'body', { bezel: 'ivory', cheek: 'skin' }); buildLever(K, put); grip(K, hands);
-      K.add('body', profile([[.03, .004, .01], [.03, .096, .01], [.15, .088, .012], [.168, .046, .012], [.15, .004, .012]], .060, .008), 'skin'); namePlate(K, 'sword', .0305, .012, -.092, .080);
-      K.add('body', xf(box(.215, .030, .034, .010), 0, .050, -.172), 'accent'); K.add('body', xf(torus(.036, .008, 7, 20), 0, .050, -.176), 'brass');
-      for (const s of [-1, 1]) addDie(K, 'body', [s * .122, .050, -.172], .0265, { px: 5, nx: 2, py: 3, ny: 4, pz: 6, nz: 1 }, s > 0 ? 'red' : 'ivory', s > 0 ? 'ivory' : 'red', [.2, .3 * s, .1], { s: 2, pr: .17 });
-      K.part('blade', 0, .050, -.178);
-      const S = new THREE.Shape(), w = .040; S.moveTo(-w * .8, 0); S.lineTo(w * .8, 0); S.lineTo(w, .30); S.bezierCurveTo(w * 1.1, .33, .082, .345, .072, .392); S.bezierCurveTo(.064, .428, .020, .440, 0, .505); S.bezierCurveTo(-.020, .440, -.064, .428, -.072, .392); S.bezierCurveTo(-.082, .345, -w * 1.1, .33, -w, .30); S.closePath();
-      K.add('blade', at(plate(S, .010, .004, 8), 0, .050, -.183), 'ivory'); { const E = new THREE.Shape(); E.moveTo(-.013, .012); E.lineTo(.013, .012); E.lineTo(.013, .300); E.lineTo(0, .322); E.lineTo(-.013, .300); E.closePath(); for (const z of [-.1885, -.1705]) K.add('blade', at(plate(E, .002, .001), 0, .050, z), 'red'); }
-      for (const z of [-.1895, -.1700]) K.add('blade', at(plate(suit('spade', .046), .003, .001, 5), 0, .050 + .392, z), 'ink'); for (const y of [.07, .15, .23]) K.add('blade', at(plate(suit('diamond', .011), .003, .001), 0, .050 + y, -.1690), 'brass');
-      if (hands) handLeft(K, 'body', 0, .024, -.128, { r: .028 });
+      const G = -.150, st = [[G, .060, .013], [G - .10, .056, .013], [G - .84, .046, .010], [G - 1.02, .032, .007], [G - 1.15, .0005, .0005]], P = [], q = (a, b, c, d) => P.push(...a, ...b, ...c, ...a, ...c, ...d), rows = (f, s) => { for (let i = 0; i < 4; i++) { const [z0, w0, t0] = st[i], [z1, w1, t1] = st[i + 1]; f(s, z0, w0, t0, z1, w1, t1); } };
+      const fin = (o, f, g) => { P.length = 0; for (const s of [-1, 1]) rows(f, s); const B = new THREE.BufferGeometry(); B.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); B.computeVertexNormals(); K.add('body', B, o, g); };
+      const face = (x0, y0, x1, y1) => (s, z0, w0, t0, z1, w1, t1) => { for (const m of [-1, 1]) { const a = [m * w0 * x0, s * t0 * y0, z0], b = [m * w0 * x1, s * t0 * y1, z0], c = [m * w1 * x1, s * t1 * y1, z1], d = [m * w1 * x0, s * t1 * y0, z1]; m * s > 0 ? q(a, b, c, d) : q(d, c, b, a); } };
+      fin('#e9e4d6', face(0, 1, .62, .82), { ao: .1, gloss: 1, metal: .75 }); fin('#fffaf0', face(.62, .82, 1, 0), { ao: 0, gloss: 1, metal: .5 }); // broad flats, then the bright ground edge
+      for (const s of [-1, 1]) { K.add('body', xf(hardBox(.020, .002, .66), 0, s * .0128, G - .36), 'ink'); K.add('body', xf(hardBox(.009, .003, .64), 0, s * .0130, G - .36), 'red'); K.add('body', xf(plate(suit('spade', .034), .003, .001, 5), 0, s * .0125, G - .775, -s * PI / 2, 0, 0), 'ink'); }
+      // crossguard: a wide gold bar with flared ends, collar round the blade
+      { const S = new THREE.Shape(); S.moveTo(-.205, -.030); S.quadraticCurveTo(-.17, -.012, -.05, -.018); S.lineTo(.05, -.018); S.quadraticCurveTo(.17, -.012, .205, -.030); S.lineTo(.214, .026); S.quadraticCurveTo(.16, .014, .05, .022); S.lineTo(-.05, .022); S.quadraticCurveTo(-.16, .014, -.214, .026); S.closePath(); K.add('body', xf(plate(S, .034, .006, 6), 0, .017, G + .002, PI / 2, 0, 0), 'brass'); }
+      K.add('body', xf(box(.092, .046, .070, .010), 0, 0, G), 'accent'); for (const s of [-1, 1]) { K.add('body', xf(plate(suit('diamond', .024), .006, .002), 0, s * .022, G, -s * PI / 2, 0, 0), 'red'); K.add('body', xf(ball(.027, 12, 8), s * .214, 0, G), 'brass'); }
+      // wrapped leather grip and a heavy round pommel
+      K.add('body', cylZ(.0215, .0195, .165, G + .02, 14), 'grip'); for (let i = 0; i < 9; i++) K.add('body', xf(torus(.0205, .0035, 5, 14), 0, 0, -.105 + i * .032, .28, 0, 0), 'dark'); K.add('body', xf(torus(.022, .006, 6, 16), 0, 0, .162), 'brass');
+      K.add('body', xf(ball(.041, 16, 11), 0, 0, .200), 'brass'); K.add('body', xf(ball(.024, 12, 8), 0, 0, .228), 'red');
+      if (hands) { handLeft(K, 'body', 0, 0, .092, { r: .0185, ry: 0, elbow: [-.17, -.10, .46] });
+        const flip = { add: (p, g, f, o) => { g = g.index ? g.toNonIndexed() : g; g.scale(-1, 1, 1); for (const k in g.attributes) { const A = g.attributes[k], n = A.itemSize; for (let i = 0; i < A.count; i += 3) for (let c = 0; c < n; c++) { const a = (i + 1) * n + c, b = (i + 2) * n + c, t = A.array[a]; A.array[a] = A.array[b]; A.array[b] = t; } } K.add(p, g, f, o); } };
+        handLeft(flip, 'body', 0, 0, -.052, { r: .0185, ry: 0, elbow: [-.22, -.12, .36] }); }
     },
-    anim(p, s, st, dt) { const w = s.recoil, k = w > 0 ? swing(1 - w).env : 0, m = 1 - k; p.blade.scale.set(2.05, 1.72 + .16 * k, 1.5); p.blade.rotation.set(-1.02 * m - PI / 2 * k - .5 * st.open, 0, (-.47 + .025 * Math.sin(s.t * 1.8)) * m); },
+    anim() {},
   },
   // ------------------------------------------------ SNAKE EYES: two barrels, each ending in an ivory die showing one pip (the bore)
   snake: {

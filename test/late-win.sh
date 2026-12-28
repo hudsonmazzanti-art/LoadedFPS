@@ -1,0 +1,3 @@
+#!/bin/bash
+# Win rates of the dodging bot, no god mode, starting gun. usage: test/late-win.sh wave runs [god]
+cd "$(dirname "$0")/.."; w=$1; n=$2; g=${3:-2}; win=0; for i in $(seq $n); do FAST=1 timeout 100 node test/late-measure.cjs $w $g > /tmp/lw$w-$i.txt 2>&1; if grep -qE '^BETWEEN|"state":"clear"' /tmp/lw$w-$i.txt; then win=$((win+1)); r=WIN; else r=loss; fi; echo "$r $(grep -oE '"t":[0-9]+' /tmp/lw$w-$i.txt | tail -1) hp $(grep -E '^[0-9.]+s ' /tmp/lw$w-$i.txt | tail -1) $(grep '^BY' /tmp/lw$w-$i.txt | cut -c4-330) $(grep '^ERRORS' -A1 /tmp/lw$w-$i.txt | cut -c1-200)"; done; echo "wave $w: $win of $n"

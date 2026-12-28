@@ -75,11 +75,11 @@ export function createHud(root, play) {
       const col = on && r.symbol ? r.symbol : ''; if (set('rc' + i, col)) E.rl[i].style.setProperty('--c', col ? SYMBOLS[col].color : 'transparent');
     }
     if (set('rel', !!s.reloading)) { E.reels.classList.toggle('reloading', !!s.reloading); touch?.classList.toggle('spinning', !!s.reloading); }
-    const tg = s.reloading ? 'Tap to stop' : s.ammo < s.mag && !(s.loaded > 0) ? 'Tap to spin' : ''; if (touch && set('tag', tg)) { const n = $(touch, '.t-reload span'); n.classList.toggle('on', !!tg); if (tg) n.textContent = tg; }
+    const tg = s.reloading ? 'Tap to stop' : s.ammo < s.mag && !(s.loaded > 0) && s.weapon?.id !== 'sword' ? 'Tap to spin' : ''; if (touch && set('tag', tg)) { const n = $(touch, '.t-reload span'); n.classList.toggle('on', !!tg); if (tg) n.textContent = tg; }
     if (set('ammo', s.ammo)) { E.am.textContent = s.ammo; E.am.classList.toggle('low', s.ammo <= Math.max(1, s.mag * .25)); }
     if (set('mag', s.mag)) E.mag.textContent = '/' + s.mag;
     sx(E.amF, 'amf', s.ammo / s.mag);
-    if (set('weap', s.weapon?.id)) { E.weap.textContent = s.weapon?.name || ''; flash(); }
+    if (set('weap', s.weapon?.id)) { const bl = s.weapon?.id === 'sword'; hud.classList.toggle('blade', bl); touch?.classList.toggle('blade', bl); E.weap.textContent = s.weapon?.name || ''; flash(); }
     const sk = s.second?.id || ''; if (set('second', sk)) { E.second.innerHTML = sk ? gunSVG(sk) : ''; touch?.classList.toggle('can-swap', !!sk); }
     for (const k in EFF) { const v = s.effects?.[k] | 0; if (set('e' + k, v)) { const n = effs[k]; n.hidden = !v; if (v) { n.lastChild.textContent = v; bump(n, 1.3); } } }
     // hand

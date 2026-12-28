@@ -624,3 +624,4 @@
 /* narrow phones: the bar sits between health and pause, the line gets its own row */
 @media(max-width:620px) and (orientation:portrait){.bossing .h-boss.h-boss.h-boss{left:132px;width:calc(100vw - 220px);translate:none;top:6px}.lefty.bossing .h-boss.h-boss.h-boss{left:88px}.bossing .bs-t.bs-t{font-size:clamp(17px,5vw,20px);margin:44px 0 0!important;translate:-22px 0}.lefty.bossing .bs-t.bs-t{translate:22px 0}}
 .bossing .t-pips{display:none!important} /* the same pips already sit under the health bar */
+.blade .h-reels,.blade .t-reload{display:none!important}

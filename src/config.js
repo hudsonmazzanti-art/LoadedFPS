@@ -41,8 +41,8 @@ export const WEAPONS = {
             desc: 'One shot goes through the whole queue.' },
   craps:  { name: 'Craps',       kind: 'Dice launcher',  dmg: 34, rpm: 110, mag: 5,  pellets: 1, spread: .01,  auto: false, kick: 1.4, range: 60, falloff: 60, price: 9000, projectile: 'die',
             desc: 'Fires dice that explode for whatever they roll. Six is loud.' },
-  sword:  { name: 'Ace of Blades', kind: 'Sword',        dmg: 150, rpm: 72, mag: 8,  pellets: 1, spread: 0,    auto: true,  kick: 1.5, range: 6.4, falloff: 60, price: 1000, melee: 6.4,
-            desc: 'A greatsword. One huge swing cuts down everyone around you and knocks shots out of the air.' },
+  sword:  { name: 'Ace of Blades', kind: 'Sword',        dmg: 150, rpm: 72, mag: 5,  pellets: 1, spread: 0,    auto: true,  kick: 1.5, range: 6.4, falloff: 60, price: 1000, melee: 6.4,
+            desc: 'A two-handed greatsword. No ammo, no reloading. Cuts down everyone in front of you, and every fifth swing hits twice as hard.' },
 };
 export const WEAPON_IDS = Object.keys(WEAPONS);
 
@@ -104,9 +104,9 @@ export const ENEMIES = {
   bandit:  { name: 'Bandit',   hp: 130, speed: 6.4, dmg: 0,  chips: 90,  radius: .50, height: 1.5, head: { y: 1.20, r: .34 }, cost: 0, from: 99 },
   pitboss: { name: 'The Pit Boss',         hp: 2600,  speed: 2.4, dmg: 12, chips: 350,  radius: 1.3, height: 4.2, head: { y: 3.70, r: .55 }, boss: true },
   onearm:  { name: 'The One-Armed Bandit', hp: 5200,  speed: 1.7, dmg: 16, chips: 600,  radius: 1.6, height: 5.0, head: { y: 4.40, r: .60 }, boss: true },
-  queen:   { name: 'Lady Twenty-One',      hp: 9000,  speed: 2.8, dmg: 24, chips: 900,  radius: 1.3, height: 5.0, head: { y: 4.05, r: .60 }, boss: true },
-  piggy:   { name: 'The Piggy Banker',     hp: 14500, speed: 2.6, dmg: 26, chips: 1400, radius: 1.9, height: 4.6, head: { y: 3.10, r: .80 }, boss: true },
-  house:   { name: 'The House',            hp: 24000, speed: 2.6, dmg: 23, chips: 5000, radius: 1.3, height: 6.0, head: { y: 4.70, r: .85 }, boss: true },
+  queen:   { name: 'Lady Twenty-One',      hp: 9000,  speed: 2.8, dmg: 13, chips: 900,  radius: 1.3, height: 5.0, head: { y: 4.05, r: .60 }, boss: true },
+  piggy:   { name: 'The Piggy Banker',     hp: 14500, speed: 2.6, dmg: 13.5, chips: 1400, radius: 1.9, height: 4.6, head: { y: 3.10, r: .80 }, boss: true },
+  house:   { name: 'The House',            hp: 24000, speed: 2.6, dmg: 15, chips: 5000, radius: 1.3, height: 6.0, head: { y: 4.70, r: .85 }, boss: true },
 };
 // ---------------------------------------------------------------- The run: 25 waves, a boss every fifth
 export const LAST_WAVE = 25;

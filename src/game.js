@@ -125,7 +125,7 @@ export class Game {
   glowFor(i) { const g = this.gun, s = g.syms?.[i]; return s && g.tier !== 'none' && (s === g.best || s === 'seven') ? SYMBOLS[s].color : null; }
   placeVM() { const o = this._vp ||= new THREE.Group(); viewPose(this.gun.id, this.camera.aspect, o); (this.vmBase ||= V()).copy(o.position); (this.vmRot ||= V()).set(o.rotation.x, o.rotation.y, o.rotation.z); }
   beginReload(first) {
-    const g = this.gun; if (this.reloading || this.buffs.loaded > 0) return; this.reloading = true; this.rlT = 0; this.rlSpeed = (this.has('C11') ? 1.65 : 1); this.spinV = 10 * (this.has('D11') ? .6 : 1); this.perfects = 0; this.tickT = 0; g.syms = null;
+    const g = this.gun; if (this.reloading || this.buffs.loaded > 0) return; if (g.cfg.melee) { g.ammo = g.max = g.cfg.mag; g.first = true; return; } /* a sword has nothing to reload: this only counts up to the heavy swing */ this.reloading = true; this.rlT = 0; this.rlSpeed = (this.has('C11') ? 1.65 : 1); this.spinV = 10 * (this.has('D11') ? .6 : 1); this.perfects = 0; this.tickT = 0; g.syms = null;
     this.reels.forEach((r, i) => { r.stopped = false; r.t = 1; r.pos = wrap(r.pos) + Math.random(); r.at = (.62 + i * .36) / this.rlSpeed; r.auto = true; this.vm.setReelGlow(i, null); });
     if (this.has('D14')) this.land(0, 'seven', false); if (!first) this.sfx('dry', null, .3);
   }
@@ -138,7 +138,7 @@ export class Game {
     this.sfx('reel_stop', null, 1, REEL_PITCH[i]); if (this.state === 'fight') this.kit.onReel(sym); if (skill) this.perfects++; this.kickP += .01;
   }
   tapReload() {
-    if (this.buffs.loaded > 0) return; if (!this.reloading) { if (this.gun.ammo < this.gun.max || this.gun.tier === 'none') this.beginReload(); return; }
+    if (this.buffs.loaded > 0 || this.gun.cfg.melee) return; if (!this.reloading) { if (this.gun.ammo < this.gun.max || this.gun.tier === 'none') this.beginReload(); return; }
     const i = this.reels.findIndex(r => !r.stopped); if (i >= 0 && this.rlT > .12) this.land(i, null, true);
   }
   updReload(dt) {
@@ -182,7 +182,7 @@ export class Game {
     this.fireCd = 60 / (c.rpm * this.stat.rate * (L ? 1.35 : 1) * (this.has('C10') && this.time < (this.stepUp || 0) ? 1.4 : 1)); if (!L) g.ammo--; g.last = !L && g.ammo === 0;
     this.recoil = 1; this.kickP += c.kick * .016; this.kickY = (this.kickY || 0) + rnd(-1, 1) * c.kick * .006; this.addShake(c.kick * .12); this.spread = Math.min(1, (this.spread || 0) + c.kick * .25);
     this.sfx('shot_' + g.id, null, 1, rnd(.96, 1.05) * (L ? 1.08 : 1)); if (!L && c.mag > 6 && g.ammo < 5) this.sfx('dry', null, .35, 1 + (5 - g.ammo) * .08);
-    this.lastSw = g.last && this.kit.has('lastcall'); this.volley(c, g); if (g.last && !c.melee && this.kit.has('lastcall')) this.kit.lastCall(); if (this.has('C14') && Math.random() < .25) this.echoT = c.melee ? .34 / this.stat.rate : .07; g.first = false; if (g.ammo <= 0 && !L) this.autoRl = c.melee ? .5 : .12;
+    this.lastSw = g.last && this.kit.has('lastcall'); this.volley(c, g); if (g.last && !c.melee && this.kit.has('lastcall')) this.kit.lastCall(); if (this.has('C14') && Math.random() < .25) this.echoT = c.melee ? .34 / this.stat.rate : .07; g.first = false; if (g.ammo <= 0 && !L) { if (c.melee) this.beginReload(true); else this.autoRl = .12; }
   }
   volley(c, g) {
     const p = this.player, cam = this.camera; cam.getWorldPosition(v3); const o = this._o ||= V(), d = this._d ||= V(), r = this._r ||= V(), u = this._u ||= V(); o.copy(v3); d.set(0, 0, -1).applyQuaternion(cam.quaternion); this.assistDir(o, d);
@@ -228,7 +228,7 @@ export class Game {
   inSweep(e, c, wide = -.12) { const o = this.camera.position, p = this.player, dx = e.pos.x - o.x, dz = e.pos.z - o.z, l = Math.hypot(dx, dz) || .01, dy = e.pos.y + e.h * .5 - o.y; if (l - e.r > this.reach(c) || Math.abs(dy) - e.h * .5 > 3 || (l > e.r + .9 && (dx * -Math.sin(p.yaw) + dz * -Math.cos(p.yaw)) / l < wide)) return 0; return this.space.los(o.x, o.y, o.z, e.pos.x - dx / l * Math.min(e.r, l), Math.max(.4, Math.min(o.y, e.pos.y + e.h * .7)), e.pos.z - dz / l * Math.min(e.r, l)) ? l : 0; }
   slashes(c, g) { // the blade lands when it crosses the middle of the screen
     const f = g.first, l = g.last, x = this.lastSw, paid = this.buffs.loaded <= 0 && !this.echoing; this.lastSw = false; this.swS = -(this.swS || 1); this.swoosh();
-    this.after(SWING.hit / (SWING.rate * this.stat.rate), () => { if (!this.running || this.player.dead || this.gun !== g) return; const F = g.first, L = g.last; g.first = f; g.last = l; const n = this.cleave(c, g); g.first = F; g.last = L;
+    this.after(SWING.hit / (SWING.rate * this.stat.rate), () => { if (!this.running || this.player.dead || this.gun !== g) return; const F = g.first, L = g.last; g.first = f; g.last = l; const n = this.cleave(l && paid ? c.heavy ||= { ...c, dmg: c.dmg * 2 } : c, g); g.first = F; if (l && paid && n) { this.addShake(.5); this.fx.ring(this.front(v1, 3), 4, PAL.mustard, .35); } g.last = L;
       if (x) this.kit.boom(this.front(V(), 3).setY(this.player.pos.y + 1), 4.6, 190, PAL.mustard); if (!n && paid && this.kit.has('bounce') && !this.reloading && g.ammo < g.max) { g.ammo++; this.sfx('pad', null, .4, 1.4); } }); // Rubber check: a swing at nothing is free
   }
   cleave(c, g) {
@@ -245,12 +245,12 @@ export class Game {
   // the trail is the very path the edge just took
   swoosh() {
     const N = 28, m = this._sw ||= (() => { const I = [], G = new THREE.BufferGeometry(); for (let i = 0; i < N; i++) for (let j = 0; j < 2; j++) { const a = i * 3 + j; I.push(a, a + 1, a + 3, a + 1, a + 4, a + 3); } G.setAttribute('position', new THREE.BufferAttribute(new Float32Array((N + 1) * 9), 3)); G.setAttribute('color', new THREE.BufferAttribute(new Float32Array((N + 1) * 12), 4)); G.setIndex(I); const m = new THREE.Mesh(G, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, side: THREE.DoubleSide, depthWrite: false, fog: false })); m.frustumCulled = false; m.renderOrder = 4; m.N = N; return m; })();
-    (m.col ||= new THREE.Color()).set(this.effColor()); m.visible = false; this.vm.root.parent?.add(m);
+    (m.col ||= new THREE.Color()).set(this.gun.last ? PAL.red : this.effColor()); m.visible = false; this.vm.root.parent?.add(m);
   }
   updSwoosh() {
     const m = this._sw; if (!m) return; const u = 1 - this.recoil, u0 = Math.max(.15, u - .22), u1 = Math.min(.45, u); m.visible = !!this.gun.cfg.melee && this.recoil > 0 && u1 > u0 && !this.player.dead; if (!m.visible) return;
     const P = m.geometry.attributes.position, C = m.geometry.attributes.color, h = this._sh ||= V(), f = this._sf ||= V(), up = this._su ||= V(), tip = SWING.tip * (this.kit.has('triple') ? 1.25 : 1), c = m.col, w = this.buffs.loaded > 0 ? 1.25 : 1;
-    for (let i = 0; i <= m.N; i++) { const k = i / m.N, q = swing(u0 + (u1 - u0) * k).q; this.swingAt(q, h, f, up); h.addScaledVector(up, .06); for (let j = 0; j < 3; j++) { const r = tip * [1.03, .92, .92 - .50 * k][j], a = [1, .95, .55][j] * Math.sqrt(k) * w, n = i * 3 + j; const g = j > 1 ? .24 * k : 0; P.setXYZ(n, h.x + f.x * r - up.x * g, h.y + f.y * r - up.y * g, h.z + f.z * r - up.z * g); j ? j > 1 ? C.setXYZW(n, c.r, c.g, c.b, Math.min(1, a)) : C.setXYZW(n, 1, .82, .52, Math.min(1, a)) : C.setXYZW(n, 1, .95, .82, Math.min(1, a)); } } P.needsUpdate = C.needsUpdate = true;
+    for (let i = 0; i <= m.N; i++) { const k = i / m.N, q = swing(u0 + (u1 - u0) * k).q; this.swingAt(q, h, f, up); for (let j = 0; j < 3; j++) { const r = tip * [1.03, .92, .92 - .50 * k][j], a = [1, .95, .55][j] * Math.sqrt(k) * w, n = i * 3 + j; const g = j > 1 ? .24 * k : 0; P.setXYZ(n, h.x + f.x * r - up.x * g, h.y + f.y * r - up.y * g, h.z + f.z * r - up.z * g); j ? j > 1 ? C.setXYZW(n, c.r, c.g, c.b, Math.min(1, a)) : C.setXYZW(n, 1, .82, .52, Math.min(1, a)) : C.setXYZW(n, 1, .95, .82, Math.min(1, a)); } } P.needsUpdate = C.needsUpdate = true;
   }
   assistDir(o, d) {
     if (this.input.st.device !== 'touch' || !this.S.aimAssist) return; const t = this.bestTarget(o, d, .075); if (!t || this.gun.cfg.melee) return;
@@ -476,7 +476,7 @@ export class Game {
   did(k) { (this.done ||= {})[k] = true; if (!this.over && k === 'reload' && this.reloading) this.done.stop = (this.done.stop || 0) + 1; }
   tutorial(dt) {
     if (this.tut >= 99) return; const t = this.input.st.device === 'touch', p = this.player; this.tutT += dt; this.done ||= {}; if (this.tut === 0) this.tut0 ||= { x: p.pos.x, z: p.pos.z };
-    const steps = [[t ? 'Drag on the left to walk' : 'Walk with W A S D', () => Math.hypot(p.pos.x - this.tut0.x, p.pos.z - this.tut0.z) > 2.5], [t ? 'Drag on the right to aim. Your gun fires by itself' : 'Aim with the mouse, click to shoot', () => this.stats.kills > 0], [t ? 'Tap the reels on your gun to spin them' : 'Press R to spin the reels', () => this.done.reload && this.tutT > .3], [t ? 'Tap again to stop each reel where you want it' : 'Press R again to stop each reel where you want it', () => (this.done.stop || 0) >= 3 || this.tutT > 14], ['Match two or three symbols to supercharge your rounds', () => this.tutT > 6], [t ? 'Dash straight through cards and slams' : 'Shift dashes straight through cards and slams', () => (this.done.dash && this.tutT > 1) || this.tutT > 12]];
+    const steps = [[t ? 'Drag on the left to walk' : 'Walk with W A S D', () => Math.hypot(p.pos.x - this.tut0.x, p.pos.z - this.tut0.z) > 2.5], [t ? 'Drag on the right to aim. Your gun fires by itself' : 'Aim with the mouse, click to shoot', () => this.stats.kills > 0], [t ? 'Tap the reels on your gun to spin them' : 'Press R to spin the reels', () => this.gun.cfg.melee || this.done.reload && this.tutT > .3], [t ? 'Tap again to stop each reel where you want it' : 'Press R again to stop each reel where you want it', () => (this.done.stop || 0) >= 3 || this.tutT > 14], ['Match two or three symbols to supercharge your rounds', () => this.tutT > 6], [t ? 'Dash straight through cards and slams' : 'Shift dashes straight through cards and slams', () => (this.done.dash && this.tutT > 1) || this.tutT > 12]];
     if (this.tut >= steps.length) { this.tut = 99; this.save.tutorial = true; this.persist(); this.tutMsg = null; return; } this.tutMsg = steps[this.tut][0]; if (steps[this.tut][1]()) { this.tut++; this.tutT = 0; this.done = {}; this.sfx('ui_tap', null, .5, 1.3); }
   }
   updHud(raw) {
