@@ -15,9 +15,15 @@ export const hat = {
   beanie(b, bone, p, r, { c = GOLD, c2 = RED } = {}) { put(b, bone, cap(r, 1.5, 12, 4), c, p, [0, 0, 0], { s: [1, 0.8, 1] }); put(b, bone, cyl(r * 0.07, r * 0.07, r * 0.4, 6, 0.004), BLACK, [p[0], p[1] + r * 0.95, p[2]]); for (const s of [1, -1]) put(b, bone, blob(r * 0.52, r * 0.05, r * 0.18, 0.9, 8, 4), c2, [p[0] + s * r * 0.5, p[1] + r * 1.16, p[2]], [0.3 * s, 0, 0]); },
   fedora(b, bone, p, r, { c = '#7d5436', band = BLACK, t = [-0.10, 0, 0.10] } = {}) { put(b, bone, lathe([[0, 0], [r * 1.5, r * 0.02], [r * 1.62, r * 0.14], [r * 0.95, r * 0.12]], 16), c, p, t, { s: [1, 1, 1.05] }); put(b, bone, lathe([[r * 0.95, r * 0.08], [r * 0.93, r * 0.36]], 14), band, p, t); put(b, bone, lathe([[r * 0.93, r * 0.34], [r * 0.80, r * 0.92], [r * 0.45, r * 0.98], [0, r * 0.82]], 12), c, p, t, { s: [1, 1, 0.86] }); },
 };
-export function bow(b, bone, [x, y, z], s, c = RED, t = 0) { b.pair(blob(s, s * 0.72, s * 0.42, 0.5, 8, 5), bone, { cull: SHELL, c, p: [x + s * 0.92, y, z], r: [0, 0.2, 0.18] }); b.add(ball(s * 0.42, 7, 5), bone, { c: t || c, p: [x, y, z + s * 0.28] }); }
+const BOW = [[0, 0.24], [0.9, 0.78], [1.75, 0.72], [1.95, 0.30], [1.86, -0.45], [1.45, -0.80], [0.8, -0.62], [0, -0.24], [-0.8, -0.62], [-1.45, -0.80], [-1.86, -0.45], [-1.95, 0.30], [-1.75, 0.72], [-0.9, 0.78]];
+export function bow(b, bone, [x, y, z], s, c = RED, t = 0) { b.add(plate(BOW, 0.5, 0.10), bone, { cull: SHELL, c, p: [x, y, z], s }); b.add(bbox(s * 0.62, s * 0.84, s * 0.8, s * 0.24), bone, { cull: SHELL, c: t || c, p: [x, y, z + s * 0.06] }); }
 // handlebar moustache
 export const tache = (b, bone, [x, y, z], w, c = BLACK, up = 0.55) => b.pair(tube([[x + w * 0.02, y, z], [x + w * 0.45, y - w * 0.10, z - w * 0.02], [x + w * 0.92, y + w * 0.06, z - w * 0.22], [x + w * 1.10, y + w * up, z - w * 0.34]], [w * 0.20, w * 0.26, w * 0.13, w * 0.03], 6, false), bone, { c, mirror: true });
+// a head in one piece: skull, jaw or chin and ears melted together. nose: its own clean drop shape, the one loud feature
+export function noggin(b, bone, { c, y, r, jaw, chin, ear, nose, nc, cell = 0.075, melt = 0.09 }) {
+  const q = [K.L([0, y, 0], r)]; if (jaw) q.push(K.L(jaw[0], jaw[1])); if (chin) q.push(K.S(...chin)); if (ear) for (const s of [1, -1]) q.push(K.L([ear[0] * s, ear[1], ear[2] || 0], [ear[3] * 0.62, ear[3], ear[3] * 0.62], [0, 0, -0.25 * s], { melt: 0.03 }));
+  b.add(K.soft(q, { cell, melt }), bone, { c }); if (nose) b.add(tube(nose[0], nose[1], 9, 'tip'), bone, { c: nc });
+}
 // playing card facing +Z, centred
 export function card(b, bone, { p, r = [0, 0, 0], w = 0.2, kind = 'heart', c, glow = 0.25, dyn = 0, pip = 0.6, back = true }) {
   const col = c || (kind === 'spade' ? INK : '#e0261f'), h = w * 1.42, m = new K.THREE.Matrix4().makeRotationFromEuler(new K.THREE.Euler(...r));

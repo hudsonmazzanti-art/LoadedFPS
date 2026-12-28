@@ -1,6 +1,6 @@
 // Stacker, Dealer, Dicer, Eye in the sky
 import * as K from './kit.js';
-import { card, arm, step, hat, bow, tache, limbs, stroll, swing, SX, SIDES, RED, INK, BLACK, CREAM, TEAL, GOLD, PINK, GREEN, WINE, CHROME } from './wear.js';
+import { card, arm, step, hat, bow, tache, noggin, limbs, stroll, swing, SX, SIDES, RED, INK, BLACK, CREAM, TEAL, GOLD, PINK, GREEN, WINE, CHROME } from './wear.js';
 const { FRONT, SHELL, bbox, ball, blob, lathe, cyl, torus, tube, plate, rrect, suit, cap, chip, chipPaint, face, mood, stroke, eyes, glove, clamp, lerp, smooth, ramp, strike, outBack, outCubic, inCubic, bounceOut, spring, newSpring, TAU } = K;
 const { sin, cos, abs, max, min, PI, floor } = Math;
 export { card, arm, step, SIDES, RED, INK, BLACK, CREAM, TEAL, GOLD, PINK, GREEN };
@@ -8,18 +8,18 @@ export { card, arm, step, SIDES, RED, INK, BLACK, CREAM, TEAL, GOLD, PINK, GREEN
 // ================================================================== STACKER: a wobbling pile of chips with a big mouth
 const SR = 0.47, N = 5, SH = 0.137, Y0 = 0.43;
 export const stacker = {
-  detail: 0.8334,
+  detail: 0.76,
   build(b) {
     for (let i = 0; i < N; i++) b.bone('c' + i, 'base', [0, Y0 + (i + 0.5) * SH, 0]);
     b.bone('neck', 'base', [0, 1.115, 0]); b.bone('head', 'neck', [0, 1.115, 0]); b.bone('jaw', 'head', [0, 1.17, -0.25]); b.bone('top', 'head', [0, 1.29, -0.28]); b.bone('tongue', 'jaw', [0, 1.24, 0]); b.bone('lid', 'top', [0, 1.72, -0.05]);
     limbs(b, { legs: { x: 0.18, y: 0.47, L: 0.33, r: 0.062, shoe: 0.15, fx: 0.20 }, arms: { on: 'c3', x: 0.44, y: 0.86, L: 0.42, r: 0.054, glove: 0.15 } });
     const cols = [[TEAL, CREAM], [CREAM, RED], [TEAL, CREAM], [CREAM, RED], [TEAL, CREAM]];
-    for (let i = 0; i < N; i++) { const [a, c] = cols[i], r = SR * (i === 0 ? 0.92 : 1); b.add(chip(r, SH), 'c' + i, { fc: chipPaint(r, a, c, 5), local: true, r: [0, i * TAU / 10, 0] }); }
+    for (let i = 0; i < N; i++) { const [a, c] = cols[i], r = SR * (i === 0 ? 0.92 : 1); b.add(K.poker(r, SH, 5), 'c' + i, { fc: chipPaint(r, a, c, 5), local: true, r: [0, i * TAU / 10, 0] }); }
     bow(b, 'c4', [0, 1.02, SR * 0.99], 0.10, RED, GOLD);
-    b.add(chip(SR * 1.03, 0.11), 'jaw', { fc: chipPaint(SR, TEAL, CREAM, 5, '#7d1420'), p: [0, 1.175, 0], r: [0, 0.21, 0] });
+    b.add(K.poker(SR * 1.03, 0.11, 5), 'jaw', { fc: chipPaint(SR, TEAL, CREAM, 5, '#7d1420'), p: [0, 1.175, 0], r: [0, 0.21, 0] });
     b.add(cyl(0.38, 0.38, 0.09, 12, 0.01), 'jaw', { cull: [0, 1, 0, 0.1], c: BLACK, p: [0, 1.245, -0.02] });
     b.add(blob(0.20, 0.05, 0.26, 0.9, 10, 5), 'tongue', { cull: [0, 1, 0, 0.05], c: '#ff6a5a', p: [0, 1.275, 0.14] });
-    for (let i = 0; i < 3; i++) b.add(chip(SR * [1.04, 1.06, 1.03][i], 0.145), 'top', { fc: chipPaint(SR, TEAL, CREAM, 5, i === 2 ? GOLD : BLACK), p: [0, 1.37 + i * 0.143, 0], r: [0, 0.21, 0] });
+    for (let i = 0; i < 3; i++) b.add(K.poker(SR * [1.04, 1.06, 1.03][i], 0.145, 5), 'top', { fc: chipPaint(SR, TEAL, CREAM, 5, i === 2 ? GOLD : BLACK), p: [0, 1.37 + i * 0.143, 0], r: [0, 0.21, 0] });
     for (let i = 0; i < 5; i++) { const a = (i - 2) * 0.42; b.add(bbox(0.165, 0.125, 0.05, 0.018, 0.8), 'top', { cull: SHELL, c: '#fffdf4', p: [sin(a) * 0.42, 1.29, cos(a) * 0.42], r: [0, a, PI], order: 'YXZ', glow: 0.8 }); if (i !== 1) b.add(bbox(0.15, 0.11, 0.05, 0.018, 0.8), 'jaw', { cull: SHELL, c: '#fffdf4', p: [sin(a) * 0.41, 1.245, cos(a) * 0.41], r: [0, a, 0], glow: 0.8 }); }
     face(b, 'top', { eye: { x: 0.155, y: 1.525, z: 0.455, r: 0.15, ry: 1.32, d: 0.5, tilt: 0.24, asym: 0.92, rim: 0.014 }, brow: { x: 0.18, y: 1.735, z: 0.50, w: 0.34, h: 0.10, ry: 0.28 }, sweat: { x: 0.40, y: 1.74, z: 0.36, r: 0.055 }, wrap: 0.35 });
   },
@@ -72,10 +72,9 @@ export const dealer = {
     for (let i = 0; i < 5; i++) b.bone('pf' + i, 'tail', [0, 1.02, -0.17 - i * 0.012]);
     b.bone('neck', 'chest', [0, 1.45, 0]); b.bone('head', 'neck', [0, 1.45, 0]); b.bone('skull', 'head', [0, 1.55, 0]); b.bone('visor', 'skull', [0, 1.90, 0.08]);
     limbs(b, { arms: { on: 'chest', x: 0.33, y: 1.34, L: 0.58, r: 0.072, r1: 0.056, glove: 0.135, c: '#fff6e2' } });
-    for (const s of SIDES) b.add(torus(0.074, 0.018, 4, 9), 'sh' + s + 0, { c: RED, p: [0.33 * SX[s], 1.22, 0], r: [PI / 2, 0, 0] });
     b.bone('ace', 'haR', [-0.33, 0.58, 0.05]); b.bone('hand', 'haL', [0.33, 0.58, 0.05]);
     // castors and a bendy pole
-    b.add(lathe([[0, 0.07], [0.33, 0.07, 1], [0.36, 0.11], [0.29, 0.17], [0.07, 0.24]], 14), 'stand', { c: GOLD, gloss: 0.5 }); for (let i = 0; i < 4; i++) { const a = i * PI / 2 + PI / 4; b.add(ball(0.06, 6, 5), 'stand', { c: BLACK, p: [sin(a) * 0.27, 0.06, cos(a) * 0.27] }); }
+    b.add(lathe([[0, 0.07], [0.33, 0.07, 1], [0.36, 0.11], [0.29, 0.17], [0.07, 0.24]], 14), 'stand', { c: GOLD, gloss: 0.5 });
     b.add(tube([0.18, 0.3, 0.42, 0.54, 0.66, 0.78].map((y) => [0, y, 0]), Array(6).fill(0.052), 7, false), 'stand', { c: BLACK, w: (t) => ['stand', 'torso', smooth(t / 5)] });
     b.add(lathe([[0, 0.70], [0.15, 0.70], [0.29, 0.78], [0.27, 0.90], [0.225, 1.0], [0.27, 1.14], [0.335, 1.28], [0.33, 1.37], [0.21, 1.44], [0.08, 1.47]], 16, 1.12, 0.76), 'chest', { c: BLUE });
     b.add(blob(0.15, 0.27, 0.09, 0.9, 10, 6), 'chest', { cull: FRONT, c: '#fff6e2', p: [0, 1.20, 0.19], r: [-0.12, 0, 0], glow: 0.3 }); for (let i = 0; i < 2; i++) b.add(ball(0.024, 6, 4), 'chest', { cull: FRONT, c: BLACK, p: [0, 1.24 - i * 0.11, 0.285] });
@@ -84,8 +83,7 @@ export const dealer = {
     b.pair(plate([[0.01, 0.94], [0.23, 0.92], [0.18, 0.42], [0.10, 0.32], [0.03, 0.46]], 0.025, 0.012), 'tails', { c: BLUE2, p: [0, 0, -0.17], r: [0.12, -0.35, 0], mirror: true });
     b.add(cyl(0.085, 0.08, 0.16, 8), 'neck', { c: SKIN, p: [0, 1.49, 0] });
     // a big egg of a head under a green visor
-    b.add(blob(0.265, 0.285, 0.255, 0.92, 14, 9), 'skull', { c: SKIN, p: [0, 1.80, 0] }); b.pair(ball(1, 7, 5), 'skull', { c: SKIN, p: [0.27, 1.78, 0], s: [0.05, 0.08, 0.05] });
-    b.add(ball(1, 9, 6), 'skull', { c: '#f28b6b', p: [0, 1.735, 0.27], s: [0.075, 0.06, 0.08] });
+    noggin(b, 'skull', { c: SKIN, y: 1.83, r: [0.255, 0.255, 0.25], jaw: [[0, 1.655, 0.045], [0.215, 0.135, 0.20]], ear: [0.27, 1.77, 0, 0.085], nose: [[[0, 1.775, 0.21], [0, 1.765, 0.33], [0, 1.735, 0.43]], [0.045, 0.062, 0.085]], nc: '#f28b6b' }); // all nose
     face(b, 'skull', { eye: { x: 0.098, y: 1.83, z: 0.215, r: 0.088, ry: 1.25, d: 0.5, tilt: 0.2, rim: 0.011, seg: 12, asym: 0.92 }, brow: { x: 0.12, y: 1.945, z: 0.262, w: 0.20, h: 0.055 }, oh: { y: 1.61, z: 0.232, w: 0.075, h: 0.055 }, sweat: { x: 0.27, y: 1.98, z: 0.16, r: 0.04 }, wrap: 1.2 });
     b.add(torus(0.262, 0.036, 5, 16), 'visor', { c: GREEN, p: [0, 1.945, -0.01], r: [PI / 2 - 0.12, 0, 0], s: [1, 1, 1.2] });
     const peak = new K.THREE.Shape(); peak.moveTo(-0.27, 0); peak.bezierCurveTo(-0.32, 0.36, 0.32, 0.36, 0.27, 0); peak.quadraticCurveTo(0, 0.18, -0.27, 0);
@@ -95,8 +93,8 @@ export const dealer = {
   },
   looks: [
     { add: (b) => { tache(b, 'skull', [0, 1.675, 0.262], 0.19); b.add(cap(0.275, 1.2, 12, 4), 'skull', { c: BLACK, p: [0, 1.82, -0.02], r: [-0.5, 0, 0], gloss: 0.6 }); } },
-    { k: 0.95, swap: { [BLUE]: '#c93a4c', [BLUE2]: '#7f1c30', [GREEN]: '#c98a2b', '#4fd98a': '#ffd45c' }, add: (b) => { tache(b, 'skull', [0, 1.665, 0.262], 0.20, '#fffaf0', -0.7); b.pair(blob(0.07, 0.10, 0.10, 0.9, 8, 5), 'skull', { c: '#fffaf0', p: [0.25, 1.75, -0.02] }); } },
-    { k: 1.06, swap: { [BLUE]: '#2b2f33', [BLUE2]: '#e0567c', [GREEN]: WINE, '#4fd98a': '#ff7fa5', [SKIN]: '#d99a68', '#f28b6b': '#b8643f' }, add: (b) => { b.add(blob(0.20, 0.15, 0.17, 0.9, 10, 6), 'skull', { c: BLACK, p: [0, 2.08, 0.05], gloss: 0.6 }); b.add(cap(0.275, 1.25, 12, 4), 'skull', { c: BLACK, p: [0, 1.82, -0.02], r: [-0.4, 0, 0] }); b.add(stroke([[-0.05, 1.665], [0, 1.68], [0.05, 1.665]], 0.02, 0.262), 'skull', { c: BLACK }); } },
+    { k: 0.95, swap: { [BLUE]: '#c93a4c', [BLUE2]: '#7f1c30', [GREEN]: '#c98a2b', '#4fd98a': '#ffd45c' }, add: (b) => { tache(b, 'skull', [0, 1.665, 0.262], 0.20, '#fffaf0', -0.7);  } },
+    { k: 1.06, swap: { [BLUE]: '#2b2f33', [BLUE2]: '#e0567c', [GREEN]: WINE, '#4fd98a': '#ff7fa5', [SKIN]: '#d99a68', '#f28b6b': '#b8643f' }, add: (b) => { b.add(K.soft([K.L([0, 1.93, -0.07], [0.27, 0.17, 0.23]), K.S([[0, 2.0, -0.05], [0, 2.12, 0.06], [0, 2.10, 0.20]], [0.12, 0.14, 0.09])], { cell: 0.075, melt: 0.06 }), 'skull', { c: BLACK, gloss: 0.6 }); b.add(stroke([[-0.05, 1.665], [0, 1.68], [0.05, 1.665]], 0.02, 0.262), 'skull', { c: BLACK }); } },
   ],
   muzzle: ['ace', -0.33, 0.47, 0.1], dip: 0.03,
   init(st) { st.a = newSpring(); st.b = newSpring(); st.f = newSpring(); st.hd = 0; st.hz = 0; }, reset(st) { st.a.fill(0); st.b.fill(0); st.f.fill(0); st.hd = st.hz = 0; },
@@ -116,7 +114,7 @@ export const dealer = {
     const pop = ramp(D, 0.02, 0.45); // the head flies off like a cork and drops back
     r.R('neck', -lean * 0.4 + W * 0.18 - h * 0.1 + D * 1.2 - st.joy * 0.25, st.hd + W * 0.2 - h * 0.4 + D * 5, st.hz + W * 0.12 + st.hurt * 0.4 + D * 0.7);
     r.P('neck', D * 0.5, sin(pop * PI) * 0.95 - bounceOut(ramp(D, 0.35, 0.9)) * 1.15 + st.boo * 0.12, D * 0.25);
-    r.R('visor', D * -0.5 + st.hurt * -0.35 - st.boo * 0.5, 0, 0); r.P('visor', 0, st.boo * 0.10, 0); mood(r, st, { look: st.hd * 0.06 });
+    r.R('visor', D * -0.5 + st.hurt * -0.35 - st.boo * 0.5, 0, 0); r.P('visor', 0, st.boo * 0.10, 0); r.S('skull', 1.14, 1.14, 1.14); mood(r, st, { look: st.hd * 0.06 });
     const up = max(W, A > 0 && A < 0.1 ? 1 : 0), sc = st.scare * (1 - limp) * (1 - up) * (1 - h);
     arm(r, 'L', 0.62 + sin(t * 2.4) * 0.05 + W * 0.25 - limp * 0.5 + sc * 1.5 + st.boo * 1.6, 0.28 + W * 0.3 + h * 0.6 + sc * 0.2, 0, 1.45 - limp * 1.3 - h * 0.5 - sc * 0.6 + st.joy * 0.4); r.R('haL', -0.80 + W * 0.2 + limp * 0.7, 0, 0);
     arm(r, 'R', 0.45 - sin(t * 2.4) * 0.05 + up * 2.1 + h * 1.05 - limp * 0.45 + sc * 1.5 + st.boo * 1.6, 0.32 + up * 0.45 - h * 0.1 + sc * 0.2, up * -0.2, 1.35 + up * 0.35 - h * 1.25 - limp * 1.25 - sc * 0.6 + st.joy * 0.5);
@@ -180,7 +178,7 @@ export const eye = {
     // brass lids and one thick furious brow
     b.add(cap(L + 0.03, PI / 2, 18, 5), 'lidU', { c: BR, p: [0, 0.45, 0], gloss: 0.5 }); b.add(torus(L + 0.022, 0.030, 5, 20), 'lidU', { c: BLACK, p: [0, 0.45, 0], r: [PI / 2, 0, 0] });
     b.add(cap(L + 0.028, 1.12, 16, 3), 'lidD', { c: BR, p: [0, 0.45, 0], r: [PI, 0, 0] }); b.add(torus(0.905 * (L + 0.028), 0.026, 5, 18), 'lidD', { c: BLACK, p: [0, 0.45 - 0.436 * (L + 0.028), 0], r: [PI / 2, 0, 0] });
-    b.bone('browL', 'lidU', [0.145, 0.54, L + 0.04]); b.bone('browR', 'lidU', [-0.145, 0.54, L + 0.04]); for (const s of SIDES) b.add(bbox(0.36, 0.115, 0.11, 0.04), 'brow' + s, { c: BLACK, p: [0.145 * SX[s], 0.54, L + 0.04], r: [0, 0.32 * SX[s], 0.42 * SX[s]] });
+    b.bone('browL', 'lidU', [0.145, 0.54, L + 0.04]); b.bone('browR', 'lidU', [-0.145, 0.54, L + 0.04]); for (const s of SIDES) b.add(K.BROW, 'brow' + s, { c: BLACK, s: [0.40 * SX[s], 0.17, 0.11], p: [0.16 * SX[s], 0.54, L + 0.04], r: [0, 0.32 * SX[s], 0.42 * SX[s]] });
     b.add(lathe([[0.22, 0.81], [0.19, 0.86], [0.08, 0.88], [0.06, 0.93]], 12), 'body', { c: RED });
     b.add(lathe([[0, 0.90], [0.13, 0.905], [0.14, 0.93], [0.10, 0.97], [0, 0.995]], 12), 'fan', { c: BLACK, gloss: 0.6 }); b.add(ball(0.05, 8, 5), 'fan', { c: RED, p: [0, 1.01, 0] });
     for (let i = 0; i < 3; i++) { const a = i * TAU / 3; b.add(blob(0.27, 0.022, 0.10, 0.8, 9, 4), 'fan', { c: '#ffedc8', p: [cos(a) * 0.36, 0.935, -sin(a) * 0.36], r: [0.2, a, 0], order: 'YXZ', glow: 0.35 }); }

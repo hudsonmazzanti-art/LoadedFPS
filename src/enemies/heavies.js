@@ -1,31 +1,29 @@
 // Bouncer, Joker, Bandit
 import * as K from './kit.js';
-import { card, arm, step, hat, bow, tache, limbs, swing, SX, SIDES, RED, INK, BLACK, CREAM, TEAL, GOLD, PINK, GREEN, WINE, CHROME } from './wear.js';
+import { card, arm, step, hat, bow, tache, noggin, limbs, swing, SX, SIDES, RED, INK, BLACK, CREAM, TEAL, GOLD, PINK, GREEN, WINE, CHROME } from './wear.js';
 const { FRONT, SHELL, bbox, ball, blob, lathe, cyl, torus, tube, plate, rrect, suit, cap, face, mood, glove, shoe, clamp, lerp, smooth, ramp, strike, outBack, outCubic, inCubic, bounceOut, spring, newSpring, SEVEN, scalePts, TAU } = K;
 const { sin, cos, abs, max, min, PI, floor } = Math;
 
 // ================================================================== BOUNCER: all shoulders and forearms, hardly any legs
 const SUIT = '#2a9a70', SUIT2 = '#1b6b50', HAM = '#ffc49b', HAM2 = '#e8966e';
 export const bouncer = {
-  detail: 0.66,
+  detail: 0.60,
   build(b) {
     b.bone('pelvis', 'base', [0, 0.92, 0]); b.bone('chest', 'pelvis', [0, 1.25, 0]); b.bone('neck', 'chest', [0, 2.12, 0.06]); b.bone('head', 'neck', [0, 2.12, 0.06]); b.bone('jaw', 'head', [0, 2.28, 0.02]); b.bone('tie', 'chest', [0, 1.98, 0.50]);
     limbs(b, { legs: { on: 'pelvis', x: 0.27, y: 0.88, L: 0.66, r: 0.15, r1: 0.115, c: SUIT2, shoe: 0.23, fx: 0.30 }, arms: { on: 'chest', x: 0.94, y: 1.88, L: 0.98, r: 0.15, r1: 0.215, c: SUIT, glove: 0.40, pose: { L: 'fist', R: 'fist' } } });
     b.bone('club', 'haR', [-0.94, 0.66, 0.07]); b.bone('rope', 'club', [-0.94, 0.66, 0.80]); b.bone('rope2', 'rope', [-0.94, 0.30, 0.80]);
-    for (const s of SIDES) b.add(torus(0.225, 0.045, 5, 11), 'sh' + s + 3, { c: '#fffaf0', p: [0.94 * SX[s], 0.96, 0], r: [PI / 2, 0, 0], glow: 0.2 });
-    b.add(blob(0.44, 0.26, 0.34, 0.75, 12, 6), 'pelvis', { c: SUIT2, p: [0, 0.98, 0] });
-    b.add(lathe([[0, 0.94], [0.42, 0.95], [0.52, 1.20], [0.74, 1.52], [0.92, 1.82], [0.86, 2.02], [0.55, 2.16], [0, 2.22]], 20, 1.0, 0.60), 'chest', { c: SUIT });
-    b.pair(blob(0.30, 0.27, 0.31, 0.8, 12, 7), 'chest', { c: SUIT, p: [0.86, 1.92, 0] });
+    b.add(K.soft([K.L([0, 0.98, 0], [0.42, 0.25, 0.32]), ...[1, -1].map((s) => K.S([[0.20 * s, 0.94, 0], [0.27 * s, 0.76, 0]], [0.20, 0.17]))], { cell: 0.13, melt: 0.08 }), 'pelvis', { c: SUIT2 });
+    b.add(K.soft([K.L([0, 1.12, 0], [0.43, 0.25, 0.27]), K.L([0, 1.42, 0], [0.56, 0.40, 0.33]), K.S([[-0.95, 1.90, 0], [-0.45, 1.84, 0.02], [0.45, 1.84, 0.02], [0.95, 1.90, 0]], [0.29, 0.36, 0.36, 0.29])], { cell: 0.135, melt: 0.22 }), 'chest', { c: SUIT }); // one great yoke of a body
     b.add(plate([[-0.30, 2.13], [0.30, 2.13], [0.03, 1.20], [-0.03, 1.20]], 0.16, 0.015), 'chest', { cull: SHELL, c: '#fffaf0', p: [0, 0.02, -0.065], r: [0.268, 0, 0], glow: 0.2 });
     b.pair(plate([[0.20, 2.10], [0.38, 2.05], [0.56, 1.82], [0.40, 1.78], [0.42, 1.66], [0.03, 1.12], [-0.01, 1.16], [0.21, 1.70]], 0.18, 0.02), 'chest', { cull: SHELL, c: BLACK, p: [0.01, 0.02, -0.05], r: [0.268, 0, 0], mirror: true });
     b.add(blob(0.10, 0.08, 0.06, 0.7, 8, 6), 'tie', { c: RED, p: [0, 2.04, 0.545] }); b.add(plate([[-0.06, 2.02], [0.06, 2.02], [0.16, 1.46], [0, 1.32], [-0.16, 1.46]], 0.05, 0.015), 'tie', { cull: SHELL, c: RED, p: [0, 0.03, 0.055], r: [0.268, 0, 0] });
     b.add(ball(0.05, 8, 5), 'chest', { cull: FRONT, c: GOLD, p: [0, 1.08, 0.31] });
     // a small furious head on a jaw like a shovel
+    b.add(lathe([[0.20, 1.90], [0.17, 2.30]], 10), 'neck', { c: HAM2 });
     b.add(torus(0.27, 0.06, 5, 12), 'chest', { c: '#fffaf0', p: [0, 2.13, 0.05], r: [PI / 2 + 0.1, 0, 0], glow: 0.2 });
-    b.add(blob(0.265, 0.25, 0.245, 0.82, 14, 9), 'head', { c: HAM, p: [0, 2.49, 0.05] }); b.add(blob(0.35, 0.185, 0.285, 0.68, 14, 8), 'jaw', { c: HAM2, p: [0, 2.275, 0.10] }); b.pair(ball(1, 8, 6), 'head', { c: HAM, p: [0.27, 2.46, 0.03], s: [0.055, 0.085, 0.055] });
-    b.add(ball(1, 9, 6), 'head', { c: '#ee8a66', p: [0, 2.435, 0.325], s: [0.075, 0.06, 0.07] });
+    b.add(K.soft([K.L([0, 2.50, 0.04], [0.25, 0.25, 0.24]), ...[1, -1].map((s) => K.L([0.27 * s, 2.47, 0.02], [0.05, 0.085, 0.05], [0, 0, 0], { melt: 0.03 }))], { cell: 0.085, melt: 0.08 }), 'head', { c: HAM }); b.add(blob(0.36, 0.185, 0.285, 0.62, 16, 8), 'jaw', { c: HAM2, p: [0, 2.275, 0.10] });
+    b.add(tube([[-0.05, 2.43, 0.31], [0.05, 2.43, 0.31]], [0.062, 0.062], 8), 'head', { c: '#ee8a66' });
     face(b, 'head', { eye: { x: 0.098, y: 2.545, z: 0.255, r: 0.092, ry: 1.22, d: 0.5, tilt: 0.15, rim: 0.012, seg: 12, asym: 0.93 }, brow: { x: 0.115, y: 2.655, z: 0.315, w: 0.245, h: 0.085, d: 0.10, a: 0.36 }, mouth: { parent: 'jaw', y: 2.345, z: 0.392, w: 0.22, h: 0.115, up: -0.16, wrap: 1.4, teeth: 6 }, oh: { parent: 'jaw', y: 2.285, z: 0.395, w: 0.115, h: 0.085 }, sweat: { x: 0.31, y: 2.72, z: 0.16, r: 0.05 }, wrap: 0.8 });
-    b.add(ball(0.05, 8, 6), 'head', { c: '#fff', p: [0.315, 2.46, 0.06], glow: 0.5 }); { const w = []; for (let i = 0; i <= 8; i++) { const u = i / 8; w.push([0.33 + cos(i * 1.6) * 0.03 - u * 0.03, 2.42 - u * 0.26, 0.03 + sin(i * 1.6) * 0.03]); } b.add(tube(w, w.map(() => 0.014), 3, false), 'head', { c: BLACK }); }
     // velvet-rope stanchion, held upside down: the base is the hammer
     const C = [-0.94, 0.66, 0.07], RZ = [PI / 2, 0, 0];
     b.add(tube([[C[0], C[1], -0.34], [C[0], C[1], 1.14]], [0.07, 0.07], 8, false), 'club', { c: GOLD }); b.add(lathe([[0, -0.20], [0.09, -0.20], [0.19, -0.08], [0.40, 0.03], [0.43, 0.08, 1], [0.43, 0.19, 1], [0, 0.21]], 18), 'club', { c: GOLD, p: [C[0], C[1], 1.18], r: RZ, gloss: 0.5 });
@@ -89,8 +87,8 @@ export const joker = {
       glove(b, 'ha' + s, [0.25 * x, 0.69, 0], 0.125, x); b.bone('cd' + s, 'ha' + s, [0.25 * x, 0.55, 0.03]);
       for (let i = 0; i < 2; i++) { const a = (i - 0.5) * 0.55; card(b, 'cd' + s, { back: i === 1, p: [0.25 * x + sin(a) * 0.12, 0.555 - cos(a) * 0.12, 0.045 + i * 0.010], r: [0, PI, -a], w: 0.18, kind: ['spade', 'heart'][i], glow: 0.45, pip: 0.7 }); }
     }
-    b.add(blob(0.27, 0.285, 0.24, 0.94, 16, 10), 'head', { c: '#fffdf6', p: [0, 1.77, 0], glow: 0.12 }); b.add(tube([[0, 1.59, 0.13], [0, 1.52, 0.20], [0, 1.52, 0.26]], [0.09, 0.055, 0.02], 7, 'tip'), 'jaw', { c: '#fffdf6', glow: 0.12 });
-    b.add(tube([[0, 1.795, 0.22], [0, 1.775, 0.32], [0, 1.74, 0.40]], [0.045, 0.048, 0.03], 7, 'tip'), 'head', { c: RED }); b.pair(ball(1, 8, 5), 'head', { cull: FRONT, c: HOT, p: [0.19, 1.735, 0.165], s: [0.055, 0.05, 0.03], r: [0, 0.75, 0] });
+    b.add(K.soft([K.L([0, 1.79, 0], [0.26, 0.265, 0.235]), K.S([[0, 1.64, 0.10], [0, 1.49, 0.20], [0, 1.47, 0.36], [0, 1.53, 0.45]], [0.15, 0.085, 0.05, 0.028])], { cell: 0.075, melt: 0.10 }), 'head', { c: '#fffdf6', glow: 0.04 }); // a moon: the chin curls up to meet the nose
+    b.add(tube([[0, 1.795, 0.22], [0, 1.775, 0.32], [0, 1.74, 0.40]], [0.045, 0.048, 0.03], 7, 'tip'), 'head', { c: RED });
     face(b, 'head', { eye: { x: 0.105, y: 1.875, z: 0.195, r: 0.088, ry: 1.32, d: 0.5, tilt: 0.3, asym: 0.82, rim: 0.012, seg: 12 }, brow: { x: 0.12, y: 2.005, z: 0.225, w: 0.18, h: 0.05, a: 0.42, ry: 0.4 }, mouth: { y: 1.695, z: 0.262, w: 0.235, h: 0.145, up: 0.60, wrap: 2.3, teeth: 8 }, oh: { y: 1.645, z: 0.262, w: 0.115, h: 0.095 }, sweat: { x: 0.29, y: 1.95, z: 0.16, r: 0.045 }, wrap: 1.2 });
     b.add(torus(0.245, 0.048, 5, 16), 'head', { c: GOLD, p: [0, 2.01, -0.03], r: [PI / 2 - 0.18, 0, 0], s: [1, 0.95, 1] }); b.add(cap(0.255, 1.5, 12, 4), 'head', { fc: half, p: [0, 2.0, -0.04], s: [1, 0.82, 0.95] });
     const horn = (pts, h, tip, c) => { b.add(tube(pts, [0.165, 0.158, 0.125, 0.082, 0.035], 8, false), h, { c, w: (t) => [h, tip, smooth(t - 1.2)] }); const e = pts[4]; b.add(ball(0.08, 9, 6), tip, { c: GOLD, p: [e[0], e[1] - 0.06, e[2]], gloss: 0.6 }); };

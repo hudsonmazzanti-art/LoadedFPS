@@ -1,26 +1,27 @@
 // Mimic, Balloon, Magician and his cups, the Pair
 import * as K from './kit.js';
-import { arm, hat, bow, tache, limbs, stroll, swing, SX, SIDES, RED, BLACK, CREAM, TEAL, GOLD, PINK, GREEN, WINE, CHROME } from './wear.js';
+import { arm, hat, bow, tache, noggin, limbs, stroll, swing, SX, SIDES, RED, BLACK, CREAM, TEAL, GOLD, PINK, GREEN, WINE, CHROME } from './wear.js';
 const { FRONT, SHELL, bbox, ball, blob, lathe, cyl, torus, tube, plate, rrect, suit, cap, disc, chip, chipPaint, face, mood, stroke, clamp, lerp, smooth, ramp, strike, outBack, outCubic, inCubic, bounceOut, spring, newSpring, TAU } = K;
 const { sin, cos, abs, max, min, PI, floor, atan2, hypot } = Math, SKIN = '#ffdcb4';
 
 // ================================================================== MIMIC: looks like a heap of chips. Is not
-const heap = (r, h, n) => { const c = chip(r, h, 12); return [c, chipPaint(r, n % 3 === 0 ? RED : n % 3 === 1 ? '#fff4dc' : TEAL, n % 3 === 1 ? RED : '#fff4dc', 5, n % 3 === 0 ? '#ff7a4a' : n % 3 === 1 ? RED : '#57d6c4')]; };
+const heap = (r, h, n) => { const c = K.poker(r, h, 5); return [c, chipPaint(r, n % 3 === 0 ? RED : n % 3 === 1 ? '#fff4dc' : TEAL, n % 3 === 1 ? RED : '#fff4dc', 5, n % 3 === 0 ? '#ff7a4a' : n % 3 === 1 ? RED : '#57d6c4')]; };
 export const mimic = {
-  detail: 0.84,
+  detail: 0.78,
   build(b) {
     b.bone('body', 'base', [0, 0, 0]); b.bone('head', 'body', [0, 0.46, -0.36]); b.bone('tongue', 'body', [0, 0.40, 0]); b.bone('tg2', 'tongue', [0, 0.42, 0.42]);
     limbs(b, { legs: { on: 'body', x: 0.24, y: 0.30, L: 0.28, r: 0.06, shoe: 0.16, fx: 0.28 }, arms: { on: 'body', x: 0.52, y: 0.46, L: 0.42, r: 0.05, glove: 0.16 } });
-    [[0.50, 0.02, 0.60, 0.13], [0.63, 0.13, 0.63, 0.22], [0.58, 0.22, 0.60, 0.31], [0.55, 0.31, 0.54, 0.40]].forEach(([r0, y0, r1, y1], i) => b.add(lathe([[r0 - 0.06, y0], [r0, y0 + 0.015], [r1, y1 - 0.015], [r1 - 0.06, y1]], 18), 'body', { c: i % 2 ? '#f08a2c' : GOLD, gloss: 0.5 })); b.add(cyl(0.45, 0.45, 0.04, 14, 0.005), 'body', { cull: [0, 1, 0, 0.1], c: '#8d1c22', p: [0, 0.385, 0] });
-    [[0.57, 0.46, 0.59, 0.56], [0.53, 0.56, 0.54, 0.66], [0.49, 0.66, 0.45, 0.76]].forEach(([r0, y0, r1, y1], i) => b.add(lathe([[r0 - 0.07, y0], [r0, y0 + 0.015], [r1, y1 - 0.015], [r1 - 0.07, y1]], 18), 'head', { c: i % 2 ? '#f08a2c' : GOLD, gloss: 0.5 })); b.add(lathe([[0.42, 0.75], [0.30, 0.87], [0.12, 0.95], [0, 0.96]], 14), 'head', { c: GOLD, gloss: 0.5 }); b.add(cyl(0.47, 0.47, 0.04, 14, 0.005), 'head', { cull: [0, -1, 0, 0.1], c: '#8d1c22', p: [0, 0.48, 0] });
+    const disk = (bone, r, y, h, x, k) => b.add(K.poker(r, h, 6), bone, { fc: chipPaint(r, k ? GOLD : RED, CREAM, 6, k === 2 ? '#8d1c22' : 0), p: [x, y, 0], r: [0, k * 0.4 + y * 3, 0] }); // big sliding chips, two colours
+    disk('body', 0.60, 0.09, 0.16, 0.02, 1); disk('body', 0.63, 0.245, 0.15, -0.03, 0); disk('body', 0.56, 0.365, 0.09, 0.02, 2);
+    disk('head', 0.59, 0.53, 0.13, -0.02, 1); disk('head', 0.54, 0.66, 0.13, 0.03, 0); b.add(lathe([[0.49, 0.72], [0.40, 0.84], [0.20, 0.94], [0, 0.97]], 16), 'head', { c: GOLD, gloss: 0.5 }); b.add(cyl(0.47, 0.47, 0.04, 14, 0.005), 'head', { cull: [0, -1, 0, 0.1], c: '#8d1c22', p: [0, 0.468, 0] });
     // chips and coins lying about on the outside
-    [[0.42, 0.22, 0.40, 0.9, 0.5], [-0.46, 0.20, 0.34, 0.8, -0.6], [0.05, 0.20, 0.66, 1.4, 0.1], [0.45, 0.18, -0.30, -0.6, -0.8]].forEach(([x, y, z, rx, rz], i) => { const [g, fc] = heap(0.19, 0.07, i); b.add(g, 'body', { fc, p: [x, y, z], r: [rx, 0, rz] }); });
-    [[0.30, 0.70, -0.26, 0.2, -0.7], [-0.28, 0.78, -0.12, 0.1, 0.6], [0.02, 0.97, -0.10, 0.15, 0.1]].forEach(([x, y, z, rx, rz], i) => { const [g, fc] = heap(0.18, 0.07, i + 1); b.add(g, 'head', { fc, p: [x, y, z], r: [rx, 0, rz] }); });
+    [[0.42, 0.22, 0.40, 0.9, 0.5], [0.05, 0.20, 0.66, 1.4, 0.1], [0.45, 0.18, -0.30, -0.6, -0.8]].forEach(([x, y, z, rx, rz], i) => { const [g, fc] = heap(0.19, 0.07, i); b.add(g, 'body', { fc, p: [x, y, z], r: [rx, 0, rz] }); });
+    [[0.30, 0.70, -0.26, 0.2, -0.7], [0.02, 0.97, -0.10, 0.15, 0.1]].forEach(([x, y, z, rx, rz], i) => { const [g, fc] = heap(0.18, 0.07, i + 1); b.add(g, 'head', { fc, p: [x, y, z], r: [rx, 0, rz] }); });
     for (let i = 0; i < 7; i++) { const a = (i - 3) * 0.40, g = lathe([[0.062, 0], [0, 0.15]], 6); b.add(g, 'head', { c: '#fffdf4', p: [sin(a) * 0.47, 0.49, cos(a) * 0.47], r: [PI, 0, 0], glow: 0.85 }); if (i < 6) { const a2 = a + 0.2; b.add(g, 'body', { c: '#fffdf4', p: [sin(a2) * 0.45, 0.38, cos(a2) * 0.45], glow: 0.85 }); } }
     b.add(tube([[0, 0.40, -0.1], [0, 0.44, 0.20], [0, 0.42, 0.45], [0, 0.34, 0.66]], [0.13, 0.15, 0.14, 0.10], 8, 'tip'), 'tongue', { c: '#ff6a5a', w: (t) => ['tongue', 'tg2', smooth(t / 3)] });
     face(b, 'head', { eye: { x: 0.15, y: 0.75, z: 0.395, r: 0.125, ry: 1.25, d: 0.5, tilt: 0.24, rim: 0.013, asym: 0.9 }, brow: { x: 0.17, y: 0.93, z: 0.41, w: 0.27, h: 0.08 }, sweat: { x: 0.40, y: 0.92, z: 0.2, r: 0.045 }, wrap: 0.8 });
   },
-  looks: [{ add: (b) => { const [g, fc] = heap(0.20, 0.08, 0); b.add(g, 'head', { fc, p: [-0.03, 1.01, 0.06], r: [0.2, 0, -0.1] }); } }, { k: 1.1, swap: { [GOLD]: '#e8dcc0' }, add: (b) => { b.add(lathe([[0.16, 0], [0.18, 0.05], [0.15, 0.07]], 10), 'head', { c: GOLD, p: [0, 0.98, -0.05] }); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; b.add(lathe([[0.04, 0], [0, 0.13]], 5), 'head', { c: GOLD, p: [sin(a) * 0.15, 1.03, cos(a) * 0.15 - 0.05] }); } } }],
+  looks: [{ add: (b) => { const [g, fc] = heap(0.20, 0.08, 0); b.add(g, 'head', { fc, p: [-0.03, 1.01, 0.06], r: [0.2, 0, -0.1] }); } }, { k: 1.1, swap: { [GOLD]: TEAL }, add: (b) => { b.add(lathe([[0.16, 0], [0.18, 0.05], [0.15, 0.07]], 10), 'head', { c: '#ffcf4a', p: [0, 0.98, -0.05] }); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; b.add(lathe([[0.04, 0], [0, 0.13]], 5), 'head', { c: '#ffcf4a', p: [sin(a) * 0.15, 1.03, cos(a) * 0.15 - 0.05] }); } } }],
   muzzle: ['head', 0, 0.6, 0.5], dip: 0.04,
   init(st) { st.z = 0; }, reset(st) { st.z = 0; },
   animate(r, dt, s, st) {
@@ -36,7 +37,7 @@ export const mimic = {
 };
 
 // ================================================================== BALLOON: carries a bomb about. Pop it over somebody else
-const BY = 0.62, bl = (R) => lathe([[0, -R * 1.18], [R * 0.13, -R * 1.10], [R * 0.45, -R * 0.86], [R * 0.86, -R * 0.36], [R, R * 0.15], [R * 0.88, R * 0.60], [R * 0.52, R * 0.92], [0, R * 1.04]], 16);
+const BY = 0.62, bl = (R) => lathe(Array.from({ length: 12 }, (_, i) => { const a = i / 11 * PI, y = -cos(a); return [sin(a) * R * (y < 0 ? 1 - y * y * y * -0.42 - 0.10 * y * y : 1), y * R * (y < 0 ? 1.18 : 1.02) + 0.04 * R]; }), 24);
 export const balloon = {
   detail: 1,
   build(b) {
@@ -45,8 +46,7 @@ export const balloon = {
     b.add(lathe([[0.10, -0.10], [0.03, 0.0], [0.05, 0.03]], 8), 'head', { c: RED, p: [0, BY - 0.66, 0] }); b.add(blob(0.10, 0.18, 0.04, 0.9, 8, 5), 'head', { cull: FRONT, c: '#ffffff', p: [0.30, BY + 0.30, 0.375], r: [-0.5, 0.6, -0.5], glow: 0.7 });
     for (const [x, y, z] of [[0, 0.0, 0], [0.30, 0.10, -0.22], [-0.32, 0.08, -0.2]]) b.add(tube([[x, y, z], [x * 0.5, y * 0.5 - 0.12, z * 0.5], [0, -0.42, 0]], [0.012, 0.012, 0.012], 5, false), 'knot', { c: BLACK });
     b.add(torus(0.07, 0.028, 5, 10), 'hook', { c: GOLD, p: [0, -0.50, 0], gloss: 0.5 }); b.pair(tube([[0, -0.55, 0], [0.13, -0.62, 0], [0.16, -0.76, 0]], [0.03, 0.036, 0.03], 6, 'tip'), 'hook', { c: CHROME, mirror: true });
-    face(b, 'head', { eye: { x: 0.17, y: BY + 0.12, z: 0.45, r: 0.145, ry: 1.3, d: 0.5, tilt: 0.30, rim: 0.014, asym: 0.9 }, brow: { x: 0.19, y: BY + 0.36, z: 0.45, w: 0.28, h: 0.08, ry: 0.35 }, mouth: { y: BY - 0.08, z: 0.555, w: 0.22, h: 0.15, up: 0.32, wrap: 1.0, teeth: 6 }, oh: { y: BY - 0.18, z: 0.545, w: 0.11, h: 0.09 }, sweat: { x: 0.46, y: BY + 0.36, z: 0.28, r: 0.05 }, wrap: 0.9 });
-    b.pair(ball(1, 8, 5), 'head', { cull: FRONT, c: '#ff8f86', p: [0.36, BY - 0.06, 0.40], s: [0.07, 0.05, 0.03], r: [0, 0.6, 0] });
+    face(b, 'head', { eye: { x: 0.17, y: BY + 0.13, z: 0.50, r: 0.145, ry: 1.3, d: 0.5, tilt: 0.30, rim: 0.014, asym: 0.9 }, brow: { x: 0.19, y: BY + 0.37, z: 0.50, w: 0.28, h: 0.08, ry: 0.35 }, mouth: { y: BY - 0.08, z: 0.555, w: 0.22, h: 0.15, up: 0.32, wrap: 1.0, teeth: 6 }, oh: { y: BY - 0.18, z: 0.545, w: 0.11, h: 0.09 }, sweat: { x: 0.46, y: BY + 0.36, z: 0.28, r: 0.05 }, wrap: 0.9 });
   },
   looks: [{ add: (b) => hat.topper(b, 'head', [0.10, BY + 0.55, 0], 0.17, { c: BLACK, band: GOLD, h: 1.2, t: [0, 0, -0.18] }) }, { k: 1.05, swap: { [RED]: '#e0567c', [TEAL]: '#f29a3a' }, add: (b) => bow(b, 'head', [0, BY + 0.62, 0.02], 0.13, GOLD, RED) }, { swap: { [RED]: '#3f9fd0', [GOLD]: '#ff7fa5' }, add: (b) => hat.boater(b, 'head', [-0.08, BY + 0.54, 0], 0.19, { t: [0, 0, 0.16] }) }],
   muzzle: ['hook', 0, -0.6, 0], dip: 0,
@@ -79,7 +79,7 @@ export const cup = {
 };
 const MG = '#7a3fa8';
 export const magician = {
-  detail: 0.86,
+  detail: 0.74,
   build(b) {
     b.bone('man', 'base', [0, 0, 0]); b.bone('cup', 'base', [0, 0, 0]); cupPart(b, 'cup');
     b.bone('chest', 'man', [0, 0.80, 0]); b.bone('cape', 'chest', [0, 1.36, -0.12]); b.bone('head', 'chest', [0, 1.42, 0]); b.bone('skull', 'head', [0, 1.46, 0]); b.bone('hatb', 'skull', [0, 1.92, 0]);
@@ -87,15 +87,15 @@ export const magician = {
     b.add(lathe([[0, 0.70], [0.17, 0.72], [0.20, 0.84], [0.18, 0.96], [0.25, 1.14], [0.29, 1.28], [0.25, 1.38], [0.09, 1.44]], 13, 1.05, 0.8), 'chest', { c: BLACK }); b.add(blob(0.12, 0.25, 0.08, 0.9, 9, 6), 'chest', { cull: FRONT, c: '#fff6e2', p: [0, 1.20, 0.16], r: [-0.12, 0, 0], glow: 0.35 }); bow(b, 'chest', [0, 1.385, 0.23], 0.10, RED, GOLD);
     b.add(lathe([[0.62, 0.28, 1], [0.52, 0.62], [0.38, 1.0], [0.30, 1.34], [0.24, 1.44]], 16, 1.0, 0.85), 'cape', { cull: [0, 0, -1, -0.25], c: MG, p: [0, 0, -0.04] }); b.add(lathe([[0.24, 1.44], [0.30, 1.34], [0.38, 1.0], [0.50, 0.62], [0.59, 0.30]], 16, 1.0, 0.85), 'cape', { cull: [0, 0, 1, -0.25], c: RED, p: [0, 0, -0.03] });
     b.pair(plate([[0.03, 1.36], [0.30, 1.50], [0.34, 1.30], [0.16, 1.24]], 0.03, 0.012), 'cape', { c: RED, p: [0, 0.04, 0.02], r: [0.1, -0.35, 0], mirror: true });
-    b.add(blob(0.215, 0.27, 0.21, 0.92, 13, 9), 'skull', { c: SKIN, p: [0, 1.74, 0] }); b.pair(ball(1, 7, 5), 'skull', { c: SKIN, p: [0.215, 1.72, 0], s: [0.045, 0.075, 0.045] }); b.add(ball(1, 7, 5), 'skull', { c: '#f28b6b', p: [0, 1.70, 0.235], s: [0.05, 0.05, 0.085] });
+    noggin(b, 'skull', { c: SKIN, y: 1.79, r: [0.22, 0.22, 0.205], chin: [[[0, 1.66, 0.03], [0, 1.52, 0.11]], [0.165, 0.06]], ear: [0.22, 1.73, 0, 0.075], nose: [[[0, 1.72, 0.17], [0, 1.715, 0.30], [0, 1.66, 0.37]], [0.04, 0.052, 0.036]], nc: '#f28b6b', cell: 0.075 }); // a hook of a nose over a dagger of a chin
     face(b, 'skull', { eye: { x: 0.085, y: 1.79, z: 0.165, r: 0.08, ry: 1.3, d: 0.5, tilt: 0.2, rim: 0.011, seg: 12, asym: 0.85 }, brow: { x: 0.10, y: 1.925, z: 0.19, w: 0.19, h: 0.05, a: 0.5 }, mouth: { y: 1.61, z: 0.19, w: 0.10, h: 0.06, up: 0.3, wrap: 1.6, teeth: 5 }, oh: { y: 1.575, z: 0.195, w: 0.065, h: 0.05 }, sweat: { x: 0.22, y: 1.9, z: 0.12, r: 0.035 }, wrap: 1.4 });
     b.add(plate([[-0.045, 0.02], [0.045, 0.02], [0, -0.16]], 0.05, 0.014), 'skull', { c: BLACK, p: [0, 1.49, 0.14] });
     b.bone('wand', 'haR', [-0.27, 0.70, 0.04]); b.add(cyl(0.022, 0.022, 0.52, 7, 0.004), 'wand', { c: BLACK, p: [-0.27, 0.70, 0.22], r: [PI / 2, 0, 0] }); for (const z of [-0.04, 0.47]) b.add(cyl(0.028, 0.028, 0.10, 7, 0.004), 'wand', { c: '#fffaf0', p: [-0.27, 0.70, z], r: [PI / 2, 0, 0], glow: 0.6 }); b.bone('star', 'wand', [-0.27, 0.70, 0.58]);
-    const S = []; for (let i = 0; i < 10; i++) { const a = i / 10 * TAU, q = i % 2 ? 0.07 : 0.17; S.push([sin(a) * q, cos(a) * q]); } b.add(plate(S, 0.04, 0.01), 'star', { c: '#ffe27a', p: [-0.27, 0.70, 0.58], glow: 1 });
+    const S = []; for (let i = 0; i < 10; i++) { const a = i / 10 * TAU, q = i % 2 ? 0.055 : 0.13; S.push([sin(a) * q, cos(a) * q]); } b.add(plate(S, 0.04, 0.01), 'star', { c: '#ffe27a', p: [-0.27, 0.70, 0.58], glow: 1 });
   },
   looks: [
     { k: 1.06, add: (b) => { hat.topper(b, 'hatb', [0, 1.93, -0.01], 0.215, { c: BLACK, band: MG, h: 1.75 }); tache(b, 'skull', [0, 1.655, 0.20], 0.13, BLACK, 0.9); } },
-    { k: 1.0, swap: { [MG]: '#1d7a78', [SKIN]: '#c98a5c', '#f28b6b': '#a85c3a' }, add: (b) => { hat.topper(b, 'hatb', [0.03, 1.93, -0.01], 0.215, { c: '#1d7a78', band: GOLD, h: 1.3, t: [-0.1, 0, -0.25] }); b.pair(blob(0.07, 0.17, 0.10, 0.9, 7, 5), 'skull', { c: BLACK, p: [0.21, 1.74, -0.04] }); } },
+    { k: 1.0, swap: { [MG]: '#1d7a78', [SKIN]: '#c98a5c', '#f28b6b': '#a85c3a' }, add: (b) => { hat.topper(b, 'hatb', [0.03, 1.93, -0.01], 0.215, { c: '#1d7a78', band: GOLD, h: 1.3, t: [-0.1, 0, -0.25] });  } },
   ],
   muzzle: ['star', -0.27, 0.70, 0.6], dip: 0.035,
   init(st) { st.k = 0; st.a = newSpring(); }, reset(st) { st.k = 0; st.a.fill(0); },
@@ -107,7 +107,7 @@ export const magician = {
     r.R('head', -lean * 0.4 + W * 0.1, W * 0.3 - h * 0.4, sin(t * 1.6) * 0.10 * (1 - W) + st.hurt * 0.3); r.P('hatb', 0, st.boo * 0.3 + st.ow * 0.05 + D * 0.9 + st.daze * 0.04, 0); r.R('hatb', -st.boo * 0.4, D * 6, D * 1.4);
     r.R('star', 0, 0, t * 4); r.S('star', 1 + W * 1.3 + 0.1 * sin(t * 9), 1 + W * 1.3 + 0.1 * sin(t * 9), 1); stroll(r, st, { leg: 0.64, sw: 0.32, hi: 0.18, sp: 0.06, wind: 0.05 });
     const sc = st.scare, fl = ramp(D, 0, 0.3); arm(r, 'R', 0.75 + W * 1.7 + h * 0.6 + sin(t * 3) * 0.12 + sc * 0.8 + st.boo * 1.5 - fl, 0.35 + W * 0.3 + fl * 0.8, 0, 1.0 + W * 0.2 - h * 0.9); r.R('haR', 0.9 - W * 0.6 + h * 0.4, 0, 0);
-    arm(r, 'L', 0.35 + W * 1.2 + sc * 1.6 + st.boo * 2 - sin(st.ph) * 0.4 * m, 0.45 + W * 0.7 + h * 0.4 + fl * 0.8, 0, 1.0 - W * 0.6 + st.joy * 0.8 - fl * 0.6); mood(r, st);
+    arm(r, 'L', 0.35 + W * 1.2 + sc * 1.6 + st.boo * 2 - sin(st.ph) * 0.4 * m, 0.45 + W * 0.7 + h * 0.4 + fl * 0.8, 0, 1.0 - W * 0.6 + st.joy * 0.8 - fl * 0.6); r.S('skull', 1.22, 1.22, 1.22); mood(r, st);
     if (D) { const f = smooth(D * 1.2); r.S('man', 1 - f * 0.75, 1 - f * 0.9, 1 - f * 0.75); r.R('man', 0, D * 16, 0); } // spins away into his own hat
   },
 };
@@ -115,7 +115,7 @@ export const magician = {
 // ================================================================== THE PAIR: two court cards who will not stay down alone
 const CW = 0.70, CHH = 0.98, CY = 0.95;
 export const twin = {
-  detail: 0.92,
+  detail: 0.88,
   build(b) {
     b.bone('body', 'base', [0, 0.46, 0]); b.bone('head', 'body', [0, CY + 0.1, 0]); b.bone('crown', 'head', [0, 1.46, 0]);
     limbs(b, { legs: { x: 0.18, y: 0.50, L: 0.38, r: 0.055, shoe: 0.14, fx: 0.20 }, arms: { on: 'body', x: CW / 2 + 0.02, y: 1.05, L: 0.46, r: 0.052, glove: 0.145, pose: { R: 'fist' } } });

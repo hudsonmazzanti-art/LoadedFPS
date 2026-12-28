@@ -454,20 +454,21 @@ export function grin(b, bone, { x = 0, y, z, w, h, up = 0.3, wrap = 0, teeth = 6
 // White glove hanging from the wrist at p: one sculpted piece, three fingers and a thumb lying against each other, one rolled cuff. s = size. side +1 = character's left. back = which way (+Z/-Z) the stitches face
 const HAND = { // in the size of a real hand, thumb toward -X
   open: () => [L([0, -.046, 0], [.036, .036, .024]), S([[0, .004, 0], [0, -.034, 0]], [.020, .026]), ...[-1, 0, 1].map((i) => S([[i * .022, -.058, 0], [i * .029, -.092, .002], [i * .031, -.118 - (i ? 0 : .008), -.008]], [.0135, .0150, .0172], { id: i + 1 })), S([[-.024, -.034, .004], [-.050, -.054, .006], [-.060, -.080, 0]], [.0160, .0155, .0178], { id: 3 })],
-  fist: () => [L([0, -.054, -.002], [.038, .036, .030]), S([[0, .004, 0], [0, -.034, 0]], [.020, .028]), ...[-1, 0, 1].map((i) => S([[i * .025, -.050, .020], [i * .027, -.076, .034], [i * .026, -.098, .016], [i * .024, -.092, -.008]], [.0150, .0172, .0168, .0160], { id: i + 1 })), S([[-.030, -.030, .010], [-.050, -.052, .020], [-.038, -.076, .040]], [.0160, .0158, .0172], { id: 3 })],
+  fist: () => [L([0, -.054, -.002], [.038, .036, .030]), S([[0, .004, 0], [0, -.034, 0]], [.020, .028]), ...[-1, 0, 1].map((i) => S([[i * .025, -.050, .020], [i * .027, -.076, .034], [i * .026, -.098, .016], [i * .024, -.092, -.008]], [.0150, .0172, .0168, .0160], { id: i + 1 })), S([[-.028, -.028, .012], [-.050, -.044, .022], [-.050, -.070, .034]], [.0165, .0165, .0180], { id: 3 })],
 };
 export function glove(b, bone, p, s, side, { back = 1, pose = 'open', c = '#ffffff' } = {}) {
-  const k = s * 12.5, o = { c, glow: .04, gloss: -1, p, s: [side * k, k, back * k] }, g = sculpt(HAND[pose](), { cell: .0128 / Math.sqrt(min(1, DET * 1.1)), melt: .012, line: .0022 });
-  b.add(g, bone, o); const f = pose === 'fist';
-  for (let i = -1; i <= 1; i++) b.add(tube(press([[i * .013, -.026, .030], [i * .015, f ? -.036 : -.042, .032], [i * .016, f ? -.044 : -.058, .030]], .0012), [.0008, .0034, .0008], 3, false), bone, { ...o, c: '#170f0d', glow: 0, gloss: 0 });
+  const k = s * 12.5, o = { c, glow: .04, gloss: -1, p, s: [side * k, k, back * k] }, g = sculpt(HAND[pose](), { cell: .0165, melt: .012, line: .0022 });
+  b.add(g, bone, o); if (pose !== 'fist') for (let i = -1; i <= 1; i++) b.add(stroke3(press([[i * .012, -.024, .030], [i * .014, -.040, .032], [i * .015, -.054, .030]], .0016), [.0012, .0062, .0012]), bone, { ...o, c: '#170f0d', glow: 0, gloss: 0 });
   b.add(lathe([[.020, -.012], [.0310, -.010], [.0335, -.001], [.0300, .009], [.018, .010]], 10), bone, o);
 }
+// a flat ink mark through points in space, facing +Z
+const stroke3 = (q, w) => { const pos = [], nor = [], ix = []; q.forEach((v, i) => { for (const d of [1, -1]) { pos.push(v[0] - d * w[i] / 2, v[1], v[2]); nor.push(0, 0, 1); } if (i) { const k = i * 2; ix.push(k - 2, k - 1, k, k - 1, k + 1, k); } }); return geo(pos, nor, ix.reverse()); };
 // One fat shoe with a bulb of a toe, sole on y = 0. s = half width
 export function shoe(b, bone, [x, y, z], s, { c = '#170f0d', sole = '#c98a4a', spat } = {}) {
   const o = { p: [x, y, z], s };
-  b.add(soft([S([[0, .70, -.55], [0, .72, .30], [0, .92, 1.02]], [.56, .60, .92]), S([[0, .7, -.35], [0, 1.50, -.42]], [.55, .50])], { cell: .50, melt: .5, U: 40 }), bone, { ...o, c, gloss: .6 });
+  b.add(soft([L([0, .66, .70], [.88, .74, 1.20]), S([[0, .66, -.62], [0, .70, .1]], [.52, .60]), S([[0, .7, -.42], [0, 1.45, -.46]], [.52, .48])], { cell: .56, melt: .6, U: 40 }), bone, { ...o, c, gloss: .6 });
   if (spat) b.add(lathe([[.78, .72], [.74, 1.10], [.60, 1.66]], 10), bone, { ...o, c: spat, p: [x, y, z - s * .36], s: [s, s, s * 1.05] });
-  b.add(cyl(1, 1, .24, 12, .06), bone, { c: sole, p: [x, y + s * .12, z + s * .36], s: [s * .92, s, s * 1.55] });
+  b.add(cyl(1, 1, .24, 12, .06), bone, { c: sole, p: [x, y + s * .12, z + s * .40], s: [s * .92, s, s * 1.55] });
 }
 export function crosses(b, bone, { x, y, z, r, c = '#1d0f0c', w = 0.26 }) {
   for (const sd of [1, -1]) for (const q of [1, -1]) b.add(bbox(r * 2, r * 2 * w, r * 0.5, r * 0.12), bone, { cull: SHELL, c, flat: true, p: [x * sd, y, z], r: [0, 0, q * PI / 4] });
@@ -479,7 +480,7 @@ export function stroke(pts, w, z = 0, wrap = 0, x0 = 0) {
   return geo(pos, nor, ix);
 }
 // a brush stroke of a brow: fat at the nose, thin at the temple
-const BROW = plate([[-.52, -.30], [-.50, .28], [-.30, .46], [.10, .50], [.40, .34], [.56, .02], [.34, .06], [0, -.06], [-.30, -.34]], .8, .06);
+export const BROW = plate([[-.52, -.30], [-.50, .28], [-.30, .46], [.10, .50], [.40, .34], [.56, .02], [.34, .06], [0, -.06], [-.30, -.34]], .9);
 // Everything a face needs to act: eyes, brows, a grin and an open mouth, squeezed eyes, laughing eyes, dizzy spirals, sweat. mood() plays it.
 export function face(b, head, { eye, brow, mouth, oh, mark = '#170f0d', sweat, wrap = 0 }) {
   const { x, y, z, r, ry = 1.35 } = eye, F = z + r * (eye.d ?? 0.5) * 0.98, B = (n, p) => b.bone(n, head, p);
@@ -490,7 +491,7 @@ export function face(b, head, { eye, brow, mouth, oh, mark = '#170f0d', sweat, w
     const a = []; for (let i = 0; i <= 5; i++) { const t = PI * i / 5; a.push([x * s + cos(t) * q * 0.95, y - q * 0.35 + sin(t) * q * 0.95]); } b.add(stroke(a, w, F * 0.99, wrap), 'joy', mk);
     const c = []; for (let i = 0; i <= 13; i++) { const t = i * 0.95, k = r * (0.1 + i * 0.052); c.push([x * s + cos(t * s) * k, y + sin(t) * k * 1.15]); } b.add(stroke(c, r * 0.17, F + 0.012), s > 0 ? 'dzL' : 'dzR', { c: '#170f0d', flat: true });
   }
-  if (brow) for (const s of [1, -1]) { const n = s > 0 ? 'browL' : 'browR', p = [brow.x * s, brow.y, brow.z]; B(n, p); b.add(BROW, n, { c: brow.c || '#170f0d', p, s: [s * brow.w, brow.h * 1.25, brow.d || brow.h], r: [0, (brow.ry || 0.2) * s, (brow.a ?? 0.34) * s] }); }
+  if (brow) for (const s of [1, -1]) { const n = s > 0 ? 'browL' : 'browR', p = [brow.x * s, brow.y, brow.z]; B(n, p); b.add(BROW, n, { c: brow.c || '#170f0d', p, s: [s * brow.w * .94, brow.h * 1.25, brow.d || brow.h], r: [0, (brow.ry || 0.2) * s, (brow.a ?? 0.34) * s] }); }
   if (mouth) { const n = mouth.bone || 'mouth'; if (!mouth.bone) b.bone(n, mouth.parent || head, [mouth.x || 0, mouth.y - mouth.h / 2, mouth.z]); grin(b, n, { ...mouth, bone: 0 }); }
   if (oh) { const { x: ox = 0, y: oy, z: oz, w: ow, h: ohh } = oh; b.bone('oh', oh.parent || head, [ox, oy, oz]); b.add(plateDisc(ow, ohh), 'oh', { c: '#170f0d', p: [ox, oy, oz] }); b.add(plateDisc(ow * 0.82, ohh * 0.8), 'oh', { c: '#8d1c22', p: [ox, oy - ohh * 0.05, oz + 0.004] }); b.add(plateDisc(ow * 0.56, ohh * 0.36), 'oh', { c: '#ff7a68', p: [ox, oy - ohh * 0.46, oz + 0.008] }); b.add(bbox(ow * 0.95, ohh * 0.26, 0.012, 0.004), 'oh', { c: '#fffdf0', glow: 0.7, cull: FRONT, p: [ox, oy + ohh * 0.62, oz + 0.008] }); }
   if (sweat) { const k = sweat.r, g = lathe([[0, -k], [k * 0.8, -k * 0.55], [k * 0.75, 0.0], [0, k * 1.9]], 7); for (const [n, s] of [['swA', 1], ['swB', -1]]) { const p = [sweat.x * s, sweat.y, sweat.z]; B(n, p); b.add(g, n, { c: '#a9ecff', glow: 0.9, p }); } }
@@ -511,6 +512,8 @@ export function mood(r, st, o0 = NONE) {
 }
 // poker chip lying in XZ. stripes alternate around the rim
 export function chip(r, h, seg = 18) { return lathe([[0, -h / 2], [r * 0.955, -h / 2, 1], [r, 0, 0], [r * 0.955, h / 2, 1], [0, h / 2]], seg); }
+// the same with its sides cut exactly on the stripes (n stripes, same n as chipPaint)
+export const poker = (r, h, n = 6) => { const q = DET; DET = 1; const g = chip(r, h, n * 3); DET = q; return g; };
 export const chipPaint = (r, base, block, n = 6, inset) => (x, y, z, nx, ny) => {
   const a = (atan2(x, z) / TAU + 1) * n % 1, rad = hypot(x, z);
   if (rad < r * 0.76 && abs(ny) > 0.5) return inset || block; return a < 0.34 ? block : base;
