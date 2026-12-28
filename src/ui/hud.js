@@ -81,7 +81,7 @@ export function createHud(root, play) {
       const col = on && r.symbol ? r.symbol : ''; if (set('rc' + i, col)) E.rl[i].style.setProperty('--c', col ? SYMBOLS[col].color : 'transparent');
     }
     if (set('rel', !!s.reloading)) { E.reels.classList.toggle('reloading', !!s.reloading); touch?.classList.toggle('spinning', !!s.reloading); }
-    const tg = s.heroId && s.heroId !== 'lucky' ? s.heroTag ?? s.hero?.tag ?? '' : s.reloading ? 'Tap to stop' : s.ammo < s.mag && !(s.loaded > 0) && s.weapon?.id !== 'sword' ? 'Tap to spin' : ''; if (touch && set('tag', tg)) { const n = $(touch, '.t-reload span'); n.classList.toggle('on', !!tg); if (tg) n.textContent = tg; }
+    const tg = s.heroId && s.heroId !== 'lucky' ? s.heroTag ?? s.hero?.tag ?? '' : s.reloading ? 'Tap to stop' : s.ammo < s.mag && !(s.loaded > 0) && s.weapon?.id !== 'sword' ? 'Tap to spin' : ''; if (touch && set('tag', tg && !/^Tap/.test(s.prompt || '') ? tg : '')) { const n = $(touch, '.t-reload span'); n.classList.toggle('on', !!c.tag); if (c.tag) n.textContent = c.tag; }
     if (set('ammo', s.ammo)) { E.am.textContent = s.ammo; E.am.classList.toggle('low', s.ammo <= Math.max(1, s.mag * .25)); }
     if (set('mag', s.mag)) E.mag.textContent = '/' + s.mag;
     sx(E.amF, 'amf', s.ammo / s.mag);
@@ -193,7 +193,7 @@ export function createPops(root, play) {
     },
     announce(title, sub = '', tone = 'info') {
       if (wheeling) { if (tone === 'bad') held = [title, sub, tone]; return; }
-      swap('announce'); const boss = Object.values(ENEMIES).some(e => e.boss && e.name === title), ms = boss ? 2300 : 2100, wave = /^wave \d+/i.test(title);
+      swap('announce'); const boss = Object.values(ENEMIES).some(e => e.boss && e.name === title), ms = boss ? 2300 : 2100, wave = /^wave \d+$/i.test(title);
       const n = kill(el(boss ? `<div class="announce versus"><div class="vs-l"><div>${chipGuy('point', { legs: false })}</div></div><div class="vs-r"><div>${bossArt(title)}</div></div><i class="vs-s">vs</i><div class="vs-t"><span>Now showing</span><b>${esc(title)}</b></div></div>`
         : `<div class="announce card-t ${tone}">${star()}<div>${wave ? '<em>Presenting</em>' : ''}<b>${esc(title)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</div>${star()}</div>`), ms); add(n);
       if (boss) { inOut(n, { transform: 'scale(.96)' }, ms); anim($(n, '.vs-l'), [{ transform: 'translateX(-100%)' }, { transform: 'none' }], 380); anim($(n, '.vs-r'), [{ transform: 'translateX(100%)' }, { transform: 'none' }], 380); anim($(n, '.vs-s'), [{ transform: 'scale(3.2) rotate(-40deg)', opacity: 0 }, { transform: 'scale(1) rotate(-8deg)', opacity: 1 }], 340, { delay: 260, fill: 'backwards', easing: SPRING }); }

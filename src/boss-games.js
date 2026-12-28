@@ -1,4 +1,5 @@
 // The house games. Every boss is covered by house money until you beat it at its own game; each win knocks it silly for a few seconds.
+import { Encore } from './encore.js';
 import * as THREE from 'three';
 import { PAL } from './config.js';
 import { SET } from './world/bossrooms.js';
@@ -244,7 +245,7 @@ export class BossShow {
   constructor(g, e, def) {
     this.g = g; this.e = e; this.def = def; this.level = 0; this.wins = 0; this.losses = 0; this.state = 'patter'; this.t = 3; this.game = null; this.final = def.type === 'house'; this.order = def.game.slice(); if (this.final) for (let i = 3; i > 0; i--) { const j = Math.random() * (i + 1) | 0;[this.order[i], this.order[j]] = [this.order[j], this.order[i]]; }
     if (['queen', 'piggy', 'house', 'nine', 'slim'].includes(def.type)) g.queue = g.queue.filter(t => t !== 'bouncer' && t !== 'joker').slice(0, 4); // the late bosses are busy enough on their own
-    e.guard = true; e.open = 0; e.daze = 0; e.floor = e.maxHp * .02; this.acts = new Acts(g); this.base = { pitboss: 1.2, onearm: 1.15, queen: 1.2, piggy: 1.2, house: 1.12 }[def.type] || ALT[def.type]?.base || 1; e.size = this.base; Object.assign(e.s.data, { ruin: 0, mood: null, taunt: 0, piglet: 0, puff: 0 }); this.ruin = 0; this.moodT = 0; SET.stage = 0; SET.set = null; SET.turn = 0; if (def.type === 'pitboss' && g.world.group) { this.disc = g.world.group.getObjectByName('wheelfloor'); if (!this.disc) { this.disc = wheelFloor(); g.world.group.add(this.disc); } } if (def.game[0] === 'hilo' || this.final) this.acts.high = [-1, 1].flatMap(x => [-1, 1].map(z => [x * 15.1, z * 15.1, 1.2])); this.rings = [0].map(() => { const m = shield(); g.scene.add(m); return m; }); this.text = '';
+    e.guard = true; e.open = 0; e.daze = 0; e.floor = e.maxHp * .02; this.acts = new Acts(g); this.base = { pitboss: 1.2, onearm: 1.15, queen: 1.2, piggy: 1.2, house: 1.12 }[def.type] || ALT[def.type]?.base || 1; e.size = this.base; Object.assign(e.s.data, { ruin: 0, mood: null, taunt: 0, piglet: 0, puff: 0 }); this.ruin = 0; this.moodT = 0; SET.stage = 0; SET.set = null; SET.turn = 0; if (def.type === 'pitboss' && g.world.group) { this.disc = g.world.group.getObjectByName('wheelfloor'); if (!this.disc) { this.disc = wheelFloor(); g.world.group.add(this.disc); } } if (def.game[0] === 'hilo' || this.final) this.acts.high = [-1, 1].flatMap(x => [-1, 1].map(z => [x * 15.1, z * 15.1, 1.2])); this.rings = [0].map(() => { const m = shield(); g.scene.add(m); return m; }); this.text = ''; if (this.final) this.encore = new Encore(g);
   }
   get stage() { return this.final ? (this.wins > 3 ? 2 : this.wins > 1 ? 1 : 0) : Math.min(2, this.wins); }
   get allIn() { return this.final && this.wins >= 4; }
@@ -255,7 +256,7 @@ export class BossShow {
   }
   end(result) {
     const g = this.g, e = this.e; this.game.clear(); this.game = null; this.acts.clear(); if (result === 'win') {
-      const grand = this.kind === 'last'; this.wins++; this.streak = 0; g.heal(g.stat.maxHp * (this.final ? .1 : .2)); e.rings.forEach(q => g.dropRing(q)); e.rings.length = 0; for (const s of g.shots) if (!s.mine) s.life = 0; e.mode = 'move'; e.st = 0; e.s.data.attack = null; e.s.data.spin = false; e.model.setReels?.(null); g.sfx('jackpot');
+      const grand = this.kind === 'last'; this.encore?.drop(this.kind); this.wins++; this.streak = 0; g.heal(g.stat.maxHp * (this.final ? .1 : .2)); e.rings.forEach(q => g.dropRing(q)); e.rings.length = 0; for (const s of g.shots) if (!s.mine) s.life = 0; e.mode = 'move'; e.st = 0; e.s.data.attack = null; e.s.data.spin = false; e.model.setReels?.(null); g.sfx('jackpot');
       if (grand) { e.guard = false; e.floor = 0; e.hp = 1; g.killEnemy(e, 'normal'); return; }
       this.state = 'open'; this.t = (this.final ? 6.5 : 8) + (g.kit.has('crowbar') ? 3 : 0); e.guard = false; e.open = this.t; e.floor = Math.max(0, e.hp - e.maxHp * (this.allIn ? .2 : this.def.cap + .03)); if (this.final) e.floor = Math.max(e.floor, e.maxHp * (this.wins > 4 ? .04 : .22)); if (e.floor < e.maxHp * .03) e.floor = 0; this.feel('panic', this.t);
       g.slow(.3, .5); g.world.pulse(2); g.fx.confetti(a.copy(e.pos).setY(e.h * .7), 90); g.fx.coinFountain(a.setY(.3), 2); g.dumpChips(a.setY(e.h * .7), 14, 4 + g.wave); g.addHeat(2); g.ui.toast(`You win. Shoot!`, 'gold');
@@ -277,7 +278,7 @@ export class BossShow {
     const k = this.def.type, A = this.acts; ALT[k]?.scenery?.(this); if (k === 'piggy') { if (this.stage === 1) { const l = [[-8.5, 1.5, 1.15], [8.5, 1.5, 1.15]]; A.rise(l, { T: 1.3, hold: 1e6, w: 3.4, skin: '#1c8a62', k: 0 }); A.high.push(...l); } if (this.stage === 2) { this.e.size = .62; this.e.s.data.piglet = 1; } }
   }
   update(dt) {
-    const g = this.g, e = this.e; if (e.dead) return this.clear(); if (this.gone) return; this.acts.update(dt); if (e.dead || this.gone) return; const D = e.s.data; if ((this.moodT -= dt) <= 0) { this.mood = this.stage > 1 ? 'mad' : null; if (this.state !== 'patter') D.taunt = 0; } D.mood = this.mood; { const k = stageOf(e.hp / e.maxHp + .004); if (!this.final && k > this.ruin) this.crumble(k); }
+    const g = this.g, e = this.e; if (e.dead) return this.clear(); if (this.gone) return; this.encore?.update(dt); this.acts.update(dt); if (e.dead || this.gone) return; const D = e.s.data; if ((this.moodT -= dt) <= 0) { this.mood = this.stage > 1 ? 'mad' : null; if (this.state !== 'patter') D.taunt = 0; } D.mood = this.mood; { const k = stageOf(e.hp / e.maxHp + .004); if (!this.final && k > this.ruin) this.crumble(k); }
     if (this.disc) { const w = this.state === 'game' && this.stage > 0 ? .15 * (this.wins % 2 ? 1 : -1) : 0; this.dw = (this.dw || 0) + (w - (this.dw || 0)) * Math.min(1, dt * 1.5); const q = this.dw * dt, p = g.player; this.disc.rotation.y += q; if (Math.abs(q) > 1e-6 && p.grounded && p.pos.y < .3 && Math.hypot(p.pos.x, p.pos.z) < 15.3) { const c = Math.cos(q), s = Math.sin(q), x = p.pos.x; p.pos.x = x * c + p.pos.z * s; p.pos.z = p.pos.z * c - x * s; g.space.pushOut(p.pos, .38, 1.75); } } if (this.gone) return; if (e.spawnT <= 1) { this.pose(dt); return; }
     if (this.state === 'patter') { this.text = this.allIn ? 'All in!' : this.wins || this.losses ? 'Shielded' : `Beat ${ALT[g.boss?.type] ? 'him' : 'it'} at ${this.final ? 'its games' : GAME_NAME[this.next()].toLowerCase()}`; if ((this.t -= dt) <= 0 && !g.player.dead && ((e.mode === 'move' && !(e.daze > 0) && !this.acts.busy) || this.t < -9) && !g.shots.some(s => s.mortar)) this.begin(); } // he finishes his attack first
     else if (this.state === 'game') { const r = this.game.update(dt); if (e.dead || this.gone) return; this.text = this.game.text; if (r && !g.player.dead) this.end(r); }
@@ -286,5 +287,5 @@ export class BossShow {
   }
   pose(dt) { const e = this.e, T = this.g.time; this.rings.forEach((m, i) => { const k = e.r + .75, C = this.g.camera.position; m.visible = e.guard && !e.dead && !this.g.cine && Math.hypot(C.x - e.pos.x, C.z - e.pos.z) > k + 1.5; m.position.set(e.pos.x, e.pos.y + e.h * (i ? .62 : .28) + Math.sin(T * 3 + i * 2) * .12, e.pos.z); m.rotation.set(Math.sin(T * 1.3 + i * 3) * .07, T * (i ? -2.4 : 2), Math.cos(T * 1.1 + i) * .07); m.scale.set(k, k, k); }); }
   want() { return this.game?.want() || (this.extra?.want ? { go: this.extra.want() } : null); }
-  clear() { if (this.gone) return; this.gone = true; this.game?.clear(); this.game = null; this.acts.clear(true); this.extra = null; SET.set = null; SET.turn = 0; for (const m of this.rings) this.g.scene.remove(m); }
+  clear() { if (this.gone) return; this.gone = true; this.encore?.clear(); this.encore = null; this.game?.clear(); this.game = null; this.acts.clear(true); this.extra = null; SET.set = null; SET.turn = 0; for (const m of this.rings) this.g.scene.remove(m); }
 }

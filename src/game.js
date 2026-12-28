@@ -172,8 +172,9 @@ export class Game {
     const w7 = 1 * (this.modIs('hot') ? 3 : 1) * (1 + .22 * this.stat.luck); let t = Math.random() * (N - 1 + w7); for (const s of STRIP) { t -= s === 'seven' ? w7 : 1; if (t <= 0) return s; } return 'cherry';
   }
   land(i, sym, skill) {
+    if ((this.tut === 2 || this.tut === 3) && this.reloading) { if (i === 0) this.gift = 0; else if (this.gift && !this.save.tutorial) { sym = this.gift; skill = false; } } // beginner's luck: the very first spin you make yourself is a match
     const r = this.reels[i]; let to; if (skill) { to = Math.round(r.pos + .15); sym = STRIP[wrap(to)]; } else { to = Math.ceil(r.pos + .4); while (STRIP[wrap(to)] !== sym) to++; if (to - r.pos > 4) r.pos = to - 2.2; }
-    r.from = r.pos; r.to = to; r.t = 0; r.dur = skill ? .11 : .2; r.stopped = true; r.symbol = sym; r.skill = skill;
+    r.from = r.pos; r.to = to; r.t = 0; r.dur = skill ? .11 : .2; r.stopped = true; r.symbol = sym; r.skill = skill; if (i === 0) this.gift = sym;
     this.sfx('reel_stop', null, 1, REEL_PITCH[i]); if (this.state === 'fight') this.kit.onReel(sym); if (skill) this.perfects++; this.kickP += .01;
   }
   tapReload() {
@@ -634,9 +635,11 @@ export class Game {
   did(k) { (this.done ||= {})[k] = true; if (!this.over && k === 'reload' && this.reloading) this.done.stop = (this.done.stop || 0) + 1; }
   tutorial(dt) {
     if (this.tut >= 99) return; const t = this.input.st.device === 'touch', p = this.player; this.tutT += dt; this.done ||= {}; if (this.tut === 0) this.tut0 ||= { x: p.pos.x, z: p.pos.z };
-    const steps = [[t ? 'Drag on the left to walk' : 'Walk with W A S D', () => Math.hypot(p.pos.x - this.tut0.x, p.pos.z - this.tut0.z) > 2.5], [t ? 'Drag on the right to aim. Your gun fires by itself' : 'Aim with the mouse, click to shoot', () => this.stats.kills > 0], [t ? 'Tap the reels on your gun to spin them' : 'Press R to spin the reels', () => this.gun.cfg.melee || this.done.reload && this.tutT > .3], [t ? 'Tap again to stop each reel where you want it' : 'Press R again to stop each reel where you want it', () => (this.done.stop || 0) >= 3 || this.tutT > 14], ['Match two or three symbols to supercharge your rounds', () => this.tutT > 6], [t ? 'Dash straight through cards and slams' : 'Shift dashes straight through cards and slams', () => (this.done.dash && this.tutT > 1) || this.tutT > 12]];
+    const steps = [[t ? 'Drag on the left to walk' : 'Walk with W A S D', () => Math.hypot(p.pos.x - this.tut0.x, p.pos.z - this.tut0.z) > 2.5], [t ? 'Drag on the right to aim. It fires by itself' : 'Aim with the mouse, click to shoot', () => this.stats.kills > 0], [t ? 'Tap the reels to reload' : 'Press R to spin the reels', () => this.gun.cfg.melee || this.done.reload && this.tutT > .3], [t ? 'Tap to stop each reel' : 'Press R to stop each reel', () => (this.done.stop || 0) >= 3 || this.tutT > 14], ['Matching symbols load better shots', () => this.tutT > 5], [t ? 'Dash goes through attacks' : 'Shift dashes through attacks', () => (this.done.dash && this.tutT > 1) || this.tutT > 12]];
     if (this.tut >= steps.length) { this.tut = 99; this.save.tutorial = true; this.persist(); this.tutMsg = null; return; } this.tutMsg = steps[this.tut][0]; if (steps[this.tut][1]()) { this.tut++; this.tutT = 0; this.done = {}; this.sfx('ui_tap', null, .5, 1.3); }
   }
+  /** one short line, the first time ever */
+  once(k, text, tone = 'gold') { const m = this.save.met ||= {}; if (m[k]) return false; m[k] = 1; this.persist(); this.ui.toast(text, tone); return true; }
   // is it outside the picture right now
   offView(e) { const p = this.player, c = this.camera, x = e.pos.x - p.pos.x, z = e.pos.z - p.pos.z, d = Math.hypot(x, z) || 1, f = -(x * Math.sin(p.yaw) + z * Math.cos(p.yaw)) / d; return f < Math.cos(Math.min(1.4, Math.atan(Math.tan(c.fov * Math.PI / 360) * c.aspect) * .92)); }
   // an arrow for every swing that starts where you cannot see it. The three nearest

@@ -34,7 +34,7 @@ export class Secrets {
     const s = this.s, g = this.g; if (!s || s.st !== 'shut' || g.time < (s.hitT || 0)) return; s.hitT = g.time + .12; s.hits += how === 'shot' ? 1 : 2; s.shake = 1; const p = s.th; g.fx.smoke(a.set(p.x, p.y, p.z), .7); g.sfx(s.kind === 'crack' ? 'foe_thud' : 'foe_clack', p, .8, 1.2); if (s.hits >= 2) this.open();
   }
   open() {
-    const s = this.s, g = this.g, p = s.th; s.st = 'open'; s.t = 0; p.off = true; this.R.tally.secrets++; if (s.hole) { s.hole.visible = s.rim.visible = true; } g.sfx('foe_smash', p, 1); g.sfx('hand_up', null, .8, 1.15); g.shakeAt(p, .9); g.buzz(45); g.ui.toast('You found a secret', 'gold'); g.world.pulse(.8);
+    const s = this.s, g = this.g, p = s.th; s.st = 'open'; s.t = 0; p.off = true; this.R.tally.secrets++; if (s.hole) { s.hole.visible = s.rim.visible = true; } g.sfx('foe_smash', p, 1); g.sfx('hand_up', null, .8, 1.15); g.shakeAt(p, .9); g.buzz(45); if (!g.once('secret', 'A secret! Every room hides one')) g.ui.toast('You found a secret', 'gold'); g.world.pulse(.8);
     if (s.kind === 'crack') { s.c.visible = false; g.sfx('explode', p, .6, 1.3); for (let i = 0; i < 9; i++) { const m = this.R.prop('brick'), u = rnd(-.6, .6); m.position.set(p.x - s.dz * u, rnd(.4, 2), p.z + s.dx * u); m.scale.setScalar(rnd(.6, 1.5)); this.bits.push({ m, t: 0, v: new THREE.Vector3(-s.dx * rnd(2, 5) + rnd(-1.5, 1.5), rnd(1, 4.5), -s.dz * rnd(2, 5) + rnd(-1.5, 1.5)), w: rnd(-9, 9) }); } for (let i = 0; i < 4; i++) g.fx.smoke(a.set(p.x + rnd(-.5, .5), rnd(.3, 2), p.z + rnd(-.5, .5)), 1.5); }
     else if (s.kind === 'bookcase') g.sfx('foe_slide', p, 1, .7);
   }
