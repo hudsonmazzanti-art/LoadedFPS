@@ -144,7 +144,7 @@ const q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), e1 = new THREE.E
 const GAMES = { wheel: Wheel, slots: Slots, cards: Cards, hilo: HiLo, pads: Pads };
 export const GAME_NAME = { wheel: 'Roulette', slots: 'Slots', cards: 'Twenty-one', hilo: 'Higher or lower', pads: 'All in' };
 export const GAME_HOW = { wheel: 'Stand in the pocket where the ball stops', slots: 'Step on the plates to stop three alike', cards: 'Shoot cards. Do not go over 21', hilo: 'Climb for higher, stay low for lower', pads: 'Stand on the number he rolls' };
-const shield = () => { const m = new THREE.Mesh(geo('shield', () => new THREE.TorusGeometry(1, .09, 8, 40).rotateX(Math.PI / 2)), basic('shield', { map: paint('shield', 256, 16, (x, w, h) => { for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? '#e2ad45' : '#c4301f'; x.fillRect(i * w / 8, 0, w / 8, h); } }) })); return m; };
+const shield = () => { const m = new THREE.Mesh(geo('shield', () => new THREE.TorusGeometry(1, .05, 8, 48).rotateX(Math.PI / 2)), basic('shield', { map: paint('shield', 256, 16, (x, w, h) => { for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? '#e2ad45' : '#c4301f'; x.fillRect(i * w / 8, 0, w / 8, h); } }) })); return m; };
 
 // ------------------------------------------------------------------ the show: patter -> game -> open season -> patter
 export class BossShow {
@@ -174,7 +174,7 @@ export class BossShow {
     else { this.t -= dt; e.open = this.t; this.text = `Hit it! ${Math.max(0, Math.ceil(this.t))}`; if ((this.spark = (this.spark || 0) - dt) <= 0) { this.spark = .25; const q = g.time * 5; g.fx.sparkle(a.set(e.pos.x + Math.sin(q) * e.r, e.pos.y + e.h + .3, e.pos.z + Math.cos(q) * e.r), PAL.mustard); } if (this.t <= 0 || (e.floor > 0 && e.hp <= e.floor + 1)) this.shut(); }
     this.pose(dt);
   }
-  pose(dt) { const e = this.e, T = this.g.time; this.rings.forEach((m, i) => { const k = (e.r + .75) * (e.big ? 1.35 : 1), C = this.g.camera.position; m.visible = e.guard && !e.dead && Math.hypot(C.x - e.pos.x, C.z - e.pos.z) > k + 1.5; m.position.set(e.pos.x, e.pos.y + e.h * (i ? .62 : .28) + Math.sin(T * 3 + i * 2) * .12, e.pos.z); m.rotation.set(Math.sin(T * 1.3 + i * 3) * .16, T * (i ? -2.4 : 2), Math.cos(T * 1.1 + i) * .16); m.scale.set(k, k, k); }); }
+  pose(dt) { const e = this.e, T = this.g.time; this.rings.forEach((m, i) => { const k = (e.r + .75) * (e.big ? 1.35 : 1), C = this.g.camera.position; m.visible = e.guard && !e.dead && Math.hypot(C.x - e.pos.x, C.z - e.pos.z) > k + 1.5; m.position.set(e.pos.x, e.pos.y + e.h * (i ? .62 : .28) + Math.sin(T * 3 + i * 2) * .12, e.pos.z); m.rotation.set(Math.sin(T * 1.3 + i * 3) * .07, T * (i ? -2.4 : 2), Math.cos(T * 1.1 + i) * .07); m.scale.set(k, k, k); }); }
   want() { return this.game?.want(); }
   clear() { if (this.gone) return; this.gone = true; this.game?.clear(); this.game = null; for (const m of this.rings) this.g.scene.remove(m); }
 }

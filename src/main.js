@@ -47,9 +47,17 @@ function resize() {
 const onMount = () => { let r = game.reelRect(vmCam, W, H);
   // wide touch screens: slide the gun left until the thumb buttons no longer cover the drums
   if (r && input.st.device === 'touch' && W > H) for (let i = 0; i < 3; i++) { const over = r.x + r.w - (W - 130); if (over <= 1) break; game.vmBase.x -= over / W * 2 * Math.tan(vmCam.fov * Math.PI / 360) * vmCam.aspect * .42; r = game.reelRect(vmCam, W, H); }
-  if (r) ui.setReelRect?.(r); };
+  if (r) ui.setReelRect?.(r); (rest ||= {}).r = r; rest.x = game.vmBase.x; rest.y = game.vmBase.y; rest.k = 0; };
+// Boss fights: the gun shrinks toward its own corner so the floor stays clear. The buttons hold still and the reload button follows the drums.
+let rest = null;
+function bossGun() {
+  const k = Math.round(Math.min(1, game.fovB || 0) * 50) / 50; if (!rest?.r || k === rest.k) return; rest.k = k; const a = W / H, b = game.vmBase, R = rest.r; b.x = rest.x; b.y = rest.y;
+  vmCam.fov = (a < 1 ? 70 : 62) + (a < 1 ? 15 : 11) * k; vmCam.updateProjectionMatrix(); const u = Math.tan(vmCam.fov * Math.PI / 360) * .9; let r = game.reelRect(vmCam, W, H);
+  if (k) for (let i = 0; i < 4; i++) { b.y += (r.y + r.h - R.y - R.h + (a < 1 ? 12 * k : 0)) / H * u; if (a > 1) b.x -= (r.x + r.w - R.x - R.w) / W * u * a; r = game.reelRect(vmCam, W, H); }
+  ui.setReelRect?.(r, true);
+}
 let fovNow = 0;
-function fov(add) { const a = W / H, h = S.fov * Math.PI / 180, v = THREE.MathUtils.clamp(2 * Math.atan(Math.tan(h / 2) / a) * 180 / Math.PI, 58, 84) + add; if (Math.abs(v - fovNow) > .05 || camera.userData.a !== a) { fovNow = v; camera.userData.a = a; camera.fov = v; camera.updateProjectionMatrix(); } }
+function fov(add) { const a = W / H; add += (game.fovB || 0) * THREE.MathUtils.clamp(26 - a * 12, 8, 20); /* boss fights: much taller phones get much more room */ const h = S.fov * Math.PI / 180, v = THREE.MathUtils.clamp(2 * Math.atan(Math.tan(h / 2) / a) * 180 / Math.PI, 58, 84) + add; if (Math.abs(v - fovNow) > .05 || camera.userData.a !== a) { fovNow = v; camera.userData.a = a; camera.fov = v; camera.updateProjectionMatrix(); } }
 addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 120));
 
 // ------------------------------------------------------------------ menus
@@ -107,7 +115,7 @@ function frame(now) {
 function step(dt) {
   if (paused) { draw(!!game.vm); return; }
   if (screen === 'shop') { renderer.clear(); drawPreview(T); }
-  if (game.running) { game.update(dt); fov(game.fovAdd || 0); world.update(game.dt ?? dt, T); fx.update(game.dt ?? dt, camera); }
+  if (game.running) { bossGun(); game.update(dt); fov(game.fovAdd || 0); world.update(game.dt ?? dt, T); fx.update(game.dt ?? dt, camera); }
   else { world.update(dt, T); fx.update(dt, camera); if (screen !== 'game') { const p = world.playerSpawn, y = p.yaw || 0; camera.position.set(p.x + Math.cos(y) * Math.sin(T * .16) * 1.1, 1.75 + Math.sin(T * .23) * .15, p.z - Math.sin(y) * Math.sin(T * .16) * 1.1); camera.rotation.set(-.03 + Math.sin(T * .19) * .02, y + Math.sin(T * .16) * -.14, 0, 'YXZ'); fov(0); for (const c of cast) { c.s.t += dt; c.acc = (c.acc || 0) + dt; if (c.acc >= 1 / 15) { c.m.animate(c.acc, c.s); c.acc = 0; } } } }
   draw(screen === 'game' && game.running && !!game.vm);
 }
