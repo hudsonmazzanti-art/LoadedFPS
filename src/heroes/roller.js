@@ -99,13 +99,13 @@ class Roller extends Hero {
     const g = this.g, t = x + y, hard = x === y && HARD[t], P = this.point, dark = this.card('D14'), safe = g.buffs.loaded > 0, again = this.hist.at(-1) === t; this.last = [x, y]; this.hist.push(t); if (this.hist.length > 400) this.hist.shift(); const up = a.copy(at).setY(at.y + 1.2).clone();
     if (x === y && this.card('H10')) g.heal(2); if (t >= 8 && this.card('D10')) g.dumpChips(a.copy(at).setY(at.y + .5), 3, 3 + g.wave * .5);
     if (this.card('S13') && ++this.nth % 4 === 0) this.gift(at, 1); if (again && this.card('D11')) { this.gift(at, 2); if (!g.boss) this.say('Again!', PAL.mustard, a.copy(up).setY(up.y + .6)); }
-    if (P && !safe && (dark ? t === P || t === this.come : t === 7)) return this.sevenOut(up);
+    if (P && !safe && (dark ? t === P || t === this.come : t === 7)) { this.g.items.flop(true); return this.sevenOut(up); }
     this.run++; if (t === 7 && P && dark) { const two = this.come; this.win(7, at); if (two) this.win(7, at); return; }
     if (t === 7) { this.pay(2, at, 'Lucky seven!'); return; } // a seven on the first roll is a winner
     this.flavour(t, at, !!hard, r); const set = () => { g.sfx('bones_set'); if (!g.boss) this.say(hard || `Point ${t}`, PAL.mustard, up); g.fx.ring(a.copy(at).setY(at.y + .05), 2.2, PAL.mustard, .4); if (this.card('C10')) g.buffs.speed = Math.max(g.buffs.speed, 3); };
     if (!P) {
       if (t === 11) { this.pay(2, at, 'Yo-leven!'); return; }
-      if (t === 2 || t === 3 || t === 12) { if (!g.boss) this.say(NAME[t], COL[t], up); return; } // craps on the first roll: a treat, no point
+      if (t === 2 || t === 3 || t === 12) { g.items.flop(false); if (!g.boss) this.say(NAME[t], COL[t], up); return; } // craps on the first roll: a treat, no point
       this.point = t; this.ride = this.base; this.saved = false; HANDS.riding = 1; set(); return;
     }
     if (!dark && (t === P || t === this.come)) return this.win(t, at, hard);

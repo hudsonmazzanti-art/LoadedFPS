@@ -7,6 +7,7 @@ import { COMBOS, combosOf } from './index.js';
 import { Stage } from './stage.js';
 import { Prizes } from './prizes.js';
 import { Bits } from './bits.js';
+import { Wear } from './wear.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), a = V(), b = V(), c = V(), d0 = V(), UP = V(0, 1, 0);
 export const rnd = (l, h) => l + Math.random() * (h - l), clamp = (v, l, h) => Math.max(l, Math.min(h, v));
@@ -14,14 +15,14 @@ export const COL = { fire: '#f2742b', ice: '#7fd6e8', goo: '#8fc44a', zap: '#ffe
 // the numbers an item can add to. All of them start at 0 and simply add up
 export const MODS = ['dmg', 'rate', 'size', 'count', 'homing', 'bounce', 'pierce', 'split', 'chain', 'burn', 'frost', 'poison', 'blast', 'pull', 'back', 'orbit', 'crit', 'critX', 'knock', 'trailFire', 'trailGoo', 'trailIce', 'far', 'near'];
 const CAPS = { size: 3, count: 6, homing: 4, bounce: 6, pierce: 8, split: 6, chain: 6, burn: 4, frost: 4, poison: 5, blast: 4, pull: 3, crit: .6, critX: 3, knock: 4, rate: 1.2 };
-const LIM = { fliers: 40, orbs: 9, patches: 20, later: 48, sub: 9, spawn: 9, booms: 4 }; // hard limits, phones first
+const LIM = { fliers: 40, orbs: 12, patches: 20, later: 48, sub: 9, spawn: 9, booms: 4 }; // hard limits, phones first
 const SHAPE = { lucky: 'chip', sharp: 'card', roller: 'die', bingo: 'pearl' };
 
 export class Items {
   constructor(game) {
     this.g = game; this.M = this.cur = this.blank(); this.combos = []; this.st = {}; this.hooks = {}; this.fliers = []; this.patches = []; this.wells = []; this.pals = []; this.wait = []; this.auras = []; this.things = [];
     this.depth = 0; this.full = this.sub = this.spawnB = this.boomB = 0; this.t = 0; this.vol = 0; this.shots = 0; this.slow = 1; this.snds = {};
-    this.stage = new Stage(game.scene); this.prizes = new Prizes(this); this.bits = new Bits(this);
+    this.stage = new Stage(game.scene); this.prizes = new Prizes(this); this.bits = new Bits(this); this.wear = new Wear(this);
   }
   blank() { const m = { cols: [], shape: null }; for (const k of MODS) m[k] = 0; return m; }
   has(id) { return this.g.kit.set.has(id); }
@@ -35,7 +36,7 @@ export class Items {
     const g = this.g, own = g.kit.owned, now = combosOf(g.kit.set), fresh = now.filter(id => !this.combos.includes(id)); this.combos = now; const m = this.blank(), H = this.hooks = {}, list = [...own.map(id => [id, CHARMS[id]]), ...now.map(id => [id, COMBOS[id]])];
     for (const [id, it] of list) { if (!it) continue; for (const k in it.mods || {}) m[k] += it.mods[k]; if (it.col && it.shot !== false && (it.mods || it.shot)) m.cols.push(it.col); if (it.shape) m.shape = it.shape; for (const k in it.on || {}) (H[k] ||= []).push([id, it.on[k]]); }
     for (const k in CAPS) m[k] = Math.min(CAPS[k], m[k]); m.cols = [...new Set(m.cols)].slice(-6); this.M = this.cur = m; this.any = list.some(([, it]) => it.mods || it.on || it.stats); this.list = list; this.setPals();
-    if (g.stat) { const hp = g.stat.maxHp; g.recalc(); if (g.player.hp > 0) { if (g.stat.maxHp > hp) g.player.hp += g.stat.maxHp - hp; g.player.hp = Math.min(g.player.hp, g.stat.maxHp); } } this.bits.dirty = true;
+    if (g.stat) { const hp = g.stat.maxHp; g.recalc(); if (g.player.hp > 0) { if (g.stat.maxHp > hp) g.player.hp += g.stat.maxHp - hp; g.player.hp = Math.min(g.player.hp, g.stat.maxHp); } } this.bits.dirty = this.wear.dirty = true;
     if (!quiet) for (const id of fresh) { this.seen('combos', id); this.prizes.cheer(id); }
   }
   gained(id) { const it = CHARMS[id]; this.seen('items', id); this.sync(); it?.on?.gain?.(this, null, this.s(id)); }
@@ -49,8 +50,10 @@ export class Items {
   // ------------------------------------------------------------ firing
   fire(cfg, gun) { // once per trigger pull, before anything leaves the hand
     this.cur = this.M; this.k = 1; this.shots++; this.vol++; this.full = 4; if (!this.any) return;
-    this.emit('fire', { cfg, gun, n: this.shots }); if (this.cur.trailFire + this.cur.trailGoo + this.cur.trailIce) this.lay = 3; this.voice();
+    this.emit('fire', { cfg, gun, n: this.shots }); if (cfg.melee && gun.last && this.g.hero.def.id === 'lucky') this.flourish(); if (this.cur.trailFire + this.cur.trailGoo + this.cur.trailIce) this.lay = 3; this.voice();
   }
+  /** a sword has no reels to win on: every heavy swing at the end of a string is its own small gamble */
+  flourish() { this.load(); const r = Math.random(); if (r < .5) this.trick(r < .05 ? 3 : r < .17 ? 2 : 1); else this.flop(false); }
   /** you can hear what is on a shot: one quiet extra sound per shot, taking turns */
   voice() { const m = this.cur, L = []; if (m.burn) L.push(['burn', .3, 1.4]); if (m.frost) L.push(['sparkle', .3, 1.6]); if (m.poison) L.push(['drink', .25, 1.7]); if (m.chain) L.push(['shock', .22, 1.7]); if (m.blast) L.push(['explode', .2, 1.9]); if (m.size > .5) L.push(['enemy_slam', .35, .8]); if (m.count) L.push(['dash', .22, 1.6]); if (m.bounce) L.push(['pad', .2, 1.8]); if (!L.length) return; const [n, v, p] = L[this.vol % L.length]; this.snd(n, null, v, p * rnd(.94, 1.06)); }
   /** change only the shot that is being fired: I.boost({ size: 1, blast: 1 }, 3, colour) */
@@ -124,6 +127,8 @@ export class Items {
   chill(e, n) { if (e.dead || e.cfg.boss || e.ice > 0 || this.t < (e.iceCd || 0)) return; e.frost = (e.frost || 0) + n * (e.type === 'bouncer' ? .5 : 1); if (e.frost >= 1) this.freeze(e); }
   freeze(e, sec = 1.7) { if (e.dead || e.cfg.boss || e.gold > 0) return; e.ice = Math.max(e.ice || 0, sec); e.frost = 0; e.ballistic = false; e.dance = 0; this.snd('sparkle', e.pos, .5); this.snd('reel_stop', e.pos, .8, 1.9); this.g.fx.ring(a.set(e.pos.x, e.pos.y + .1, e.pos.z), e.r + .7, COL.ice, .3); this.emit('freeze', { e }); }
   mark(e, sec = 5) { e.markT = this.t + sec; }
+  /** somebody goes dizzy and spins on the spot. Not twice in a row, and never a boss */
+  stun(e, sec = 1) { if (e.dead || e.cfg.boss || e.gold > 0 || e.ice > 0 || this.t < (e.stunCd || 0)) return false; e.stunCd = this.t + sec + 1.6; e.dance = Math.max(e.dance || 0, sec); e.ballistic = false; return true; }
   /** how much harder this one is hit */
   taken(e) { return e.markT > this.t ? 1.6 : 1; }
 
@@ -145,7 +150,7 @@ export class Items {
   }
   /** a flying thing of the item layer. o: { p, d, sp, dm (final damage), q, home, bounce, pierce, life, r, shape, col, mode: fly|back|orbit, skip, depth, on(hit) } */
   shoot(o) {
-    const F = this.fliers, m = this.cur; if (this.spawnB-- <= 0 || F.length >= (this.g.lowEnd ? LIM.fliers * .7 : LIM.fliers) || !Number.isFinite(o.dm)) return null; let orb = null; if (o.mode === 'orbit') { const L = F.filter(f => f.mode === 'orbit'); if (L.length >= LIM.orbs) L[0].t = 99; orb = L.length; }
+    const F = this.fliers, m = this.cur; if (this.spawnB-- <= 0 || F.length >= (this.g.lowEnd ? LIM.fliers * .7 : LIM.fliers) || !Number.isFinite(o.dm)) return null; let orb = null; if (o.mode === 'orbit') { const L = F.filter(f => f.mode === 'orbit'); if (L.length >= LIM.orbs) (L.find(f => f.life < 30) || L[0]).t = 99; orb = L.length; }
     const f = { p: V().copy(o.p), v: V().copy(o.d).normalize().multiplyScalar(o.sp || 24), dm: o.dm, q: o.q ?? .4, fx: m, fk: 1, t: 0, life: o.life || 1.5, r: (o.r || .15) * (1 + m.size * .55), bounce: o.bounce ?? 0, pierce: o.pierce ?? 0, home: o.home || 0, shape: o.shape || this.shape(), col: o.col || this.tint(F.length), mode: o.mode || 'fly', hit: o.skip ? [o.skip] : [], depth: o.depth ?? 1, an: orb != null ? orb * 2.399 : 0, on: o.on, g: o.g || 0, spin: Math.random() * 6 }; F.push(f); return f;
   }
   /** n shots in a ring around a point */
@@ -178,10 +183,18 @@ export class Items {
   kill(e, kind, over) { if (!this.any) return; this.emit('kill', { e, kind, over, x: e.pos.x, y: e.pos.y, z: e.pos.z, p: V(e.pos.x, e.pos.y + e.h * .5, e.pos.z) }); }
   hurt(dm) { this.emit('hurt', { dm }); }
   dash() { this.emit('dash', {}); }
+  /** you slipped through an attack with a dash */
+  dodge(from) { this.emit('dodge', { from }); }
+  /** a hit is about to land. Hooks return a factor for it, 0 lets it pass */
+  guard(dm) { return this.hooks.guard ? this.mul('guard', { dm }) : 1; }
+  /** the round is won */
+  won() { this.emit('won', { w: this.g.wave }); }
   jump() { this.emit('jump', {}); }
   land(v) { this.emit('land', { v }); }
   /** the hero's own big moment: slot match, played hand, point or seven, bingo. n 1 small, 2 good, 3 huge */
   trick(n) { if (this.g.state === 'fight') this.emit('trick', { n: clamp(n | 0, 1, 3) }); }
+  /** nothing won this time. near: it was very close */
+  flop(near) { if (this.g.state === 'fight') this.emit('flop', { near: !!near }); }
   /** fresh cards, reels, dice or balls */
   load() { if (this.g.state === 'fight') this.emit('load', {}); }
   chip(v) { this.emit('chip', { v }); }
@@ -193,7 +206,7 @@ export class Items {
     const g = this.g; this.t += dt; this.sub = LIM.sub; this.spawnB = LIM.spawn; this.boomB = Math.min(LIM.booms, (this.boomB || 0) + dt * 16); this.cur = this.M; this.k = 1; this.depth = 0; const fight = g.state === 'fight' || g.state === 'clear';
     for (let i = this.wait.length - 1; i >= 0; i--) if ((this.wait[i].t -= dt) <= 0) { const w = this.wait.splice(i, 1)[0]; this.depth = 0; this.cur = this.M; w.f(); }
     this.depth = 0; this.cur = this.M; if (this.any) { this.emit('update', dt); if (!g.player.grounded) this.air = true; else if (this.air) this.air = false; }
-    this.updStatus(dt); if (this.patches.length) this.updPatches(dt); if (this.wells.length) this.updWells(dt); this.updFliers(dt); for (let i = this.things.length - 1; i >= 0; i--) { const o = this.things[i]; o.t += dt; o.m.position.copy(o.p); o.fly?.(o, dt); if (o.t >= o.T) { this.things.splice(i, 1); g.kit.free(o.prop, o.m); o.done?.(o); } } this.updPals(dt, fight); this.stage.draw(this, dt); this.auras.length = 0; this.prizes.update(dt, raw); this.bits.update(raw);
+    this.updStatus(dt); if (this.patches.length) this.updPatches(dt); if (this.wells.length) this.updWells(dt); this.updFliers(dt); for (let i = this.things.length - 1; i >= 0; i--) { const o = this.things[i]; o.t += dt; o.m.position.copy(o.p); o.fly?.(o, dt); if (o.t >= o.T) { this.things.splice(i, 1); g.kit.free(o.prop, o.m); o.done?.(o); } } this.updPals(dt, fight); this.stage.draw(this, dt); this.auras.length = 0; this.prizes.update(dt, raw); this.bits.update(raw); this.wear.update(raw);
   }
   updStatus(dt) {
     const g = this.g; this.stage.ice = 0; for (const e of [...g.enemies]) { if (e.dead) { if (e.stc) this.untint(e); continue; }
