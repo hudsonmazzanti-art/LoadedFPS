@@ -402,7 +402,7 @@ export class Kit {
           for (const [p, r, al] of [[s.a, s.r0, .42 * s.i], [s.b, s.r1, 0]]) { pos.push(p[0] + (u.x * C + v.x * S) * r, p[1] + (u.y * C + v.y * S) * r, p[2] + (u.z * C + v.z * S) * r); col.push(...s.c, al); }
           if (i < N) { const q = base + i * 2; idx.push(q, q + 1, q + 3, q, q + 3, q + 2); } } }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('aC', new THREE.BufferAttribute(new Float32Array(col), 4)); g.setIndex(idx);
-      const m = new THREE.ShaderMaterial({ vertexShader: SHAFT_V, fragmentShader: SHAFT_F, uniforms: this.uniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+      const m = new THREE.ShaderMaterial({ vertexShader: SHAFT_V, fragmentShader: SHAFT_F, uniforms: this.uniforms, forceSinglePass: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
       const mesh = new THREE.Mesh(g, m); mesh.renderOrder = 4; mesh.name = 'shafts'; this.group.add(mesh); this.geometries.push(g); this.materials.push(m); this.meshes.shafts = mesh;
     }
     bevelCache.clear(); geoCache.clear(); this.built?.();

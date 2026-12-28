@@ -41,7 +41,7 @@ export class Way {
     const N = pos.length / 3; this.n = N;
     for (let i = 0; i < 4; i++) for (const s of [-1, 1]) quad([[0, 0, 0], [s * .5, 0, .45], [s * .5, 0, .8], [0, 0, .35]], [1, 1, 1, 1]);
     const g = this.g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(col), 4)); g.setIndex(idx);
-    this.m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, polygonOffset: true, polygonOffsetFactor: -4 })); this.m.frustumCulled = false; this.m.renderOrder = 4; this.m.visible = false; this.m.name = 'way'; group.add(this.m);
+    this.m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, forceSinglePass: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, polygonOffset: true, polygonOffsetFactor: -4 })); this.m.frustumCulled = false; this.m.renderOrder = 4; this.m.visible = false; this.m.name = 'way'; group.add(this.m);
   }
   aim(G, from) { this.G = G; if (!G) return; const m = this.m; m.position.set(G.x, 0, G.z); this.s = (G.ry ? from.x - G.x : from.z - G.z) < 0 ? -1 : 1; m.rotation.y = G.ry + (this.s < 0 ? Math.PI : 0); }
   update(t, k) {

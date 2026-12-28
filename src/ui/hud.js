@@ -223,9 +223,10 @@ export function createPops(root, play) {
   };
   return api;
 }
-// Sunburst ring with an open middle, painted once then only rotated.
+// Sunburst ring with an open middle, painted once then only rotated. One jackpot shows at a time, so the picture is kept and used again.
+const burst = {};
 function rays([a, b]) {
-  const c = document.createElement('canvas'), S = c.width = c.height = 720, x = c.getContext('2d'), N = 28; x.translate(S / 2, S / 2);
+  if (burst[a]) return burst[a]; const c = burst[a] = document.createElement('canvas'), S = c.width = c.height = 720, x = c.getContext('2d'), N = 28; x.translate(S / 2, S / 2);
   for (let i = 0; i < N; i++) { const w = Math.PI / N, t = i * 2 * w, r0 = S * (i % 2 ? .2 : .235); x.fillStyle = i % 2 ? a : b; x.beginPath(); x.moveTo(Math.cos(t) * r0, Math.sin(t) * r0); x.lineTo(Math.cos(t - w * .55) * S * .5, Math.sin(t - w * .55) * S * .5); x.lineTo(Math.cos(t + w * .55) * S * .5, Math.sin(t + w * .55) * S * .5); x.closePath(); x.fill(); x.lineWidth = 4; x.strokeStyle = '#211510'; x.stroke(); }
   return c;
 }

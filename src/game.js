@@ -43,7 +43,8 @@ export class Game {
     this.shadow = new Float32Array(96 * 4);
     this.hud = { effects: { burn: 0, shock: 0, ricochet: 0, blast: 0, crit: 0 }, weapon: { id: 'snake', name: '' }, reels: [0, 1, 2].map(() => ({ pos: 0, stopped: true, symbol: 'cherry' })), hand: { name: '', mult: 1 }, cards: [] };
     this.ringPool = Array.from({ length: 6 }, () => { const m = new THREE.Mesh(new THREE.TorusGeometry(1, .035, 6, 48).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: PAL.mustard, fog: false })); m.visible = false; m.frustumCulled = false; scene.add(m); return m; });
-    this.player = { pos: V(), vel: V(), grounded: true, wall: false }; this.walk = new Walk(this); startleOn(this); this.kit = new CharmKit(this); this.items = new Items(this); this.hero = makeHero(this, 'lucky'); this.hud.charms = this.kit.owned;
+    // every field from the start: adding them later turned this into a slow object
+    this.player = { pos: V(), vel: V(), grounded: true, wall: false, hp: 100, yaw: 0, pitch: 0, dashes: 1, dashT: 0, dashCd: 0, inv: 0, coyote: 0, jumpBuf: 0, eye: 1.65, bob: 0, land: 0, stepT: 0, sway: V(), dead: false, dashBuf: 0, bx: null, bz: 0, dx: 0, dz: 0, slideT: 0, slideArm: 0, rise: 0, ey: undefined, walk: 0, lean: 0, dip: 0, deadT: 0, crouch: 0, climb: 0, climbed: false }; this.walk = new Walk(this); startleOn(this); this.kit = new CharmKit(this); this.items = new Items(this); this.hero = makeHero(this, 'lucky'); this.hud.charms = this.kit.owned;
   }
   // ----------------------------------------------------------------- run
   start() {
@@ -282,7 +283,7 @@ export class Game {
   swingAt(q, h, f, up) { swordAt(q, this.swS || 1, this.swK || 0, this.camera.aspect, h, f, up); } // the cuts themselves live in weapons/guns.js
   // the trail is the very path the edge just took
   swoosh() {
-    const N = 28, m = this._sw ||= (() => { const I = [], G = new THREE.BufferGeometry(); for (let i = 0; i < N; i++) for (let j = 0; j < 2; j++) { const a = i * 3 + j; I.push(a, a + 1, a + 3, a + 1, a + 4, a + 3); } G.setAttribute('position', new THREE.BufferAttribute(new Float32Array((N + 1) * 9), 3)); G.setAttribute('color', new THREE.BufferAttribute(new Float32Array((N + 1) * 12), 4)); G.setIndex(I); const m = new THREE.Mesh(G, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, side: THREE.DoubleSide, depthWrite: false, fog: false })); m.frustumCulled = false; m.renderOrder = 4; m.N = N; return m; })();
+    const N = 28, m = this._sw ||= (() => { const I = [], G = new THREE.BufferGeometry(); for (let i = 0; i < N; i++) for (let j = 0; j < 2; j++) { const a = i * 3 + j; I.push(a, a + 1, a + 3, a + 1, a + 4, a + 3); } G.setAttribute('position', new THREE.BufferAttribute(new Float32Array((N + 1) * 9), 3)); G.setAttribute('color', new THREE.BufferAttribute(new Float32Array((N + 1) * 12), 4)); G.setIndex(I); const m = new THREE.Mesh(G, new THREE.MeshBasicMaterial({ vertexColors: true, forceSinglePass: true, transparent: true, side: THREE.DoubleSide, depthWrite: false, fog: false })); m.frustumCulled = false; m.renderOrder = 4; m.N = N; return m; })();
     (m.col ||= new THREE.Color()).set(this.gun.last ? PAL.red : this.effColor()); m.visible = false; this.vm.root.parent?.add(m);
   }
   updSwoosh() {
@@ -439,7 +440,7 @@ export class Game {
   }
   // a painted lane from a boss to where the hit will land. It follows you, then locks (e.lockY) just before the attack
   lane(o) {
-    const P = this.lanes ||= []; let L = P.find(q => !q.m.visible); if (!L) { if (P.length > 47) return null; const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(new Float32Array(48), 3)); G.setAttribute('color', new THREE.BufferAttribute(new Float32Array(64), 4)); G.setIndex([0, 4, 8, 12].flatMap(i => [i, i + 1, i + 2, i + 1, i + 3, i + 2])); const m = new THREE.Mesh(G, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, polygonOffset: true, polygonOffsetFactor: -5 })); m.frustumCulled = false; m.renderOrder = 3; m.visible = false; this.scene.add(m); P.push(L = { m }); }
+    const P = this.lanes ||= []; let L = P.find(q => !q.m.visible); if (!L) { if (P.length > 47) return null; const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(new Float32Array(48), 3)); G.setAttribute('color', new THREE.BufferAttribute(new Float32Array(64), 4)); G.setIndex([0, 4, 8, 12].flatMap(i => [i, i + 1, i + 2, i + 1, i + 3, i + 2])); const m = new THREE.Mesh(G, new THREE.MeshBasicMaterial({ vertexColors: true, forceSinglePass: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, polygonOffset: true, polygonOffsetFactor: -5 })); m.frustumCulled = false; m.renderOrder = 3; m.visible = false; this.scene.add(m); P.push(L = { m }); }
     Object.assign(L, { at: null, off: 0, len: 14, w0: .6, w1: .6, T: 1, t: 0, keep: false, yaw: null, color: PAL.red }, o); L.m.visible = true; v1.set(0, 0, 0); (this._lc ||= new THREE.Color()).set(L.color); L.c = [this._lc.r, this._lc.g, this._lc.b]; this.poseLane(L, 0); return L;
   }
   poseLane(L, dt) {

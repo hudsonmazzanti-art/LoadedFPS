@@ -1,8 +1,9 @@
 import { drawSymbol } from '../symbols.js';
 import { STRIP } from '../config.js';
+const done = new Map(); // each symbol is painted once per size, then only copied: a jackpot rains fourteen of them
 export function symCanvas(id, px = 64, cls = 'sym') {
   const c = document.createElement('canvas'), d = Math.min(2, window.devicePixelRatio || 1); c.width = c.height = Math.round(px * d); c.className = cls;
-  c.setAttribute('aria-hidden', 'true'); drawSymbol(c.getContext('2d'), id, c.width / 2, c.height / 2, c.width * .94); return c;
+  c.setAttribute('aria-hidden', 'true'); const k = id + c.width; let m = done.get(k); if (!m) { m = document.createElement('canvas'); m.width = m.height = c.width; drawSymbol(m.getContext('2d'), id, c.width / 2, c.height / 2, c.width * .94); done.set(k, m); } c.getContext('2d').drawImage(m, 0, 0); return c;
 }
 export const putSyms = root => { for (const n of root.querySelectorAll('[data-sym]')) if (!n.firstChild) n.append(symCanvas(n.dataset.sym, +n.dataset.px || 64)); return root; };
 // Reel strip. Cells sit in reverse so a growing pos rolls the drum downwards; one spare cell each end hides the wrap.

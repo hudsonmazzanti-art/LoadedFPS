@@ -1,5 +1,13 @@
 // Work done ahead of time in small bites, so nothing stops the picture: the next room, first use of every model, shader builds.
 import * as THREE from 'three';
+/** tiny stand-ins that make the driver build every shader the items, prizes and guests use, long before the first of them shows up. [thing, seen through fog] */
+export function standIns(paper) {
+  const g = new THREE.BoxGeometry(.01, .01, .01), n = g.attributes.position.count; g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+  const g4 = g.clone(); g4.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 4), 4)); const map = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); map.needsUpdate = true;
+  const one = (m, q = g) => new THREE.Mesh(q, m), many = m => { const o = new THREE.InstancedMesh(g, m, 1); o.setColorAt(0, new THREE.Color()); return o; }, B = o => new THREE.MeshBasicMaterial(o), soft = { transparent: true, depthWrite: false, fog: false, forceSinglePass: true };
+  return [[one(paper()), true], [one(paper()), false], [many(paper()), true], [one(B({ vertexColors: true })), true], [one(B({ ...soft, vertexColors: true, side: THREE.DoubleSide }), g4), true], [one(B({ map, alphaTest: .5, fog: false })), true], [one(B({ map, alphaTest: .5, side: THREE.DoubleSide })), true], [one(B({ ...soft, map, alphaTest: .04 })), true],
+    [many(B({ ...soft, side: THREE.DoubleSide })), true], [many(B({ ...soft, side: THREE.BackSide })), true]];
+}
 export function createWarm(renderer, camera, target) {
   let big = false; const par = renderer.extensions.has('KHR_parallel_shader_compile'), jobs = [], rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }), cam = new THREE.PerspectiveCamera(75, 1, .1, 200), seen = new WeakSet();
   const stage = fog => { const s = new THREE.Scene(); if (fog) s.fog = fog; s.add(new THREE.HemisphereLight('#fff', '#000', 1), new THREE.DirectionalLight('#fff', 1)); return s; };

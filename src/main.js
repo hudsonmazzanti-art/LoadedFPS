@@ -8,7 +8,9 @@ import { createUI } from './ui.js';
 import { createFX } from './fx.js';
 import { worldSteps } from './world.js';
 import { Space } from './physics.js';
-import { createWarm } from './warm.js';
+import { createWarm, standIns } from './warm.js';
+import { paper } from './items/paper.js';
+import { bossProps } from './boss-games.js';
 import { createInput } from './input.js';
 import { createWeaponModel } from './weapons-art.js';
 import { createEnemyModel, prewarmEnemies } from './enemies-art.js';
@@ -169,7 +171,9 @@ vols(); applyQuality(); fx.setReduceFlash(S.reduceFlash); filmSet(); touchSet();
 function first() { warm.add((function* () {
   const L = Object.keys(ENEMIES), F = { fog: world.fog }; for (const t of L) { if (game.pool[t]?.length) continue; const m = createEnemyModel(t); m.reset(); yield; yield* warm.touch([m.root], F); (game.pool[t] ||= []).push(m); }
   for (const f of [['drink', 'heart', 'die'].map(k => () => createPickup(k)), ['die', 'ball', 'chip', 'card', 'laser', 'shoe'].map(k => () => createProjectile(k))].flat()) { let o = null; try { o = f(); } catch {} yield; if (o) yield* warm.touch([o], F); }
-  yield* warm.touch([fx.group || scene, game.chipMesh, ...game.ringPool], F);
+  yield* warm.touch([fx.group || scene, game.chipMesh, ...game.ringPool], F); yield* warm.touch([fx.pools.near.mesh]);
+  for (const [m, fog] of standIns(paper)) yield* warm.touch([m], fog ? F : {});
+  for (const f of bossProps(camera)) { const m = f(); yield; yield* warm.touch([m], F); }
 })()); }
 let gunsFor = ''; game.onRun = () => { warm.add((function* () { ui.wheelReady(PROG.modsFor(save, save.hero)); yield; })()); const k = save.hero + save.skin; if (k === gunsFor) return; gunsFor = k; const ids = weaponsOf(save.hero); warm.add((function* () { for (const id of ids) { const key = id + '|' + save.skin; if (!game.models[key]) { const m = createWeaponModel(id, save.skin); yield; game.models[key] ||= m; } yield* warm.touch([game.models[key].root]); } })()); };
 const boot = () => { prewarmEnemies(); title(); first(); prewarmProps(scene, () => renderer.compile(scene, camera)); const b = document.getElementById('boot'); b.dataset.done = 1; b.style.opacity = 0; setTimeout(() => b.remove(), 400); requestAnimationFrame(t => { clock = t; frame(t); }); };
