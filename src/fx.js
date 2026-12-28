@@ -67,9 +67,10 @@ export function createFX(scene, camera, { quality = 'high' } = {}) {
   const chunks = new Pool({ name: 'chunks', geometry: boxGeo, material: S.solidMaterial(time), layout: S.SOLID_LAYOUT, capacity: cap(240) });
   const paper = new Pool({ name: 'confetti', geometry: paperGeo, material: S.solidMaterial(time, 'PAPER'), layout: S.SOLID_LAYOUT, capacity: cap(480) });
   const glyphs = new Pool({ name: 'glyphs', geometry: quad, material: S.glyphMaterial(time, atlas.texture), layout: S.GLYPH_LAYOUT, capacity: 360, renderOrder: 20 });
-  const timed = [ground, beams, sprites, chips, chunks, paper, glyphs];
+  const near = new Pool({ name: 'near', geometry: quad, material: S.spriteMaterial(time, flash, false), layout: S.SPRITE_LAYOUT, capacity: 48, renderOrder: 9 }); // muzzle flashes: drawn in the gun's own scene, in viewmodel space
+  const timed = [ground, beams, sprites, chips, chunks, paper, glyphs, near];
   const all = [shadows, ...timed];
-  for (const p of all) group.add(p.mesh);
+  for (const p of all) if (p !== near) group.add(p.mesh);
 
   // ---- record writers. Each returns the offset so callers can patch optional fields.
   // sprite fields: 4-6 vel/normal, 11 alpha, 15 param, 20 rot, 21 spin, 22 drag, 23 grav, 24 mode, 25 pull, 26 max screen ratio (<0: no near fade), 27 min screen ratio
@@ -139,7 +140,8 @@ export function createFX(scene, camera, { quality = 'high' } = {}) {
   };
   for (const k in LOOKS) { const L = LOOKS[k]; L.ca = col(L.c); L.cb = col(L.d); L.dc = L.dc ? col(L.dc) : RED; }
   let LK = null, hitT = -1, hitN = 0; const PLAIN = col(PAL.cream);
-  function look(id) { LK = LOOKS[id] || null; }
+  let tip = null; const TP = new THREE.Vector3();
+  function look(id, vm) { LK = LOOKS[id] || null; tip = vm ? vm.muzzle : null; const host = vm && vm.root.parent; if (host && near.mesh.parent !== host) host.add(near.mesh); if (tip && near.count) { const x = TP.x, y = TP.y, z = TP.z, D = near.data; tip.getWorldPosition(TP); for (let i = 0, o = 0; i < near.count; i++, o += near.stride) { D[o] += TP.x - x; D[o + 1] += TP.y - y; D[o + 2] += TP.z - z; } near.mark(0, near.count); } } // the flash rides the barrel through the kick
   const mark = (L, x, y, z, delay, life, s0, s1, c, d) => { const n = L.shape === 15 && L.n < 0 ? (Math.random() * 4) | 0 : L.n; return sp(sprites, L.shape, x, y, z, delay, life, s0, s1, c, L.shape === T.PIPS ? (c === CREAM || c === PLAIN ? RED : CREAM) : d, n); };
   /** what falls out of the side of the weapon in hand. at: where, side: unit vector to the right, floor: ground height */
   function eject(id, at, side, floor = 0) {
@@ -149,7 +151,7 @@ export function createFX(scene, camera, { quality = 'high' } = {}) {
       if (k === 'scrap') { const o = sp(sprites, 15, x, y, z, 0, .42, .016, .024, Math.random() < .5 ? RED : INK, CREAM, (Math.random() * 4) | 0); move(o, vx, vy, vz, 1.5, 6); sprites.data[o + 21] = rnd(-9, 9); sprites.data[o + 25] = 0; sprites.data[o + 26] = -.05; solid(paper, x, y, z, vx * .7, vy, vz * .7, 0, .9, .055, 1, .078, CREAM, CREAM, 3.1, 0, floor); }
       else if (k === 'coin' || k === 'chip') { const o = sp(sprites, T.COIN, x, y, z, 0, .40, .020, .021, k === 'coin' ? BROWN : RED, k === 'coin' ? MUSTARD : CREAM, 0); move(o, vx, vy, vz, .6, 9); sprites.data[o + 25] = 0; sprites.data[o + 26] = -.06; }
       else if (k === 'spark') { const o = streak(x, y, z, vx * 2, vy, vz * 2, 0, .2, .05, MUSTARD, CREAM, 2, 8, .3); sprites.data[o + 25] = 0; sprites.data[o + 26] = -.1; sprites.data[o + 27] = 0; }
-      else { const s = k === 'cork' ? .034 : .020; solid(chunks, x, y, z, vx, vy, vz, 0, .8, s, s * 1.7, s, L.dc, INK, 12, .45, floor); }
+      else { const s = k === 'cork' ? .019 : .016; solid(chunks, x, y, z, vx, vy, vz, 0, .8, s, s * 1.7, s, L.dc, INK, 12, .45, floor); }
     }
   }
 
@@ -169,11 +171,11 @@ export function createFX(scene, camera, { quality = 'high' } = {}) {
     // first-person flashes sit 0.7 m from the eye; across the room they need to be bigger to read
     const dist = Math.hypot(pos.x - cam.x, pos.y - cam.y, pos.z - cam.z);
     const s = size * (0.076 + 0.03 * Math.min(dist, 14)), d = sprites.data;
-    if (LK && dist < 1.8) { // drawn for the eye behind the gun: it blooms round the barrel and never reaches the crosshair
-      const L = LK, q = (c === PLAIN) ? L.ca : c, S1 = (L.k || 1) * (.085 + .025 * Math.min(size, 1.5)), X = pos.x + dx * .05, Y = pos.y + dy * .05, Z = pos.z + dz * .05; let o = sp(sprites, T.BANG, X, Y, Z, 0, .075, S1 * .85, S1 * 1.22, q, CREAM, L.pts); d[o + 25] = 0; d[o + 26] = -.16;
-      o = mark(L, X, Y, Z, .012, .15, S1 * .35, S1 * (L.shape === T.HOOP ? 1.35 : .62), L.shape === T.HOOP ? L.cb : q, L.cb); d[o + 25] = 0; d[o + 26] = -.17; d[o + 20] = rnd(-.35, .35); if (L.shape !== T.HOOP) move(o, dx * .4 + rnd(-.5, .5), .35, dz * .4 + rnd(-.5, .5), 3, 0);
-      o = sp(sprites, T.DASHES, X, Y, Z, 0, .11, S1 * 1.0, S1 * 1.55, L.cb, CREAM, L.pts); d[o + 25] = 0; d[o + 26] = -.19;
-      if (L.puff && size > .7) for (let i = 0; i < L.puff; i++) { o = sp(sprites, T.PUFF, X, Y, Z, .03 + i * .02, .30, S1 * .25, S1 * .62, TAN, CREAM, 0); move(o, dx * 1.5 + rnd(-.5, .5), dy * 1.5 + .25, dz * 1.5 + rnd(-.5, .5), 4, 0); d[o + 25] = 0; d[o + 26] = -.12; }
+    if (LK && tip && dist < 1.8) { // drawn for the eye behind the gun: it blooms round the barrel and stays under the crosshair
+      const L = LK, q = c === PLAIN ? L.ca : c, S1 = Math.min(.088, (L.k || 1) * (.050 + .022 * Math.min(size, 1.5))), D = near.data, put = (type, life, delay, s0, s1, a, b, n, pull) => { const o = sp(near, type, TP.x, TP.y + up, TP.z - .02, delay, life, s0, s1, a, b, n); D[o + 25] = pull; D[o + 26] = -.2; return o; };
+      tip.getWorldPosition(TP); const up = Math.max(-S1 * .25, TP.z * .150 - TP.y); put(T.BANG, .075, 0, S1 * .80, S1 * 1.18, q, CREAM, L.pts, .16); put(T.DASHES, .12, 0, S1, S1 * 1.55, L.cb, CREAM, L.pts, .15);
+      const hoop = L.shape === T.HOOP; let o = put(L.shape, .17, .014, S1 * .35, S1 * (hoop ? 1.4 : .60), hoop ? L.cb : q, L.shape === T.PIPS ? (q === CREAM ? RED : CREAM) : L.cb, L.shape === 15 && L.n < 0 ? (Math.random() * 4) | 0 : L.n, .18); D[o + 20] = rnd(-.35, .35); if (!hoop) { D[o + 4] = rnd(-.6, .6); D[o + 5] = -.15; D[o + 22] = 3; }
+      if (L.puff && size > .7) for (let i = 0; i < L.puff; i++) { o = put(T.PUFF, .32, .03 + i * .02, S1 * .25, S1 * .62, TAN, CREAM, 0, .12); D[o + 4] = (i ? 1 : -1) * rnd(.25, .55); D[o + 5] = .05; D[o + 22] = 4; }
       return;
     }
     let o = sp(sprites, T.STAR, pos.x + dx * s * .3, pos.y + dy * s * .3, pos.z + dz * s * .3, 0, 0.085, s * 0.8, s * 1.25, c, CREAM, 7);
@@ -488,12 +490,12 @@ export function createFX(scene, camera, { quality = 'high' } = {}) {
   }
 
   return {
-    group, atlas, pools: { shadows, ground, beams, sprites, chips, chunks, confetti: paper, glyphs },
+    group, atlas, pools: { shadows, ground, beams, sprites, chips, chunks, confetti: paper, glyphs, near },
     look, eject, tracer, muzzle, impact, explosion, chipBurst, enemyPop, coinFountain, shockArc, fire, ring, telegraph, beam, dashLines, smoke, sparkle,
     damageNumber, text3d, confetti, setShadows, update, clear,
     setReduceFlash(on) { flash.value = on ? .45 : 1; },
     dispose() {
-      scene.remove(group);
+      scene.remove(group); near.mesh.removeFromParent();
       for (const p of all) { p.dispose(); p.mesh.material.dispose(); }
       quad.dispose(); ribbon.dispose(); chipGeo.dispose(); boxGeo.dispose(); paperGeo.dispose(); atlas.dispose();
     },

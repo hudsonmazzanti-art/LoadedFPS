@@ -22,19 +22,20 @@ export function rigMotion({ rig, p, home, st, def, id, bits, hands }) {
       idle = S.recoil > 0 || S.reload >= 0 || won || sp > 1.2 || (g && g.swapT > 0) ? 0 : idle + dt; if (idle > 5.5 && st.fi < 0) { st.fi = next; st.fk = 0; next = (next + 1) % 3; idle = 0; }
       if (st.fi >= 0) { st.fk += dt / fid[st.fi]; if (st.fk >= 1 || S.recoil > 0 || S.reload >= 0) { st.fi = -1; st.fk = 0; } }
       if (st.fired && g?.fx.eject && eject && !(g.gun.cfg.melee)) { eject.getWorldPosition(at); at.multiplyScalar(1.1).applyQuaternion(g.camera.quaternion).add(g.camera.position); to.set(1, 0, 0).applyQuaternion(g.camera.quaternion); g.fx.eject(id, at, to, P.pos.y); }
-      if (g?.fx.look) g.fx.look(id);
     },
     pose(S, dt, kick) {
       const g = S.g, P = g?.player, r = S.recoil, o = st.open, t = S.t, f0 = st.fi === 0 ? hold(st.fk, .2, .74) * calm : 0, f2 = st.fi === 2 ? st.fk : 0, joy = st.joy, win = st.win;
       // recoil: all of it on the first frame, then past the mark and back
+      const tall = g ? clamp((g.camera.aspect - .5) / .9, 0, 1) : 1, kr = .070 + .058 * tall; // a phone held upright has no room for muzzle climb: the kick goes backward instead
       const k = kick * (st.last ? 1.45 : 1) * (r > .34 ? ((r - .34) / .66) ** 1.7 : r > 0 ? -.17 * Math.sin(r / .34 * Math.PI) : 0), side = r > .34 ? st.side * (r - .34) / .66 : 0;
       let q = 0; if (P) { const up = !P.grounded; if (up && !air && P.vel.y > 3) q += 1.1; air = up; if (P.land > land + .05) q -= Math.min(2.4, 1 + P.land); land = P.land; } const sq = spr(st, 'squash', 0, 330, 13, dt, q), fall = air ? clamp(-P.vel.y * .012, -.09, .10) : 0, fl = spr(st, 'fall', fall, 150, 13, dt), dash = spr(st, 'dash', P && P.dashT > 0 ? 1 : 0, 420, 24, dt);
       const beat = Math.sin(t * 12), hop = Math.abs(beat), lift = win * (.030 + .022 * hop) + joy * .020 * hop, pump = win * ease(winT * 5) * (1 - ease((winT - .16) / .3)), fun = f2 && !slot ? hump(f2) * calm : 0; wave += (Math.min(1, win * 1.1) - wave) * Math.min(1, dt * 10);
       const bob = Math.sin(t * 1.7), near = st.lowK * Math.sin(t * 46) * .0009;
-      rig.position.set(clamp(S.bobX || 0, -1, 1) * .012 + side * .005 * kick - .014 * o - .030 * f0 + near + dash * .010, bob * .0016 + .005 * k + .022 * o - .10 * st.tick + .012 * f0 + lift + .07 * pump + .035 * fun - .10 * fl - .012 * dash - (st.dry && slot && S.reload < 0 && r <= 0 ? .008 : 0), .046 * k + .020 * o + .040 * dash + .030 * f0 - .03 * pump);
-      rig.rotation.set(.128 * k + .05 * o + Math.sin(t * 1.3) * .004 + .35 * st.tick + .10 * f0 + .22 * pump + fl * .9 + .06 * dash - .05 * joy * beat, side * .03 * kick + Math.sin(t * .9) * .003 + (def.plain ? .30 : .46) * f0, side * .060 * kick + .05 * o - .55 * st.tick * (st.tilt || 0) - .34 * f0 + .10 * beat * joy + .055 * win * Math.sin(t * 6) - .10 * dash);
+      rig.position.set(clamp(S.bobX || 0, -1, 1) * .012 + side * .005 * kick - .014 * o - .030 * f0 + near + dash * .010, bob * .0016 + (-.012 + .017 * tall) * k + .022 * o - .10 * st.tick + .012 * f0 + lift + .07 * pump + .035 * fun - .10 * fl - .012 * dash - (st.dry && slot && S.reload < 0 && r <= 0 ? .008 : 0), .058 * k + .020 * o + .040 * dash + .030 * f0 - .03 * pump);
+      rig.rotation.set(kr * k + .05 * o + Math.sin(t * 1.3) * .004 + .35 * st.tick + .10 * f0 + .22 * pump + fl * .9 + .06 * dash - .05 * joy * beat, side * .03 * kick + Math.sin(t * .9) * .003 + (def.plain ? .30 : .46) * f0, side * .060 * kick + .05 * o - .55 * st.tick * (st.tilt || 0) - .34 * f0 + .10 * beat * joy + .055 * win * Math.sin(t * 6) - .10 * dash);
       rig.scale.set(1 - .045 * sq, 1 + .07 * sq, 1 - .02 * sq + .05 * dash);
       if (S.reload >= 0) { const w = band(S.reload, .012, .06, .065, .17); rig.position.y -= .020 * w; rig.rotation.x -= .07 * w; rig.rotation.z -= .05 * w; } // the pull
+      if (g?.fx.look) g.fx.look(id, g.vm);
       if (!hands) return;
       // right hand: leaves the grip, hooks a thumb over the lever and yanks. One finger always looks after the trigger
       if (p.trig) p.trig.rotation.x = -.55 * Math.min(1, r * 1.6);
