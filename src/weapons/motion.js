@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { HOUSE } from './reels.js';
 import { spr, ease, hump, hold } from './critters.js';
 
-const clamp = (x, a, b) => x < a ? a : x > b ? b : x, ball = new THREE.Vector3(), at = new THREE.Vector3(), to = new THREE.Vector3(), QI = new THREE.Quaternion();
+const clamp = (x, a, b) => x < a ? a : x > b ? b : x, ball = new THREE.Vector3(), at = new THREE.Vector3(), to = new THREE.Vector3(), MI = new THREE.Matrix4();
 const band = (x, a, b, c, d) => ease((x - a) / (b - a)) * (1 - ease((x - c) / (d - c)));
 
 export function rigMotion({ rig, p, home, st, def, id, bits, hands }) {
@@ -37,6 +37,7 @@ export function rigMotion({ rig, p, home, st, def, id, bits, hands }) {
       if (S.reload >= 0) { const w = band(S.reload, .012, .06, .065, .17); rig.position.y -= .020 * w; rig.rotation.x -= .07 * w; rig.rotation.z -= .05 * w; } // the pull
       if (g?.fx.look) g.fx.look(id, g.vm);
       if (!hands) return;
+      if (id === 'sword' && g) { rig.updateWorldMatrix(true, false); MI.copy(rig.matrixWorld).invert(); p.lhe.position.set(-.27, -.50, .06).applyMatrix4(MI); p.rhe.position.set(.27, -.50, .06).applyMatrix4(MI); } // shoulders stay put, the hoses stretch
       // right hand: leaves the grip, hooks a thumb over the lever and yanks. One finger always looks after the trigger
       if (p.trig) p.trig.rotation.x = -.55 * Math.min(1, r * 1.6);
       if (slot && H && L) {
@@ -46,7 +47,6 @@ export function rigMotion({ rig, p, home, st, def, id, bits, hands }) {
       }
       // left hand: slides with the kick, floats off in the air, waves when the round is won
       if (p.lh && slot) { const h = home.lh, b = wave, tap = f2 ? Math.max(0, Math.sin(f2 * 30)) * hump(f2) : 0; p.lh.position.set(h.x - .085 * b, h.y + .060 * b - .018 * tap + .012 * clamp(fl * 8, 0, 1), h.z + .018 * k + .05 * b); p.lh.rotation.set(.12 * tap - .6 * b, 0, (.55 + .40 * Math.sin(t * 13)) * b); }
-      void QI;
     },
   };
 }
