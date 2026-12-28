@@ -5,7 +5,7 @@ const { FRONT, SHELL, bbox, ball, blob, lathe, cyl, torus, tube, plate, rrect, s
 const { sin, cos, abs, max, min, PI, floor, atan2, round } = Math, SKIN = '#ffdcb4';
 
 // ================================================================== WAITER: glides on skates with a tray of drinks held high
-const TX = 0.36, TY = 2.02;
+const TX = 0.56, TY = 2.0;
 const glass = (b, bone, [x, y, z], c, k = 0) => { // martini, tall one, bowl
   if (k === 0) { b.add(lathe([[0, 0], [0.075, 0.01], [0.012, 0.03], [0.012, 0.13]], 8), bone, { c: CHROME, p: [x, y, z] }); b.add(lathe([[0.012, 0.12], [0.125, 0.25, 1], [0, 0.245]], 9), bone, { c, p: [x, y, z], glow: 0.45 }); b.add(ball(0.035, 6, 4), bone, { c: '#57b45a', p: [x + 0.04, y + 0.26, z] }); }
   else if (k === 1) { b.add(lathe([[0, 0], [0.065, 0, 1], [0.085, 0.24, 1], [0, 0.235]], 9), bone, { c, p: [x, y, z], glow: 0.45 }); b.add(tube([[0, 0.1, 0], [0.05, 0.36, 0]], [0.012, 0.012], 5, false), bone, { c: RED, p: [x, y, z] }); }
@@ -15,7 +15,7 @@ export const waiter = {
   detail: 0.9,
   build(b) {
     b.bone('hips', 'base', [0, 0.78, 0]); b.bone('chest', 'hips', [0, 0.95, 0]); b.bone('tails', 'hips', [0, 0.95, -0.13]); b.bone('neck', 'chest', [0, 1.44, 0]); b.bone('head', 'neck', [0, 1.46, 0]); b.bone('skull', 'head', [0, 1.52, 0]);
-    limbs(b, { legs: { x: 0.13, y: 0.80, L: 0.66, r: 0.075, r1: 0.055, shoe: 0.135, fx: 0.15 }, arms: { on: 'chest', x: 0.25, y: 1.36, L: 0.54, r: 0.062, r1: 0.05, glove: 0.125, c: '#fff6e2' } });
+    limbs(b, { legs: { x: 0.13, y: 0.80, L: 0.66, r: 0.085, r1: 0.06, shoe: 0.15, fx: 0.15 }, arms: { on: 'chest', x: 0.25, y: 1.36, L: 0.54, r: 0.062, r1: 0.05, glove: 0.125, c: '#fff6e2' } });
     for (const s of SIDES) for (const z of [-0.09, 0.19]) b.add(cyl(0.062, 0.062, 0.17, 9, 0.012), 'ft' + s, { c: RED, p: [0.15 * SX[s], 0.0, z], r: [0, 0, PI / 2] });
     b.add(lathe([[0, 0.72], [0.17, 0.74], [0.185, 0.84], [0.165, 0.95], [0.22, 1.14], [0.275, 1.30], [0.25, 1.40], [0.10, 1.46]], 14, 1.05, 0.8), 'chest', { c: RED });
     b.add(blob(0.11, 0.22, 0.08, 0.9, 9, 6), 'chest', { cull: FRONT, c: '#fff6e2', p: [0, 1.25, 0.155], r: [-0.18, 0, 0], glow: 0.3 }); for (let i = 0; i < 3; i++) b.add(ball(0.02, 6, 4), 'chest', { cull: FRONT, c: GOLD, p: [0, 1.30 - i * 0.09, 0.245 - i * 0.008] });
@@ -31,9 +31,9 @@ export const waiter = {
     ['d0', 'd1', 'd2'].forEach((n, i) => { const p = [TX + [0, -0.18, 0.17][i], TY + 0.03, 0.06 + [0.16, -0.08, -0.10][i]]; b.bone(n, 'tray', p); glass(b, n, p, ['#ff5fa0', '#38d6c0', '#ffc23a'][i], i); });
   },
   looks: [
-    { add: (b) => { tache(b, 'skull', [0, 1.695, 0.205], 0.13); b.add(cap(0.215, 1.35, 12, 4), 'skull', { c: BLACK, p: [0, 1.835, -0.02], r: [-0.42, 0, 0], s: [1, 1.12, 1], gloss: 0.7 }); } },
-    { k: 1.05, swap: { [RED]: '#2aa79a', [SKIN]: '#c98a5c', '#f28b6b': '#a85c3a' }, add: (b) => { b.add(cap(0.215, 1.3, 12, 4), 'skull', { c: BLACK, p: [0, 1.835, -0.02], r: [-0.4, 0, 0], s: [1, 1.12, 1] }); b.add(blob(0.13, 0.12, 0.17, 0.9, 9, 6), 'skull', { c: BLACK, p: [0, 2.09, 0.06], r: [-0.3, 0, 0], gloss: 0.6 }); b.add(plate([[-0.05, 1.60], [0.05, 1.60], [0, 1.49]], 0.03, 0.012), 'skull', { c: BLACK, p: [0, 0, 0.17] }); } },
-    { k: 0.94, swap: { [RED]: '#e0567c' }, add: (b) => { hat.fez(b, 'skull', [0, 2.03, -0.01], 0.17, { c: '#e0567c' }); tache(b, 'skull', [0, 1.695, 0.205], 0.12, '#d9822e', -0.6); b.pair(blob(0.06, 0.12, 0.09, 0.9, 7, 5), 'skull', { c: '#d9822e', p: [0.195, 1.86, -0.02] }); } },
+    { k: 1.06, add: (b) => { tache(b, 'skull', [0, 1.695, 0.205], 0.13); b.add(cap(0.215, 1.35, 12, 4), 'skull', { c: BLACK, p: [0, 1.835, -0.02], r: [-0.42, 0, 0], s: [1, 1.12, 1], gloss: 0.7 }); } },
+    { k: 1.1, swap: { [RED]: '#2aa79a', [SKIN]: '#c98a5c', '#f28b6b': '#a85c3a' }, add: (b) => { b.add(cap(0.215, 1.3, 12, 4), 'skull', { c: BLACK, p: [0, 1.835, -0.02], r: [-0.4, 0, 0], s: [1, 1.12, 1] }); b.add(blob(0.13, 0.12, 0.17, 0.9, 9, 6), 'skull', { c: BLACK, p: [0, 2.09, 0.06], r: [-0.3, 0, 0], gloss: 0.6 }); b.add(plate([[-0.05, 1.60], [0.05, 1.60], [0, 1.49]], 0.03, 0.012), 'skull', { c: BLACK, p: [0, 0, 0.17] }); } },
+    { k: 1.0, swap: { [RED]: '#e0567c' }, add: (b) => { hat.fez(b, 'skull', [0, 2.03, -0.01], 0.17, { c: '#e0567c' }); tache(b, 'skull', [0, 1.695, 0.205], 0.12, '#d9822e', -0.6); b.pair(blob(0.06, 0.12, 0.09, 0.9, 7, 5), 'skull', { c: '#d9822e', p: [0.195, 1.86, -0.02] }); } },
   ],
   muzzle: ['tray', TX, TY + 0.15, 0.1], dip: 0.03,
   init(st) { st.a = newSpring(); st.b = newSpring(); st.d = 0; }, reset(st) { st.a.fill(0); st.b.fill(0); st.d = 0; },
@@ -48,7 +48,7 @@ export const waiter = {
     // tray: carried on the left hand, tips with the glide, never spills until the end
     const bob = sin(t * 2.4) * 0.015 + abs(sin(ph)) * 0.03 * m, up = W * 0.14 - h * 0.06, sc = st.scare * (1 - fl), tip = bounceOut(ramp(D, 0.1, 0.7));
     r.P('tray', sway * -0.9 + D * 0.5, bob + up + (1 - sp) * 0.4 + sin(t * 22) * 0.012 * sc + st.boo * 0.25 + sin(ramp(D, 0, 0.7) * PI) * 0.5 - tip * (TY - 0.05), lean * 0.5 + h * 0.12 + D * 0.4); r.R('tray', sin(t * 19) * 0.09 * sc + D * 0.4, 0, sway * 0.6 + sin(t * 23) * 0.09 * sc + st.hurt * 0.15 + D * 5);
-    arm(r, 'L', 2.95 - fl * 2, 0.12 + W * 0.05 + fl * 0.7, 0, 0.30 + W * -0.1 + sin(t * 2.4) * 0.05); r.R('haL', -1.4 * (1 - fl), 0, 0);
+    arm(r, 'L', 2.95 - fl * 2, 0.42 + W * 0.05 + fl * 0.7, 0, 0.30 + W * -0.1 + sin(t * 2.4) * 0.05); r.R('haL', -1.4 * (1 - fl), 0, 0);
     arm(r, 'R', 0.25 + W * 2.3 + h * 1.2 + sc * 0.6 - sin(ph) * 0.35 * m + st.boo * 1.8, 0.35 + W * 0.3 + fl * 0.9 + sc * 0.2, 0, 1.0 - h * 0.9 - fl * 0.6 + st.joy * 0.8);
     for (let i = 0; i < 3; i++) { const n = 'd' + i; r.P(n, D * sin(i * 2.1) * 0.6, abs(sin(t * 3 + i)) * 0.012 + st.boo * 0.12 + sin(ramp(D, 0.02, 0.8) * PI) * (0.5 + i * 0.2), D * cos(i * 2.1) * 0.5); r.R(n, D * 5, 0, D * (i - 1) * 4 + sin(t * 25 + i) * 0.14 * sc); }
     r.S('d0', 1 + W * 0.5, 1 + W * 0.5, 1 + W * 0.5); if (A) r.hide('d0', 0); r.setRate('d0', 40);
@@ -99,9 +99,10 @@ export const shark = {
   detail: 0.95,
   build(b) {
     b.bone('mound', 'base', [0, 0, 0]); b.bone('fin', 'mound', [0, 0.08, -0.05]); b.bone('body', 'base', [0, 0.45, 0]); b.bone('head', 'body', [0, 0.45, 0.30]); b.bone('jaw', 'head', [0, 0.36, 0.45]); b.bone('tl', 'body', [0, 0.46, -0.55]); b.bone('tl2', 'tl', [0, 0.48, -0.95]);
-    b.add(lathe([[0.98, 0.0], [0.80, 0.03], [0.62, 0.10], [0.45, 0.23], [0.22, 0.32], [0, 0.345]], 18, 0.82, 1.25), 'mound', { fc: (x, y, z) => { const q = Math.hypot(x / 0.82, z / 1.25); return (floor(q * 7 + atan2(x, z) * 0.0) % 2) ? '#c5402c' : '#e8602f'; } });
-    b.add(plate(rrect(0.60, 0.84, 0.09), 0.05, 0.012, 2), 'fin', { c: '#fffaf0', p: [0, 0.50, -0.05], r: [0.30, PI / 2, 0], order: 'YXZ', glow: 0.35 });
-    for (const s of [1, -1]) { b.add(plate(suit('spade', 0.40), 0.01, 0, 3), 'fin', { cull: FRONT, c: BLACK, flat: true, p: [s * 0.044, 0.54, -0.05], r: [0.30 * 0, s * PI / 2, 0], glow: 0.2 }); b.add(plate([[-0.06, 0], [0.06, 0], [0, 0.12]], 0.01), 'fin', { cull: FRONT, c: BLACK, p: [s * 0.044, 0.31, -0.05], r: [0, s * PI / 2, 0] }); }
+    [[1.02, 0, 0.86, 0.03], [0.86, 0.03, 0.66, 0.10], [0.66, 0.10, 0.47, 0.23], [0.47, 0.23, 0.24, 0.32], [0.24, 0.32, 0, 0.345]].forEach(([r0, y0, r1, y1], i) => b.add(lathe([[r0, y0], [r1, y1]], 18, 0.82, 1.2), 'mound', { c: i % 2 ? '#f0a03c' : '#a8261c' }));
+    const FY = PI / 4.6, q = (x, y, z) => [x * cos(FY) + z * sin(FY), y, -x * sin(FY) + z * cos(FY)]; // an ace stands for the fin, turned so it reads from the front and from the side
+    b.add(plate(rrect(0.62, 0.88, 0.09), 0.05, 0.012, 2), 'fin', { c: '#fffaf0', p: [0, 0.50, 0], r: [0, FY, 0], glow: 0.4 });
+    for (const s of [1, -1]) { const r = [0, FY + (s < 0 ? PI : 0), 0]; b.add(plate(suit('spade', 0.42), 0.01, 0, 3), 'fin', { cull: FRONT, c: BLACK, flat: true, p: q(0, 0.62, s * 0.044), r, glow: 0.2 }); b.add(plate([[-0.06, 0], [0.06, 0], [0, 0.14]], 0.01), 'fin', { cull: FRONT, c: BLACK, p: q(0, 0.38, s * 0.044), r }); }
     const two = (x, y, z, nx, ny) => (ny < -0.15 ? SB : SH);
     b.add(blob(0.36, 0.35, 0.62, 0.88, 16, 11), 'body', { fc: two, p: [0, 0.47, -0.12] });
     b.add(tube([[0, 0.47, -0.45], [0, 0.48, -0.75], [0, 0.50, -1.02]], [0.27, 0.17, 0.09], 10, false), 'tl', { c: SH, w: (t) => ['tl', 'tl2', smooth(t / 2)] });
@@ -138,7 +139,7 @@ export const shark = {
 export const WEDGE = ['red', 'gold', 'red', 'green', 'red', 'gold'], WCOL = { red: '#e0382a', gold: '#f5bb3d', green: '#27b36a' };
 const WY = 1.22, WR = 0.74;
 export const wheelie = {
-  detail: 1,
+  detail: 0.94,
   build(b) {
     b.bone('torso', 'base', [0, 0.40, 0]); b.bone('head', 'torso', [0, WY, 0]); b.bone('disc', 'head', [0, WY, 0.10]); b.bone('hub', 'head', [0, WY, 0.16]); b.bone('ptr', 'head', [0, WY + WR + 0.10, 0.12]);
     limbs(b, { legs: { x: 0.24, y: 0.46, L: 0.34, r: 0.07, shoe: 0.17, fx: 0.27 }, arms: { on: 'head', x: WR + 0.06, y: WY - 0.10, L: 0.48, r: 0.055, glove: 0.16 } });

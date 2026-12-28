@@ -35,6 +35,7 @@ export function createHud(root, play) {
   // pooled hit markers and hurt arcs
   const hits = Array.from({ length: 5 }, () => { const n = el('<svg class="hitm" viewBox="-30 -30 60 60"><path d="M-24-24L-10-10M24-24L10-10M-24 24L-10 10M24 24L10 10"/></svg>'); q('.h-hits').append(n); return n; });
   const hurts = Array.from({ length: 5 }, () => { const n = el('<svg class="hurta" viewBox="-100 -100 200 200"><path d="M-52-76Q0-110 52-76L40-62Q0-88-40-62z"/></svg>'); q('.h-hurt').append(n); return n; });
+  const warns = Array.from({ length: 3 }, () => { const n = el('<svg class="warna" viewBox="-100 -100 200 200"><path d="M0-97L15-72H-15z"/><path d="M-3-92h6l-1 10h-4z" class="i"/><circle cy="-78" r="2.6" class="i"/></svg>'); q('.h-hurt').append(n); return n; });
   let hi = 0, ui = 0, pot = 0, dashEls = [], tDash = null, touch = null, lagHp = 1, lagBoss = 1, last = 0;
   const set = (k, v) => c[k] !== v && ((c[k] = v), true);
   const sx = (n, k, v) => { v = Math.max(0, Math.min(1, v || 0)); v = Math.round(v * 250) / 250; if (set(k, v)) n.style.transform = `scaleX(${v})`; };
@@ -70,6 +71,7 @@ export function createHud(root, play) {
     const sp = Math.round(Math.max(4, s.spread || 0)); if (set('spr', sp)) for (let i = 0; i < 4; i++) E.ticks[i].style.transform = `rotate(${i * 90}deg) translateY(${-sp}px)`;
     const pr = s.prompt || ''; if (set('prompt', pr)) { if (pr) { E.prompt.textContent = pr; anim(E.prompt, [{ transform: 'translateY(8px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 220); } hud.classList.toggle('prompting', !!pr); }
     const cu = !!(s.canUse ?? pr); if (set('cu', cu)) touch?.classList.toggle('can-use', cu);
+    if (s.warn) for (let i = 0; i < 3; i++) { const w = s.warn[i], n = warns[i]; if (set('wo' + i, w.on)) n.classList.toggle('on', !!w.on); if (w.on && set('wa' + i, Math.round(w.a * 40) / 40)) n.style.transform = `rotate(${c['wa' + i]}rad)`; }
     const wy = s.way?.on ? `translate(${Math.round((s.way.x * .5 + .5) * innerWidth)}px,${Math.round((.5 - s.way.y * .5) * innerHeight)}px) rotate(${Math.round(s.way.a * 57.3)}deg)` : ''; if (set('way', wy)) { E.way.style.visibility = wy ? 'visible' : 'hidden'; if (wy) E.way.style.transform = wy; }
     // reels
     for (let i = 0; i < 3; i++) {

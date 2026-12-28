@@ -1,6 +1,7 @@
 // Enemy brains. Each brain is a small state machine: move -> windup (always readable) -> attack -> recover.
 import * as THREE from 'three';
 import { PAL, ENEMIES } from './config.js';
+import { guests, reactions } from './foes.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const a = V(), b = V(), c = V();
 const rnd = (l, h) => l + Math.random() * (h - l);
@@ -34,10 +35,10 @@ function keepRange(e, g, speed, dt, near, far) {
 }
 const chest = (g, out) => out.copy(g.player.pos).setY(g.player.pos.y + 1.15);
 function throwFan(e, g, kind, n, arc, speed, dmg, lead = .25, yaw = null) {
-  e.model.muzzle.getWorldPosition(b); chest(g, c);
+  e.model.muzzle.getWorldPosition(b); chest(g, c); g.by = e;
   c.addScaledVector(g.player.vel, lead * b.distanceTo(c) / speed); if (!g.player.grounded) c.y = Math.max(.9, c.y - g.player.vel.y * .1);
   c.sub(b).normalize(); const y0 = yaw ?? Math.atan2(c.x, c.z), h = Math.hypot(c.x, c.z);
-  for (let i = 0; i < n; i++) { const y = y0 + (n > 1 ? (i / (n - 1) - .5) * arc : 0); a.set(Math.sin(y) * h, c.y, Math.cos(y) * h).multiplyScalar(speed); g.enemyShot(kind, b, a, dmg); }
+  for (let i = 0; i < n; i++) { const y = y0 + (n > 1 ? (i / (n - 1) - .5) * arc : 0); a.set(Math.sin(y) * h, c.y, Math.cos(y) * h).multiplyScalar(speed); g.enemyShot(kind, b, a, dmg); } g.by = null;
 }
 function radial(e, g, kind, n, off, speed, dmg, y = 1) {
   for (let i = 0; i < n; i++) { const q = off + i / n * Math.PI * 2; b.set(e.pos.x + Math.sin(q) * (e.r + .3), e.pos.y + y, e.pos.z + Math.cos(q) * (e.r + .3)); a.set(Math.sin(q) * speed, 0, Math.cos(q) * speed); g.enemyShot(kind, b, a, dmg); }
@@ -76,7 +77,7 @@ const B = {
     else if (e.mode === 'windup') { walk(e, g, 0, dt, 0, 0); face(e, g.player.pos.x, g.player.pos.z, dt, 14);
       if (e.st >= e.stT) { const T = .62; a.copy(g.player.pos).addScaledVector(g.player.vel, .22); setMode(e, 'attack', T); const m = Math.min(1, 8 / (Math.hypot(a.x - e.pos.x, a.z - e.pos.z) || 1));
         e.vel.set((a.x - e.pos.x) * m / T, .5 * g.gravity * T, (a.z - e.pos.z) * m / T); e.grounded = false; e.ballistic = true; g.fx.telegraph(e.pos.x + e.vel.x * T, e.pos.z + e.vel.z * T, 2.5, T); g.sfx('enemy_jump', e.pos); } }
-    else { e.roll += dt * 14; if ((e.grounded && e.st > .15) || e.st > 1.4) { e.ballistic = false; g.killEnemy(e, 'self'); } }
+    else { e.roll += dt * 14; if ((e.grounded && e.st > .15) || e.st > 1.4) { e.ballistic = false; g.killEnemy(e, e.turned ? 'normal' : 'self'); } }
     e.s.data.roll = e.roll;
   },
   eye(e, g, dt, d) {
@@ -212,13 +213,17 @@ B.house = (e, g, dt, d) => { const pl = g.player.pos, all = g.show?.allIn, busy 
       walk(e, g, 0, dt, 0, 0); if (!e.n) { e.n = 1; g.sfx('enemy_laser', e.pos, 1, .6); } const w = 1.25 - e.st / e.stT; e.beamT = (e.beamT || 0) - dt; const draw = e.beamT <= 0; if (draw) e.beamT = .045;
       for (const s of [-1, 1]) { const y = e.y0 + w * s; b.set(e.pos.x, e.pos.y + e.cfg.head.y * e.k, e.pos.z); const l = Math.max(5, d); c.set(b.x + Math.sin(y) * l, .7, b.z + Math.cos(y) * l); a.copy(c).sub(b).normalize(); const hit = g.space.ray(b.x, b.y, b.z, a.x, a.y, a.z, 45), wall = hit.t; if (draw) g.fx.beam(b, c.set(hit.x, hit.y, hit.z), PAL.red, .1, 2.2); chest(g, c).sub(b); const t = c.dot(a); if (t > 0 && t < wall + .6) { c.addScaledVector(a, -t); if (Math.hypot(c.x, c.z) < .55 && Math.abs(c.y) < 1) g.hurtPlayer(e.dmg, e.pos, .8); } } },
   }); };
+Object.assign(B, guests({ setMode, face, walk, chase, keepRange, throwFan, radial, slam, chest, angDiff }));
+const TELL = { stacker: 'foe_hup', dealer: 'foe_riffle', joker: 'foe_riffle', dicer: 'foe_fuse' }; // everyone says something before they swing
 export function think(e, g, dt) {
-  const p = g.player.pos; e.st += dt; e.cd -= dt;
+  const p = g.player.pos, was = e.mode; e.st += dt; e.cd -= dt;
   e.seenT -= dt; if (e.seenT < 0) { e.seenT = .18 + Math.random() * .08; e.seen = g.space.los(e.pos.x, e.pos.y + e.h * .75, e.pos.z, p.x, p.y + 1.4, p.z); }
   const d = Math.hypot(p.x - e.pos.x, p.z - e.pos.z) || .01; e.dy = Math.abs(p.y - e.pos.y); e.d = d;
+  if (!e.cfg.boss && reactions(e, g, dt)) return;
   const T0 = g.show?.game, hush = T0?.quiet && (e.cfg.boss || !g.show.final);
   if (e.open > 0) { walk(e, g, 0, dt, 0, 0); e.cd = 1; if (e.mode !== 'move') setMode(e, 'move', 1); } // knocked silly
   else if (hush && e.mode === 'move' && !(g.show.final && g.show.kind === 'pads')) { e.cd = Math.max(e.cd, .5); if (e.cfg.boss) { if (d < 7) keepRange(e, g, e.speed, dt, 7, 30); else walk(e, g, 0, dt, 0, 0); face(e, p.x, p.z, dt, 5); } else B[e.type](e, g, dt, d); } // your turn: nobody starts anything
   else { if (e.cfg.boss && g.show?.state === 'game' && T0?.quiet === undefined) e.cd += dt * .5; B[e.type](e, g, dt, d); } // one hand on the cards: attacks come slower during a game
+  if (!e.cfg.boss && e.mode === 'windup' && was !== 'windup') { const s = TELL[e.type]; if (s) { if (g.offView(e)) e.stT *= 1.35; g.sfx(s, e.pos, g.offView(e) ? 1 : .6); } } // behind you: louder and slower
   for (let i = e.rings.length - 1; i >= 0; i--) { const q = e.rings[i]; q.r += dt * 8.5; g.drawRing(q); const l = Math.hypot(p.x - q.x, p.z - q.z); if (!q.hit && Math.abs(l - q.r) < .4 && p.y < .3) { q.hit = true; g.hurtPlayer(e.dmg * .7, e.pos, .8); } if (q.r > 17) { g.dropRing(q); e.rings.splice(i, 1); } }
 }
