@@ -11,7 +11,7 @@ import { BossShow } from './boss-games.js';
 import { CharmKit } from './charm-kit.js';
 import { CHARMS, rollCharms, tableAfter, prizeFor } from './charms.js';
 import { createEnemyModel } from './enemies-art.js';
-import { SWING, swing } from './weapons/guns.js';
+import { SWING, swing, swordAt } from './weapons/guns.js';
 import { viewPose, createWeaponModel, createPickup, createProjectile, getChipInstanced } from './weapons-art.js';
 
 import { makeHero, weaponsOf } from './heroes/index.js';
@@ -258,7 +258,7 @@ export class Game {
   reach(c) { return c.melee * (this.kit.has('triple') ? 1.25 : 1); }
   inSweep(e, c, wide = -.12) { const o = this.camera.position, p = this.player, dx = e.pos.x - o.x, dz = e.pos.z - o.z, l = Math.hypot(dx, dz) || .01, dy = e.pos.y + e.h * .5 - o.y; if (l - e.r > this.reach(c) || Math.abs(dy) - e.h * .5 > 3 || (l > e.r + .9 && (dx * -Math.sin(p.yaw) + dz * -Math.cos(p.yaw)) / l < wide)) return 0; return this.space.los(o.x, o.y, o.z, e.pos.x - dx / l * Math.min(e.r, l), Math.max(.4, Math.min(o.y, e.pos.y + e.h * .7)), e.pos.z - dz / l * Math.min(e.r, l)) ? l : 0; }
   slashes(c, g) { // the blade lands when it crosses the middle of the screen
-    const f = g.first, l = g.last, x = this.lastSw, paid = this.buffs.loaded <= 0 && !this.echoing; this.lastSw = false; this.swS = -(this.swS || 1); this.swoosh();
+    const f = g.first, l = g.last, x = this.lastSw, paid = this.buffs.loaded <= 0 && !this.echoing; this.lastSw = false; this.swS = -(this.swS || 1); this.swK = l && paid ? 4 : (this.swN = ((this.swN ?? -1) + 1) % 4); this.swoosh();
     this.after(SWING.hit / (SWING.rate * this.stat.rate), () => { if (!this.running || this.player.dead || this.gun !== g) return; const F = g.first, L = g.last; g.first = f; g.last = l; { const q = this.swS; this.vmPunch(-q * 1.5, -.5, -.2, -.7, q * 1.8, q * 2.6); this.kickY = (this.kickY || 0) + q * .012; } const n = this.cleave(l && paid ? c.heavy ||= { ...c, dmg: c.dmg * 2 } : c, g); g.first = F; if (l && paid && n) { this.addShake(.5); this.fx.ring(this.front(v1, 3), 4, PAL.mustard, .35); } g.last = L;
       if (x) this.kit.boom(this.front(V(), 3).setY(this.player.pos.y + 1), 4.6, 190, PAL.mustard); if (!n && paid && this.kit.has('bounce') && !this.reloading && g.ammo < g.max) { g.ammo++; this.sfx('pad', null, .4, 1.4); } }); // Rubber check: a swing at nothing is free
   }
@@ -271,8 +271,7 @@ export class Game {
     if (n) { this.hitstop = Math.max(this.hitstop, .06); this.addShake(.5); this.sfx('sword_hit', null, 1, rnd(.92, 1.04)); }
     return n + cut + (best ? 1 : 0);
   }
-  // where the greatsword is at swing position q, in viewmodel space: hands in h, along the blade in f, its flat side in up
-  swingAt(q, h, f, up) { const s = this.swS || 1, t = clamp(this.camera.aspect / 1.5, .55, 1), a = q * s * (.55 + .77 * t); f.set(Math.sin(a), .16 + .20 * q, -Math.cos(a)).normalize(); h.set(q * s * .17 * t + .02, -.235 + .05 * q - .05 * (1 - t) / .45, -.46 - .20 * (1 - t) / .45); up.set(0, .80, .60); up.addScaledVector(f, -up.dot(f)).normalize(); }
+  swingAt(q, h, f, up) { swordAt(q, this.swS || 1, this.swK || 0, this.camera.aspect, h, f, up); } // the cuts themselves live in weapons/guns.js
   // the trail is the very path the edge just took
   swoosh() {
     const N = 28, m = this._sw ||= (() => { const I = [], G = new THREE.BufferGeometry(); for (let i = 0; i < N; i++) for (let j = 0; j < 2; j++) { const a = i * 3 + j; I.push(a, a + 1, a + 3, a + 1, a + 4, a + 3); } G.setAttribute('position', new THREE.BufferAttribute(new Float32Array((N + 1) * 9), 3)); G.setAttribute('color', new THREE.BufferAttribute(new Float32Array((N + 1) * 12), 4)); G.setIndex(I); const m = new THREE.Mesh(G, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, side: THREE.DoubleSide, depthWrite: false, fog: false })); m.frustumCulled = false; m.renderOrder = 4; m.N = N; return m; })();
@@ -550,7 +549,7 @@ export class Game {
     this.fovB = (this.fovB || 0) + ((this.boss && !this.boss.dead ? 1.01 : 0) - (this.fovB || 0)) * Math.min(1, raw * 1.6); this.fovL = ease(this.fovL || 0, this.buffs.loaded > 0 ? 5 : 0, 6); this.fovAdd = this.fovS + this.fovL;
     this.poseVM(raw, { lx, ly, side, fwd, sp: v }); const r = this.vm.root;
     if (g.cfg.melee && this.recoil > 0) { const w = swing(1 - this.recoil), h = this._sh ||= V(), f = this._sf ||= V(), up = this._su ||= V(), M = this._sm ||= new THREE.Matrix4(), Q = this._sq ||= new THREE.Quaternion(); this.swingAt(w.q, h, f, up); f.negate(); M.makeBasis(v1.crossVectors(up, f).normalize(), up, f); r.quaternion.slerp(Q.setFromRotationMatrix(M), w.env); r.position.lerp(h, w.env); } if (g.cfg.melee && this.recoil > 0) { const u = 1 - this.recoil, f = Math.sin(clamp((u - .42) / .58, 0, 1) * Math.PI), S = this._spr; r.position.x += S.x[0] * .8 - (this.swS || 1) * .035 * f; r.position.y -= .045 * f; r.rotation.z += S.x[5] * .8; }
-    const a = this._as ||= {}; a.t = this.time; a.recoil = this.recoil; a.reload = this.reloading ? Math.min(1, this.rlT / 1.6 * this.rlSpeed) : -1; a.bobX = 0; a.bobY = 0; a.ammo = g.ammo / g.max; a.loaded = this.buffs.loaded > 0; this.vm.animate(dt, a);
+    const a = this._as ||= {}; a.t = this.time; a.recoil = this.recoil; a.reload = this.reloading ? Math.min(1, this.rlT / 1.6 * this.rlSpeed) : -1; a.bobX = 0; a.bobY = 0; a.ammo = g.ammo / g.max; a.loaded = this.buffs.loaded > 0; a.g = this; this.vm.animate(dt, a);
   }
   // ---- the thing in your hands hangs on six damped springs. Every hero's weapon gets this for free.
   // punch: sudden velocity on x, y, z (hands) and pitch, yaw, roll. Units are roughly "metres per second" for the hands

@@ -25,12 +25,12 @@ function grid(n, cols, vw, vh, fn) { const rows = Math.ceil(n / cols); r.setSize
 function obj(sc, o, vx, vy, vw, vh, p, look, fov = 30) { sc.add(o); cam.fov = fov; cam.aspect = vw / vh; cam.position.set(...p); cam.lookAt(...look); cam.updateProjectionMatrix(); r.setViewport(vx, vy, vw, vh); r.setScissor(vx, vy, vw, vh); r.setScissorTest(true); r.render(sc, cam); sc.remove(o); }
 const X = window.X = {
   info,
-  portrait: (o) => grid(6, 6, 390, 844, (sc, i, x, y) => view(sc, 0, WEAPON_IDS[i], 'house', x, y, 390, 844, o)),
-  land: (o) => grid(6, 2, 844, 390, (sc, i, x, y) => view(sc, 0, WEAPON_IDS[i], 'house', x, y, 844, 390, o)),
+  portrait: (o) => grid(10, 10, 390, 844, (sc, i, x, y) => view(sc, 0, WEAPON_IDS[i], 'house', x, y, 390, 844, o)),
+  land: (o) => grid(10, 4, 844, 390, (sc, i, x, y) => view(sc, 0, WEAPON_IDS[i], 'house', x, y, 844, 390, o)),
   one: (id, skin, w, h, o) => { r.setSize(w, h); view(scene(), 0, id, skin, 0, 0, w, h, o); },
   states: (id, w, h) => { const q = [{}, { s: { recoil: 1 } }, { s: { recoil: .6 } }, { s: { recoil: .25, ammo: .5 } }, { s: { reload: .05 }, spin: 1 }, { s: { reload: .3 }, spin: 1 }, { s: { reload: .6 }, spin: 1 }, { s: { loaded: true }, reels: [10, 10, 10], glow: ['#ff3b5c', '#ff3b5c', '#ff3b5c'] }]; grid(8, 4, w, h, (sc, i, x, y) => view(sc, 0, id, 'house', x, y, w, h, q[i])); },
   skins: (id, n0) => { const k = Object.keys(SKINS); grid(12, 4, 480, 400, (sc, i, x, y) => obj(sc, W.createPickup('gun_' + (id || WEAPON_IDS[i % 6]), k[i]), x, y, 480, 400, [-1.1, .75, 1.6], [0, 0, 0], 32)); },
-  side: (back) => grid(6, 3, 700, 420, (sc, i, x, y) => obj(sc, W.createPickup('gun_' + WEAPON_IDS[i]), x, y, 700, 420, back ? [1.5, .7, 1.5] : [-1.0, .45, 1.9], [0, 0, 0], 29)),
+  side: (back) => grid(10, 4, 700, 420, (sc, i, x, y) => obj(sc, W.createPickup('gun_' + WEAPON_IDS[i]), x, y, 700, 420, back ? [1.5, .7, 1.5] : [-1.0, .45, 1.9], [0, 0, 0], 29)),
   props: () => { const L = [['p', 'drink'], ['p', 'die'], ['j', 'card'], ['j', 'chip'], ['j', 'laser'], ['j', 'die'], ['j', 'ball'], ['j', 'coin']]; grid(8, 4, 420, 420, (sc, i, x, y) => { const [k, n] = L[i], o = k === 'p' ? W.createPickup(n) : W.createProjectile(n); const d = k === 'p' ? 1 : .55; obj(sc, o, x, y, 420, 420, [.9 * d, (n === 'drink' ? .75 : .8) * d, 1.5 * d], [0, n === 'drink' ? .29 : 0, 0], 28); }); },
   chips: () => { r.setSize(900, 500); const sc = scene(), m = W.getChipInstanced(200), M = new THREE.Matrix4(), C = new THREE.Color(), cs = ['#d8321f', '#0fa3a0', '#f3b63a', '#0c6b52', '#ff7fa5', '#1d0f0c']; let n = 0; for (let i = 0; i < 6; i++) for (let j = 0; j < 4 + i; j++) { M.makeRotationY(j * 1.3).setPosition((i - 2.5) * .34, .02 + j * .042, 0); m.setMatrixAt(n, M); m.setColorAt(n++, C.set(cs[i])); } m.count = n; info.chipTris = m.geometry.attributes.position.count / 3; obj(sc, m, 0, 0, 900, 500, [0, 1.3, 2.4], [0, .15, 0], 40); },
   // Numeric reel check: for each integer pos find the strip cell under the payline ray from the eye

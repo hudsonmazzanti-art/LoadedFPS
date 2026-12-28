@@ -1,7 +1,7 @@
 // The signature: three physical slot drums in a housing, payline aimed at the player's eye.
 import * as THREE from 'three';
 import { getStripTexture } from './skins.js';
-import { shared, lathe, xf, plate, rrShape, box, ball, hardBox } from './kit.js';
+import { shared, lathe, xf, plate, rrShape, ball, hardBox, hose } from './kit.js';
 
 export const DRUM_R = .05, DRUM_W = .049, PITCH = .0525, CELL_H = .046, CELL_ANG = CELL_H / DRUM_R;
 export const HOUSE = { x: 0, y: .052, z: .012, tilt: .30, yaw: -.12 };
@@ -65,13 +65,13 @@ export function buildHousing(K, part, style) {
   // dark well behind the window lip so no daylight leaks past the drums
   for (const s of [-1, 1]) K.add(part, put(xf(hardBox(.003, .086, .05), s * .0812, 0, .004)), 'ink');
   // brass dividers ride between the drums
-  for (const s of [-1, 1]) K.add(part, put(xf(xf(lathe([[.040, .0014], [.0535, .0014], [.0535, -.0014], [.040, -.0014]], 14, .5, 0, Math.PI), 0, 0, 0, 0, Math.PI / 2, 0), s * PITCH / 2, 0, 0, Math.PI)), 'brass');
+  for (const s of [-1, 1]) K.add(part, put(xf(xf(lathe([[.040, .0014], [.0535, .0014], [.0535, -.0014], [.040, -.0014]], 12, .5, 0, Math.PI), 0, 0, 0, 0, Math.PI / 2, 0), s * PITCH / 2, 0, 0, Math.PI)), 'brass');
   // hood wraps round the front and underneath
   K.add(part, put(xf(lathe([[.052, .083], [.060, .083], [.064, .079], [.064, -.079], [.060, -.083], [.052, -.083]], 20, .7, -.72, 4.58), 0, 0, 0, 0, Math.PI / 2, 0)), style.hood || 'skin');
   // cheeks with hub caps
   for (const s of [-1, 1]) {
-    K.add(part, put(xf(lathe([[0, .010], [.046, .010], [.050, .006], [.062, .006], [.066, .002], [.066, -.006], [0, -.006]], 22, .5), s * .087, 0, -.002, 0, s * Math.PI / 2, 0)), style.cheek || 'metal');
-    K.add(part, put(xf(lathe([[0, .016], [.010, .015], [.014, .009], [.03, .010], [.034, .006], [.034, 0]], 12, .5), s * .091, 0, -.002, 0, s * Math.PI / 2, 0)), 'accent');
+    K.add(part, put(xf(lathe([[0, .010], [.046, .010], [.050, .006], [.062, .006], [.066, .002], [.066, -.006], [0, -.006]], 22, .5), s * .087, 0, -.002, 0, s * Math.PI / 2, 0)), style.cheek || 'silver');
+    K.add(part, put(xf(lathe([[0, .016], [.010, .015], [.014, .009], [.03, .010], [.034, .006], [.034, 0]], 12, .5), s * .091, 0, -.002, 0, s * Math.PI / 2, 0)), style.hub || 'engrave');
   }
   // payline pointers, big enough to read on a phone
   const tri = new THREE.Shape(); tri.moveTo(0, -.0125); tri.lineTo(.0165, 0); tri.lineTo(0, .0125); tri.closePath();
@@ -81,6 +81,7 @@ export function buildHousing(K, part, style) {
   if (style.bulbs !== false) for (let i = 0; i < 9; i++) for (const y of [-1, 1]) {
     const g = ball(.0050, 6, 4); const x = (i - 4) * .0195; K.add(part, put(xf(g, x, y * .0485, .0475)), 'bulb', { em: 1.02 + ((i + (y > 0 ? 0 : 4)) % 8) / 8.2 });
   }
+  if (style.tube) for (const y of [-1, 1]) K.add(part, put(hose([[-.092, y * .040, .044], [-.082, y * .0595, .044], [.082, y * .0595, .044], [.092, y * .040, .044]], .0036, 6, 4)), style.tube);
   style.deco && style.deco(put);
   return put;
 }
