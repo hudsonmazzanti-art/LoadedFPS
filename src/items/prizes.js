@@ -9,7 +9,7 @@ import { COMBOS, rollItems, finishes } from './index.js';
 import { el } from '../ui/dom.js';
 const { part, box, ball, cyl, H, INK, WHITE } = PARTS, V = () => new THREE.Vector3(), a = V(), b = V(), ease = k => { const o = k - 1; return 1 + 2.7 * o * o * o + 1.7 * o * o; };
 const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
-const TIME = 11; // seconds before they give up on you
+const TIME = 9; // seconds before they give up on you
 const column = big => { const c = big ? PAL.mustard : PAL.red, w = big ? 1.25 : 1; return mergeGeometries([part(cyl(.62 * w, .7 * w, .16, 16), INK, 0, .08), part(cyl(.52 * w, .58 * w, .14, 16), PAL.mustard, 0, .22), part(cyl(.34 * w, .42 * w, .5, 14), c, 0, .54), ...[0, 1, 2, 3, 4, 5].map(i => part(box(.07, .46, .07), WHITE, Math.sin(i * H * 2 / 3) * .39 * w, .54, Math.cos(i * H * 2 / 3) * .39 * w)), part(cyl(.52 * w, .4 * w, .12, 16), PAL.mustard, 0, .85), part(cyl(.44 * w, .46 * w, .07, 16), '#7a1420', 0, .94), ...(big ? [0, 1, 2, 3, 4, 5, 6, 7].map(i => part(ball(.07, 7), WHITE, Math.sin(i * H / 2) * .62, .85, Math.cos(i * H / 2) * .62)) : [])]); };
 const imgs = {}; const badge = id => imgs[id] ||= new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(charmSVG(id).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" ').replace(/ class="[^"]*"/, '')); });
 const wrap = (x, t, w) => { const o = []; let l = ''; for (const k of t.split(' ')) { const n = l ? l + ' ' + k : k; if (x.measureText(n).width > w && l) { o.push(l); l = k; } else l = n; } o.push(l); return o; };

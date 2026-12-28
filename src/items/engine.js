@@ -49,8 +49,10 @@ export class Items {
   // ------------------------------------------------------------ firing
   fire(cfg, gun) { // once per trigger pull, before anything leaves the hand
     this.cur = this.M; this.k = 1; this.shots++; this.vol++; this.full = 4; if (!this.any) return;
-    this.emit('fire', { cfg, gun, n: this.shots }); if (this.cur.trailFire + this.cur.trailGoo + this.cur.trailIce) this.lay = 3;
+    this.emit('fire', { cfg, gun, n: this.shots }); if (this.cur.trailFire + this.cur.trailGoo + this.cur.trailIce) this.lay = 3; this.voice();
   }
+  /** you can hear what is on a shot: one quiet extra sound per shot, taking turns */
+  voice() { const m = this.cur, L = []; if (m.burn) L.push(['burn', .3, 1.4]); if (m.frost) L.push(['sparkle', .3, 1.6]); if (m.poison) L.push(['drink', .25, 1.7]); if (m.chain) L.push(['shock', .22, 1.7]); if (m.blast) L.push(['explode', .2, 1.9]); if (m.size > .5) L.push(['enemy_slam', .35, .8]); if (m.count) L.push(['dash', .22, 1.6]); if (m.bounce) L.push(['pad', .2, 1.8]); if (!L.length) return; const [n, v, p] = L[this.vol % L.length]; this.snd(n, null, v, p * rnd(.94, 1.06)); }
   /** change only the shot that is being fired: I.boost({ size: 1, blast: 1 }, 3, colour) */
   boost(mods, k = 1, col) { const m = this.cur === this.M ? this.cur = { ...this.M, cols: this.M.cols } : this.cur; for (const q in mods) m[q] = Math.min(CAPS[q] ?? 99, m[q] + mods[q]); if (col) { m.cols = [col]; m.hot = true; } this.k *= k; }
   /** where the extra shots go, in steps to the left and right. Triple vision included */
