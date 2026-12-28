@@ -100,6 +100,7 @@ export class Items {
 
   // ------------------------------------------------------------ flight of a hero's own projectile. pos and vel are changed in place
   fly(q, pos, vel, dt, r = .2, home = true) {
+    this.g.world.live?.fly(this.g, pos, vel, dt);
     const m = q.fx, g = this.g; if (!m || !this.any) return; if (m.homing && home) { const e = this.ahead(pos, vel, 5 + 2.5 * m.homing); if (e) { a.set(e.pos.x - pos.x, e.pos.y + e.h * .55 - pos.y, e.pos.z - pos.z); const s = vel.length(), l = a.length() || 1; vel.addScaledVector(a, s * (3 + 3.5 * m.homing) * dt / l).setLength(s); } }
     if (m.cols.length && this.auras.length < 60) this.auras.push({ x: pos.x, y: pos.y, z: pos.z, vx: vel.x, vy: vel.y, vz: vel.z, r: r * (1 + m.size * .3), col: m.cols[(q.ci ??= this.vol + this.auras.length) % m.cols.length], n: m.cols.length }); this.drip(pos, m); this.cur = m; this.along(q, pos); this.cur = this.M; }
   ahead(p, v, R) { let best = null, bs = 1e9; const s = v.length() || 1; for (const e of this.g.enemies) { if (e.dead || e.spawnT < .3) continue; const x = e.pos.x - p.x, y = e.pos.y + e.h * .5 - p.y, z = e.pos.z - p.z, l = Math.hypot(x, y, z); if (l > R) continue; const f = (x * v.x + y * v.y + z * v.z) / (l * s); if (f < .15) continue; const k = l * (1.6 - f); if (k < bs) { bs = k; best = e; } } return best; }

@@ -4,6 +4,7 @@ import { PAL } from '../config.js';
 import { mix, mul, rng, three } from './kit.js';
 import * as T from './textures.js';
 import * as P from './props.js';
+import * as Old from './old.js';
 const { BR, BRD, WD, WDD, CR, GOLD } = P, TAU = Math.PI * 2;
 const SUN = [-.46, .30, -.84]; // toward the sun (north-west, low)
 
@@ -91,14 +92,14 @@ export default function* rooftop(K, sym) {
     for (const [x, z] of [[-4.6, -3.6], [4.6, -3.6], [-4.6, 1.6], [4.6, 1.6]]) K.lamp(x, 1.2, z, 5.5, '#40e0cc', .55, { shadow: false }); }
   yield;
   // colossal flamingo float
-  { const PK = PAL.pink, PD = '#e0486f'; K.batch('flam', { origin: [0, 0, -1], ry: .5 }); K.use('flam', () => K.at(0, 0, 0, 0, () => {
+  { const PK = PAL.pink, PD = '#e0486f'; K.batch('flam', { rig: true, origin: [0, 0, -1], ry: .5 }); K.use('flam', () => K.at(0, 0, 0, 0, () => {
       K.add(three(new THREE.TorusGeometry(1.05, .52, 14, 30)), 0, .42, 0, (x, y, z) => mix(PD, '#ff9ab8', Math.min(1, (z + .5))), { rx: -Math.PI / 2, sx: 1, sy: 1.18, gloss: .22 }); K.ball(0, .5, -1.5, .5, PK, { sz: 1.4, sy: .75, rx: .5, gloss: .2 }); K.ball(0, .82, -1.95, .3, PD, { sz: 1.5, sy: .6, rx: .8, gloss: .2 });
       for (const s of [-1, 1]) { K.ball(s * 1.45, .74, -.25, .46, PD, { sx: .4, sy: .72, sz: 1.7, rz: -s * .3, gloss: .2 }); K.ball(s * 1.52, .86, -.55, .3, '#ffc0d2', { sx: .4, sy: .65, sz: 1.8, rz: -s * .3, gloss: .2 }); }
       const neck = [[0, .55, 1.15], [0, 1.1, 1.62], [0, 1.75, 1.55], [0, 2.3, 1.05], [0, 2.9, .95], [0, 3.3, 1.35], [0, 3.22, 1.75]]; K.tube(neck, .3, (x, y) => mix(PD, '#ff9ab8', Math.min(1, y / 2.6)), { seg: 14, n: 30, gloss: .22 }); K.ball(0, 3.24, 1.82, .43, '#ff9ab8', { sz: 1.15, gloss: .22 });
       K.add(three(new THREE.ConeGeometry(.24, .62, 12)), 0, 3.02, 2.42, PAL.cream, { rx: 2.15, gloss: .2 }); K.add(three(new THREE.ConeGeometry(.17, .4, 12)), 0, 2.76, 2.62, PAL.ink, { rx: 2.75, gloss: .3 }); for (const s of [-1, 1]) { K.ball(s * .34, 3.36, 2.02, .13, PAL.cream, { seg: 10 }); K.ball(s * .42, 3.37, 2.08, .075, PAL.ink, { seg: 8 }); K.box(s * .37, 3.46, 2.03, .16, .07, .3, PD, { b: .03, rz: -s * .2 }); } }, .92));
     K.round(0, 0, -1, 1.5, .88); K.solid(Math.sin(.5) * 1.35, .45, -1 + Math.cos(.5) * 1.3, .66, 2.8, .66, { noShadow: true }); }
   yield;
-  const dice = (n, x, z, s, ry, c) => { K.batch(n, { origin: [x, 0, z], ry }); K.use(n, () => { K.box(0, 0, 0, s, s, s, c, { b: .16, gloss: .15 }); const p = PAL.cream, q = s * .24, o = s / 2 + .005, D = (x, y, z, rx, rz) => K.add(three(new THREE.CylinderGeometry(s * .1, s * .1, .02, 14)), x, y, z, p, { rx, rz }); for (const a of [-q, q]) for (const b of [-q, q]) { D(a, s + .005, b, 0, 0); D(a, s / 2 + b, o, Math.PI / 2, 0); D(o, s / 2 + a, b, 0, Math.PI / 2); } D(0, s + .005, 0, 0, 0); for (const a of [-q, 0, q]) { D(a, s / 2 + a, -o, Math.PI / 2, 0); } D(-o, s / 2, 0, 0, Math.PI / 2); }); const h = s * (Math.abs(Math.cos(ry)) + Math.abs(Math.sin(ry))) * .94; K.solid(x, 0, z, h, s, h); };
+  const dice = (n, x, z, s, ry, c) => { K.batch(n, { rig: true, origin: [x, 0, z], ry }); K.use(n, () => { K.box(0, 0, 0, s, s, s, c, { b: .16, gloss: .15 }); const p = PAL.cream, q = s * .24, o = s / 2 + .005, D = (x, y, z, rx, rz) => K.add(three(new THREE.CylinderGeometry(s * .1, s * .1, .02, 14)), x, y, z, p, { rx, rz }); for (const a of [-q, q]) for (const b of [-q, q]) { D(a, s + .005, b, 0, 0); D(a, s / 2 + b, o, Math.PI / 2, 0); D(o, s / 2 + a, b, 0, Math.PI / 2); } D(0, s + .005, 0, 0, 0); for (const a of [-q, 0, q]) { D(a, s / 2 + a, -o, Math.PI / 2, 0); } D(-o, s / 2, 0, 0, Math.PI / 2); }); const h = s * (Math.abs(Math.cos(ry)) + Math.abs(Math.sin(ry))) * .94; K.solid(x, 0, z, h, s, h); };
   yield 'big';
   dice('die1', -4.1, .9, 1.1, .16, PAL.red); dice('die2', 4.0, -3.1, 1.1, -.2, PAL.teal);
 
@@ -107,7 +108,7 @@ export default function* rooftop(K, sym) {
   K.at(0, .7, -16.4, 0, () => { K.use('walnut', () => { K.quad([-5.5, 0, 1.3], [11, 0, 0], [0, 3.1, 0], 10, 3, '#ffd8c0', { uvr: [0, 0, 5, 1.2] }); K.quad([5.5, 0, 1.3], [0, 0, -2.6], [0, 3.1, 0], 3, 3, '#ffd8c0', { uvr: [0, 0, 1.2, 1.2] }); K.quad([-5.5, 0, -1.3], [0, 0, 2.6], [0, 3.1, 0], 3, 3, '#ffd8c0', { uvr: [0, 0, 1.2, 1.2] }); }); K.box(0, 3.1, 0, 11.5, .3, 3.1, PAL.cream, { b: .08 }); K.box(0, 3.36, 0, 11.1, .16, 2.7, BR, { b: .05, gloss: .7 }); K.quad([-5.5, 0, -1.3], [0, 3.4, 0], [11, 0, 0], 1, 1, WDD);
     K.solid(0, -.7, 0, 11, 4.2, 2.6);
     // lit bar hatch with striped awning, elevator doors either side
-    K.box(0, .95, 1.36, 4.6, 1.75, .06, '#ffb45a', { glow: .75, b: .02 }); K.box(0, 0, 1.55, 5, 1.02, .5, ['#0a4a4c', PAL.teal], { b: .06 }); K.solid(0, -.7, 1.55, 5, 1.8, .5); K.box(0, .98, 1.6, 5.2, .1, .72, '#6a2c14', { b: .03, gloss: .4 }); const r = rng(8); for (let i = 0; i < 17; i++) { const h = .34 + r() * .24, q = .07, c = [PAL.teal, PAL.red, PAL.mustard, '#2f8a4c', PAL.pink][(r() * 5) | 0]; K.lathe(-2 + i * .25, 1.62, 1.42, [[q, 0], [q, h * .6], [q * .35, h * .8], [q * .35, h], [0, h]], c, { seg: 7, glow: .2, gloss: .3 }); } K.box(0, 1.57, 1.42, 4.5, .05, .2, WDD, { b: .01 });
+    K.box(0, .95, 1.36, 4.6, 1.75, .06, '#ffb45a', { glow: .75, b: .02 }); K.box(0, 0, 1.55, 5, 1.02, .5, ['#0a4a4c', PAL.teal], { b: .06 }); K.solid(0, -.7, 1.55, 5, 1.8, .5); K.box(0, .98, 1.6, 5.2, .1, .72, '#6a2c14', { b: .03, gloss: .4 }); const r = rng(8); for (let i = 0; i < 17; i++) { const h = .34 + r() * .24, q = .07, c = [PAL.teal, PAL.red, PAL.mustard, '#2f8a4c', PAL.pink][(r() * 5) | 0]; K.react('glass', -2 + i * .25, 1.62 + h / 2, 1.42, .16, () => K.lathe(-2 + i * .25, 1.62, 1.42, [[q, 0], [q, h * .6], [q * .35, h * .8], [q * .35, h], [0, h]], c, { seg: 7, glow: .2, gloss: .3 }), { col: c, vol: .7 }); } K.box(0, 1.57, 1.42, 4.5, .05, .2, WDD, { b: .01 });
     for (let i = 0; i < 12; i++) { const x = -2.75 + i * .5; K.add({ pos: [x - .25, 2.95, 1.3, x + .25, 2.95, 1.3, x + .25, 2.45, 2.35, x - .25, 2.45, 2.35, x - .25, 2.22, 2.36, x + .25, 2.22, 2.36, x, 2.12, 2.36], nor: [0, .8, .6, 0, .8, .6, 0, .8, .6, 0, .8, .6, 0, 0, 1, 0, 0, 1, 0, 0, 1], idx: [0, 3, 2, 0, 2, 1, 3, 4, 5, 3, 5, 2, 4, 6, 5] }, 0, 0, 0, i & 1 ? PAL.cream : PAL.red); }
     K.use('leaf', () => K.quad([-3, 2.43, 2.33], [6, 0, 0], [0, .5, -1.05], 4, 1, '#7a2a1a'));
     for (const s of [-1, 1]) { K.box(s * 4.15, 0, 1.38, 1.7, 2.35, .1, PAL.cream, { b: .04 }); for (const q of [-1, 1]) K.box(s * 4.15 + q * .37, .05, 1.42, .7, 2.2, .08, ['#8a5a22', '#e8b24e'], { b: .03, gloss: .7 }); K.lamp(s * 4.15, 3.0, 2.2, 5, '#ffc070', .8, { shadow: false }); P.sign(K, s < 0 ? 'lobby' : 'tiki', s * 4.15, 2.72, 1.42, s < 0 ? 1.3 : 1.9, .46, 0, { bulbs: .2 }); }
@@ -116,8 +117,8 @@ export default function* rooftop(K, sym) {
   { // LOADED
     const word = 'LOADED', S = 3.5, gap = .42, L = [...word].map(P.letterShape), tot = L.reduce((a, l) => a + l.w * S, 0) + gap * (word.length - 1); let x = -tot / 2; const y0 = 5.7, z = -17.2;
     word.split('').forEach((ch, i) => { const l = L[i], sc = p => [p[0] * S, p[1] * S], sh = l.shapes.map(s => { const e = s.extractPoints(5), n = new THREE.Shape(e.shape.map(p => new THREE.Vector2(p.x * S, p.y * S))); n.holes = e.holes.map(h => new THREE.Path(h.map(p => new THREE.Vector2(p.x * S, p.y * S)))); return n; });
-      for (const s of sh) { K.extrude(s, .5, x, y0, z - .1, (px, py, pz, nx, ny, nz) => nz > .8 ? [1, .80, .50, .95] : [.55, .03, .02, .35], { curve: 5 }); K.extrude(s, .12, x, y0, z - .3, PAL.wine, { bevel: .16, curve: 5, glow: .35 }); }
-      for (const st of l.strokes) { const pts = st.map(p => [x + p[0] * S, y0 + p[1] * S, z + .52]); if (l.closed) pts.push(pts[0]); K.bulbLine(pts, .36, .12, '#ffb03a', { closed: !!l.closed, off: i / 6, group: 0, cyc: 5 }); }
+      K.react('sign', x + l.w * S / 2, y0 + S / 2, z + .2, 1.5, () => { for (const s of sh) { K.extrude(s, .5, x, y0, z - .1, (px, py, pz, nx, ny, nz) => nz > .8 ? [1, .80, .50, .95] : [.55, .03, .02, .35], { curve: 5 }); K.extrude(s, .12, x, y0, z - .3, PAL.wine, { bevel: .16, curve: 5, glow: .35 }); }
+      for (const st of l.strokes) { const pts = st.map(p => [x + p[0] * S, y0 + p[1] * S, z + .52]); if (l.closed) pts.push(pts[0]); K.bulbLine(pts, .36, .12, '#ffb03a', { closed: !!l.closed, off: i / 6, group: 0, cyc: 5 }); } }, { vol: 1.2, bits: 8 });
       x += l.w * S + gap; });
     // scaffold
     const X = tot / 2 + .5; K.box(0, 5.36, z, tot + 1.4, .22, .5, WDD, { b: .05 }); K.box(0, y0 + S + .15, z - .2, tot + 1.4, .18, .3, WDD, { b: .05 }); for (const px of [-X, -X / 2, 0, X / 2, X]) { K.box(px, Math.abs(px) > 5.6 ? .7 : 4.1, z - .35, .22, y0 + S + .3 - (Math.abs(px) > 5.6 ? .7 : 4.1), .22, WDD, { b: .04 }); if (Math.abs(px) > 5.6) { K.solid(px, 0, z - .25, .4, 9, .5); } }
@@ -149,7 +150,7 @@ export default function* rooftop(K, sym) {
   yield;
 
   // ---------------------------------------------------------------- south: tables, planters with palms, hotel plant room
-  for (const [x, z, a] of [[-6.4, 8.2, PAL.red], [6.6, 8.4, PAL.teal]]) { K.drum(x, 0, z, .42, .1, BR, { seg: 16, gloss: .7 }); K.cyl(x, .08, z, .09, .7, CR, { seg: 10 }); K.drum(x, .74, z, .95, .1, PAL.cream, { seg: 26, b: .04, gloss: .15 }); parasol(x, .8, z, a, PAL.cream, 2.3, 2.0); K.round(x, 0, z, .95, .86); K.solid(x, .86, z, .2, 2.1, .2); for (let i = 0; i < 4; i++) { const b = i / 4 * TAU + .5; P.stool(K, x + Math.cos(b) * 1.1, 0, z + Math.sin(b) * 1.1, i & 1 ? PAL.orange : PAL.pink, .52); } K.lathe(x + .4, .84, z + .2, [[.07, 0], [.012, .02], [.012, .12], [.1, .24]], PAL.pink, { seg: 9, glow: .35 }); }
+  for (const [x, z, a] of [[-6.4, 8.2, PAL.red], [6.6, 8.4, PAL.teal]]) { K.drum(x, 0, z, .42, .1, BR, { seg: 16, gloss: .7 }); K.cyl(x, .08, z, .09, .7, CR, { seg: 10 }); K.drum(x, .74, z, .95, .1, PAL.cream, { seg: 26, b: .04, gloss: .15 }); parasol(x, .8, z, a, PAL.cream, 2.3, 2.0); K.round(x, 0, z, .95, .86); K.solid(x, .86, z, .2, 2.1, .2); for (let i = 0; i < 4; i++) { const b = i / 4 * TAU + .5; P.stool(K, x + Math.cos(b) * 1.1, 0, z + Math.sin(b) * 1.1, i & 1 ? PAL.orange : PAL.pink, .52); } K.react('glass', x + .4, 1, z + .2, .16, () => K.lathe(x + .4, .84, z + .2, [[.07, 0], [.012, .02], [.012, .12], [.1, .24]], PAL.pink, { seg: 9, glow: .35 }), { col: PAL.pink }); }
   yield;
   const tub = (x, z, r, H, s, c = PAL.cream) => { K.lathe(x, 0, z, [[r * .8, 0], [r, .5], [r + .06, .62], [r + .06, .76], [r - .1, .78], [r - .14, .66]], (px, py) => py > .55 ? c : py > .2 && py < .6 ? mul(c, .8) : mul(c, .45), { seg: 24 }); K.cyl(x, .6, z, r - .12, .06, '#3a1a18', { seg: 20 }); P.snakePlant(K, x, .62, z, 16, r * 1.3, r * 1.3, s, .55); P.palm(K, x, .6, z, H, s); K.round(x, 0, z, r, .8); K.solid(x, 0, z, .5, H * .6, .5, { noShadow: true }); };
   tub(-9.4, -9.3, .95, 4.8, 3, '#f2a04a'); tub(9.6, -9.4, .95, 5.2, 12, PAL.cream); tub(-9.6, 11.6, .95, 5.4, 25, PAL.cream); tub(9.8, 12.4, .95, 4.7, 40, '#f2a04a'); tub(16.2, 13.2, .95, 5.0, 51, PAL.cream); P.planter(K, -4.4, 0, 11.4, 2.6, 1.0, .72, PAL.teal, 66);
@@ -161,6 +162,7 @@ export default function* rooftop(K, sym) {
   yield 'big';
 
   P.pad(K, -9.7, 4.6 - 1.8, .8, 11, PAL.pink); P.pad(K, 9.3, 5.4, .8, 11, PAL.orange); P.pad(K, 0, -9.3, .85, 11, PAL.teal);
+  yield; const alive = Old.rooftop(K); yield;
   P.machine(K, -15.7, -17.2, 0, 0, sym); P.machine(K, 13.2, 17.2, Math.PI, 1, sym);
 
   // ---------------------------------------------------------------- city: flat cut-paper silhouettes, three layers
@@ -183,7 +185,7 @@ export default function* rooftop(K, sym) {
     playerSpawn: { x: 0, z: 14.4, yaw: 0 },
     spawnPoints: [[-15.8, -13.6], [15.6, -13.4], [-4.6, -10.4], [4.6, -10.4], [-11.2, -1], [9.6, -3.6], [-14, 11.2], [12.8, 10.6], [-6, 14.8], [6.4, 15], [0, 6.6], [-11.2, -5.4]],
     bg: '#8a2a2c', fog: [30, 120], amb: '#a894c4', key: '#ffffff', hemi: ['#ffc6a0', '#7a3c50', 1.75], dir: ['#ffcf96', 1.5, [-.5, .8, .35]],
-    anim(dt, t, m, c) { cityG.value = Math.min(1.15, .12 + c.key[0] * .8); m.flam.position.y = Math.sin(t * .9) * .035; m.flam.rotation.z = Math.sin(t * .7) * .02; m.die1.position.y = Math.sin(t * 1.1 + 1) * .03; m.die2.position.y = Math.sin(t * 1.0 + 3) * .03; },
+    anim(dt, t, m, c) { cityG.value = Math.min(1.15, .12 + c.key[0] * .8); m.flam.position.y = Math.sin(t * .9) * .035; alive(dt, t, m); m.die1.position.y = Math.sin(t * 1.1 + 1) * .03; m.die2.position.y = Math.sin(t * 1.0 + 3) * .03; },
   };
   yield;
 }

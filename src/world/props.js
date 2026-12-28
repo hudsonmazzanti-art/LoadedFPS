@@ -8,13 +8,13 @@ export const BR = '#d99a35', BRD = '#8a5418', WD = '#7a3b1c', WDD = '#43200f', C
 
 // ------------------------------------------------------------------ lamps
 export function globe(K, x, y, z, r, c = '#ffd58a', o = {}) { // glowing glass ball
-  K.ball(x, y, z, r, (px, py) => mix(c, '#fff4d8', .35 + .4 * (py + 1) / 2), { glow: 1, seg: 14, vseg: 9 });
-  K.halo(x, y, z, r * (o.halo || 4.2), o.hc || c, o.hi || .55); }
+  K.react('globe', x, y, z, r, () => { K.ball(x, y, z, r, (px, py) => mix(c, '#fff4d8', .35 + .4 * (py + 1) / 2), { glow: 1, seg: 14, vseg: 9 });
+    K.halo(x, y, z, r * (o.halo || 4.2), o.hc || c, o.hi || .55); }); }
 export function pendant(K, x, y, z, top, c = PAL.orange, r = .42) { // cone shade hanging lamp
-  K.cyl(x, y + r * .8, z, .018, top - y - r * .8, WDD, { seg: 5 });
+  K.cyl(x, y + r * .8, z, .018, top - y - r * .8, WDD, { seg: 5 }); K.react('lamp', x, y + r * .3, z, r * .8, () => {
   K.lathe(x, y, z, [[r, 0], [r * .96, r * .12], [r * .5, r * .62], [r * .18, r * .95], [0, r]], c, { seg: 18, gloss: .25 });
   K.lathe(x, y, z, [[0, r * .5], [r * .55, r * .42], [r * .9, r * .06], [r, 0]], '#ffe2a0', { seg: 18, glow: .95 });
-  K.torus(x, y, z, r, .022, BR, { seg: 18, tseg: 5, gloss: .8 }); K.ball(x, y + .02, z, r * .3, '#fff0c8', { glow: 1, seg: 8, vseg: 6 }); K.halo(x, y - .05, z, r * 2.8, '#ffc46a', .45); }
+  K.torus(x, y, z, r, .022, BR, { seg: 18, tseg: 5, gloss: .8 }); K.ball(x, y + .02, z, r * .3, '#fff0c8', { glow: 1, seg: 8, vseg: 6 }); K.halo(x, y - .05, z, r * 2.8, '#ffc46a', .45); }); }
 
 // ------------------------------------------------------------------ furniture
 export function stool(K, x, y, z, c = PAL.red, h = .74) {
@@ -68,12 +68,12 @@ export function letterShape(ch) { // unit-height chunky letters. returns {shapes
 // ------------------------------------------------------------------ slot machines
 const SLOTC = [PAL.orange, PAL.teal, '#c93420', PAL.mustard, '#a83a5a'];
 export function decoSlot(K, x, y, z, ry, i) { // small background cabinet, front +Z before ry
-  const c = SLOTC[i % SLOTC.length]; K.at(x, y, z, ry, () => {
+  const c = SLOTC[i % SLOTC.length]; K.at(x, y, z, ry, () => K.react('slot', 0, 1.1, 0, .55, () => {
     K.box(0, 0, 0, .76, .72, .7, [mul(c, .35), mul(c, .7)], { b: .05, gloss: .1 }); K.box(0, .7, -.05, .76, .9, .56, [mul(c, .7), c], { b: .07, gloss: .15 });
     K.box(0, .68, .2, .72, .09, .42, BR, { b: .03, gloss: .8 }); K.box(0, .98, .22, .62, .4, .06, CR, { b: .03 });
     K.box(0, 1.46, .2, .64, .2, .1, PAL.mustard, { b: .04, glow: .75 }); K.lathe(0, 1.56, -.05, [[.3, 0], [.28, .1], [.16, .2], [0, .23]], mul(c, .85), { seg: 12, gloss: .2 }); K.ball(0, 1.83, -.05, .07, '#ffd070', { glow: 1, seg: 8, vseg: 6 }); K.halo(0, 1.83, -.05, .3, '#ffb347', .5);
     K.box(0, .2, .35, .44, .16, .06, WDD, { b: .02 }); for (let k = 0; k < 3; k++) K.ball(-.2 + k * .2, .79, .32, .045, [PAL.red, PAL.cream, PAL.teal][k], { seg: 8, vseg: 5, glow: .35 });
-    K.use('sym', () => { for (let k = 0; k < 3; k++) K.quad([-.27 + k * .185, 1.03, .256], [.17, 0, 0], [0, .3, 0], 1, 1, '#e8d4b0', { uvr: symRect((i * 5 + k * (i + 2)) % 6), glow: .55 }); }); }); }
+    K.use('sym', () => { for (let k = 0; k < 3; k++) K.quad([-.27 + k * .185, 1.03, .256], [.17, 0, 0], [0, .3, 0], 1, 1, '#e8d4b0', { uvr: symRect((i * 5 + k * (i + 2)) % 6), glow: .55 }); }); })); }
 
 export function machine(K, x, z, yaw, idx, reelTex) {
   const object = new THREE.Group(); object.position.set(x, 0, z); object.rotation.y = yaw; object.updateMatrixWorld(); K.group.add(object);

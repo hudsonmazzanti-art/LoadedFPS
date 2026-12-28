@@ -176,6 +176,9 @@ export const MAPS = [
   { id: 'hotel',     name: 'The Grand Hotel',     big: true },
   { id: 'showboat',  name: 'The Showboat',        big: true },
   { id: 'backhouse', name: 'Back of House',       big: true },
+  { id: 'express',   name: 'The Midnight Express', big: true },
+  { id: 'deepend',   name: 'The Deep End',        big: true },
+  { id: 'midway',    name: 'The Midnight Fair',   big: true },
   // rooms of the stand-in bosses. Last, so that the numbers above stay put
   { id: 'paddock',   name: 'The Homestretch',     boss: true },
   { id: 'playfield', name: 'The Pinball Parlour', boss: true },
@@ -185,10 +188,10 @@ export const MAPS = [
 export const mapIndex = id => MAPS.findIndex(m => m.id === id);
 // plan: five room ids, one an act, made fresh for every run. Without one it is the old order
 export const mapAt = (w, plan) => { const b = bossAt(w), a = Math.floor((w - 1) / 5); return b ? mapIndex(b.map) : plan ? mapIndex(plan[a % plan.length]) : a % 3; };
-// five rooms, no repeats, at least three big ones. The very first run starts in the lounge. has: which rooms are really there
+// five rooms, no repeats, three or four big ones. The very first run starts in the lounge. has: which rooms are really there
 export function planRun(first, has = () => true, rnd = Math.random) {
   const mixUp = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }, ids = big => mixUp(MAPS.filter(m => !m.boss && !!m.big === big && has(m.id)).map(m => m.id));
   const big = ids(true), old = ids(false); if (first && old.includes('lounge')) { old.splice(old.indexOf('lounge'), 1); old.unshift('lounge'); }
-  const n = Math.min(big.length, 3), p = big.slice(0, n).concat(old, big.slice(n)).slice(0, 5); mixUp(p); if (first && p.includes('lounge')) { p.splice(p.indexOf('lounge'), 1); p.unshift('lounge'); }
+  const n = Math.min(big.length, 3 + (big.length > 4 && rnd() < .5)), p = big.slice(0, n).concat(old, big.slice(n)).slice(0, 5); mixUp(p); if (first && p.includes('lounge')) { p.splice(p.indexOf('lounge'), 1); p.unshift('lounge'); }
   for (let i = 0; p.length < 5; i++) p.push(p[i]); return p; // fewer than five rooms: start over
 }

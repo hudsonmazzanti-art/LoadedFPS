@@ -11,3 +11,15 @@ A level's builder returns everything lounge.js returns, plus:
 - Walls between zones are full height, with colliders, so you cannot see or shoot through except at the gate.
 - Every zone has its own look, its own landmark, low cover, at least one raised spot reachable by steps or a jump pad, no dead ends and no spots where a player or enemy gets stuck. Floors are at y 0; raised parts are colliders with steps of at most .45.
 - Phones: from any point no more draw calls or triangles than about 1.3 x the worst of lounge/vault/rooftop. Merge like the old rooms do.
+
+## Rooms that live (kit.js, live.js)
+
+- `K.react(kind, x, y, z, r, fn, { col, vol, back, bits, pay, on })`: what `fn` draws can be shot off, darkened or lit up. Kinds are in live.js: glass, globe, lamp, slot, bell, piano, drum, balloon, duck, bubble, crate, sign. `back` = seconds until whole again, `pay` = chips, once. Things that hide must not have a collider of their own. Globes, pendants and slot machines from props.js do this already.
+- `K.batch(name, { rig: true, origin })`: an untextured part you move from `anim` through `m[name]` (position, rotation, scale, visible). All of them share one draw call per zone. Keep it under about 48 parts a zone. `zone: 'all'` is never hidden: use it for what is seen outside.
+- `K.target(kind, name, x, y, z, r, fn, o)`: a rig part that can be shot while it moves.
+- `K.mover(name, x, y, z, path(t, o, S), sweep, (k, solid) => {...})`: a moving piece with colliders. It carries whoever stands on it. `path` must be smooth; `sweep` is how far its boxes get. Guests slip round it, so leave 1.5 m on both sides.
+- Returned `spins: [{ x, z, r, y0, y1, w }]`: floors that turn you. Paths go round them unless you stand on one.
+- Returned `live(g, dt, t, S, live)` with `state`: the level's own twist, run every step.
+- `K.water = true`: light ripples over everything.
+- parts.js: shared walls, steps, portals. old.js: what moves in the lounge, vault and rooftop.
+- Tests: `node test/rooms-live.cjs [maps]`, `node test/levels.cjs <level>`, `node test/world.mjs <map> check`.

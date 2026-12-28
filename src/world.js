@@ -2,11 +2,15 @@
 import * as THREE from 'three';
 import { Kit, lin } from './world/kit.js';
 import { zoneMap, buildGates, Way } from './world/gates.js';
+import { Live } from './world/live.js';
 import { symbolStrip } from './world/textures.js';
 import lounge from './world/lounge.js';
 import vault from './world/vault.js';
 import rooftop from './world/rooftop.js';
 import hotel from './world/hotel.js';
+import express from './world/express.js';
+import deepend from './world/deepend.js';
+import midway from './world/midway.js';
 import { wheelroom, slotroom, cardroom, bankroom, stage } from './world/bossrooms.js';
 import { paddock } from './alts/lou-room.js';
 import { playfield } from './alts/jack-room.js';
@@ -15,7 +19,7 @@ import { studio } from './alts/slim-room.js';
 
 // two levels that may not be here yet: a missing file only means that room is never picked
 const showboat = (() => { try { return require('./world/showboat.js').default; } catch { return null; } })(), backhouse = (() => { try { return require('./world/backhouse.js').default; } catch { return null; } })();
-const BUILD = { lounge, vault, rooftop, wheelroom, slotroom, cardroom, bankroom, stage, paddock, playfield, midnight, studio, hotel, showboat, backhouse };
+const BUILD = { lounge, vault, rooftop, wheelroom, slotroom, cardroom, bankroom, stage, paddock, playfield, midnight, studio, hotel, showboat, backhouse, express, deepend, midway };
 export const hasMap = id => !!BUILD[id];
 // amb/key multiply the baked ambient and lamp light. hemi/dir drive the lights that the characters and gun see.
 const MOODS = {
@@ -54,7 +58,7 @@ export function* worldSteps(mapId, { quality = 'high' } = {}) {
     hemi.intensity = def.hemi[2] * cur.hemi; dir.intensity = def.dir[1] * cur.dir * (1 + pulse * .15);
     hemi.color.setRGB(hc.r * cur.tint[0], hc.g * cur.tint[1], hc.b * cur.tint[2]); dir.color.setRGB(dc.r * cur.tint[0], dc.g * cur.tint[1], dc.b * cur.tint[2]);
   };
-  const strip = c => ({ minX: c.minX, minY: c.minY, minZ: c.minZ, maxX: c.maxX, maxY: c.maxY, maxZ: c.maxZ });
+  const strip = c => ({ minX: c.minX, minY: c.minY, minZ: c.minZ, maxX: c.maxX, maxY: c.maxY, maxZ: c.maxZ }), solid = c => { const o = strip(c); if (c.mv) { o.sw = c.sw; o.mv = c.mv; c.mv.box.push(o); c.mv.src.push(strip(c)); } return o; };
   const way = zones && new Way(group), V4 = new THREE.Vector4(), M4 = new THREE.Matrix4(); let wayK = 0, shown = '';
   const doors = (dt, t) => {
     for (const g of gates) { const to = g.open ? 1 : 0; g.v += ((to - g.k) * 95 - g.v * 10.5) * Math.min(dt, .033); g.k = Math.max(0, Math.min(1.08, g.k + g.v * Math.min(dt, .033))); for (const s of 'ab') { const m = meshes['gate' + g.i + s]; m.scale.x = 1 - .87 * g.k; m.scale.z = 1 + g.k * .5; }
@@ -62,7 +66,7 @@ export function* worldSteps(mapId, { quality = 'high' } = {}) {
     wayK += ((way.G ? 1 : 0) - wayK) * Math.min(1, dt * 6); way.update(t, wayK);
   };
   const world = {
-    id: mapId, group, background, fog, colliders: K.colliders.map(strip), bounds,
+    id: mapId, group, background, fog, colliders: K.colliders.map(solid), bounds, spins: def.spins,
     playerSpawn: def.playerSpawn, bossSpawn: def.bossSpawn || null, spawnPoints: def.spawnPoints.map(p => ({ x: p[0], z: p[1] })), pads: K.pads, machines: K.machines, lights: { hemi, dir },
     setMood(m) { if (!MOODS[m] || m === mood) return; mood = m; want = def.moods?.[m] || MOODS[m]; moving = 1; },
     pulse(s = 1) { pulse = Math.min(1.6, Math.max(pulse, s)); },
@@ -84,9 +88,9 @@ export function* worldSteps(mapId, { quality = 'high' } = {}) {
       dt = Math.min(dt, .1); clock = t; U.uTime.value = t;
       if (moving > .002) { const k = 1 - Math.exp(-dt * 5); moving *= 1 - k; for (let i = 0; i < 4; i++) { const a = cur[KEYS[i]], b = want[KEYS[i]]; for (let j = 0; j < 3; j++) a[j] += (b[j] - a[j]) * k; } for (let i = 0; i < 5; i++) { const n = NUMS[i]; cur[n] += (want[n] - cur[n]) * k; } }
       U.uChase.value = (U.uChase.value + dt * cur.chase * (1 + pulse * 2)) % 1000; if (pulse > 0) { pulse *= Math.exp(-dt * 3.2); if (pulse < .004) pulse = 0; }
-      apply(); if (way) doors(dt, t); if (def.anim) def.anim(dt, t, meshes, cur); for (let i = 0; i < K.machines.length; i++) K.machines[i]._update(dt, t);
+      apply(); if (way) doors(dt, t); if (def.anim) def.anim(dt, t, meshes, cur); K.poseRig(); for (let i = 0; i < K.machines.length; i++) K.machines[i]._update(dt, t);
     },
     dispose() { way?.dispose(); K.dispose(); hemi.dispose(); dir.dispose(); },
   };
-  if (zones) world.shutGates(); apply(); return world;
+  world.live = new Live(world, K, def); if (zones) world.shutGates(); apply(); return world;
 }

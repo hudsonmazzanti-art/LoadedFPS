@@ -13,6 +13,7 @@ W.debug = on => { if (dbg) scene.remove(dbg); if (!on) return; dbg = new THREE.G
 // stand-in crowd for contrast checks
 W.crowd = on => { if (dolls) scene.remove(dolls); dolls = null; if (!on) return; dolls = new THREE.Group(); const c = [PAL.red, PAL.cream, PAL.mustard, '#17635a', PAL.ink]; w.spawnPoints.forEach((p, i) => { const g = new THREE.Mesh(new THREE.CapsuleGeometry(.45, .9, 6, 14), new THREE.MeshLambertMaterial({ color: c[i % 5] })); g.position.set(p.x, .9, p.z); dolls.add(g); }); scene.add(dolls); };
 W.shot = (x, y, z, yaw, pitch) => { cam.position.set(x, y, z); cam.rotation.set(pitch, yaw, 0, 'YXZ'); cam.updateMatrixWorld(); w.cull(cam); r.info.reset(); r.render(scene, cam); return { calls: r.info.render.calls, tris: r.info.render.triangles, geo: r.info.memory.geometries, tex: r.info.memory.textures }; };
+W.at = s => { t = s - 1.5; };
 W.step = (n, dt = 1 / 30) => { for (let i = 0; i < n; i++) { t += dt; w.update(dt, t); } };
 // triangles per batch and zone
 W.tally = () => { const o = {}; for (const c of w.group.children) { const k = c.userData.cut; o[c.name || c.type] = k ? [0, 1, 2, 3].map(z => (k[z + 1] - k[z]) / 3) : c.isInstancedMesh || c.geometry?.isInstancedBufferGeometry ? 'inst ' + (c.count ?? c.geometry.instanceCount) + ' x' + (c.geometry.index?.count || 0) / 3 : (c.geometry?.index?.count || 0) / 3; } return o; };
