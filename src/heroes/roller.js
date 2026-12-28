@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { PAL } from '../config.js';
 import { Hero } from './base.js';
 import { models, art, dieMesh, FACES, HANDS, pips } from './roller-art.js';
+import { Arms, ARMS } from './roller-arms.js';
+import { armModels, armArt } from './roller-arms-art.js';
 import { deck } from './roller-deck.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), a = V(), b = V(), c = V(), n = V(), q0 = new THREE.Quaternion(), GREEN = '#37e08c';
@@ -17,12 +19,12 @@ const COL = { 2: PAL.teal, 3: PAL.mustard, 4: PAL.pink, 5: PAL.red, 6: PAL.cream
 export function topFace(q) { let best = -2, f = null; for (const s of FACES) { const y = n.copy(s.v).applyQuaternion(q).y; if (y > best) { best = y; f = s; } } return { f, flat: best }; }
 
 class Roller extends Hero {
-  constructor(g, def) { super(g, def); this.dice = []; this.rolls = []; this.sky = []; this.mines = []; this.pool = {}; this.reset(); }
+  constructor(g, def) { super(g, def); this.dice = []; this.rolls = []; this.sky = []; this.mines = []; this.pool = {}; this.arms = new Arms(this); this.reset(); }
   reset() { this.point = this.come = this.run = this.nth = 0; this.streak = 0; this.ride = 0; this.held = 0; this.gather = 0; this.last = null; this.saved = false; this.hist = []; this.count = { rolls: 0, made: 0, out: 0, cash: 0 }; Object.assign(HANDS, { thr: 9, busy: false, back: 1, cash: 9, win: 9, out: 9, hot: 0, held: 0, riding: 0 }); }
   start() { this.reset(); if (this.has('hotstart')) this.streak = 1; }
   // rank rewards of kind "start": the unlock system answers when it is there
   has(id) { return !!this.g.heroUnlock?.(id); }
-  mount(gun) { gun.ammo = gun.max = 99; this.held = 0; }
+  mount(gun) { gun.ammo = gun.max = 99; this.held = 0; HANDS.held = 0; this.arms.drop(); }
   beginReload() { const g = this.g.gun; g.ammo = g.max = 99; return true; } // the dice always come back by themselves
   get rate() { return (1 + .05 * this.perk('quick')) * (this.charm('b_fever') && this.streak >= 3 ? 1.3 : 1) * (this.card('C13') ? 1 + Math.min(.4, this.run * .04) : 1); }
   get worth() { return this.ride * (this.charm('b_press') ? 1.5 : 1); } // what cashing in is worth right now
@@ -30,40 +32,53 @@ class Roller extends Hero {
   say(txt, col, at) { this.g.fx.text3d(at, txt, col); }
 
   // ---- the throw
+  // the start of every attack: when the next one may come and what it costs. False while the dice are being picked up
+  ready(cfg) {
+    const g = this.g; g.fireCd = 60 / (cfg.rpm * this.pace) + (this.gather > 0 ? this.gather : 0); if (this.gather > 0) return false;
+    HANDS.thr = 0; HANDS.back = 0; HANDS.side = -(HANDS.side || 1); g.recoil = 1; if (this.card('H14') && g.player.hp > 20) g.player.hp--; return true;
+  }
+  get pace() { const g = this.g; return g.stat.rate * this.rate * (g.buffs.loaded > 0 ? 1.35 : 1); }
+  get fat() { const g = this.g; return (1 + (g.stat.size || 0)) * (this.card('S11') ? 1.34 : 1) * (1 + g.items.cur.size * .4); }
+  /** puts one die in the air. v: where it goes and how fast, rx: to the right of that */
+  die(roll, look, size, p, v, rx) {
+    const g = this.g, r = R[size] * this.fat, m = this.pool[look]?.pop() || dieMesh(look); g.scene.add(m); m.visible = true; m.scale.setScalar(r * 2);
+    const D = { m, look, size, r, p, v: v.clone(), q: new THREE.Quaternion().random(), w: V(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize().multiplyScalar(rnd(14, 24)).addScaledVector(rx, -14), t: 0, hits: new Map(), n: 0, face: 0, roll, count: look === 'red', bounces: 0, chalk: this.charm('b_chalk') ? 1 : 0, last: null }; { const F = g.items.born(D).fx; D.chalk += F.bounce + F.pierce; }
+    this.dice.push(D); roll.dice.push(D); return D;
+  }
   volley(cfg, gun, o, d, mz, free) { // free: thrown by a dash, the hands have nothing to do with it
-    const g = this.g, S = g.stat, fast = this.card('C11') ? 1.4 : 1, fat = (1 + (S.size || 0)) * (this.card('S11') ? 1.34 : 1), id = gun.id, F = id === 'fistful', B = id === 'boulder'; gun.ammo = gun.max = 99; if (!free) { g.fireCd = 60 / (cfg.rpm * g.stat.rate * this.rate * (g.buffs.loaded > 0 ? 1.35 : 1)) + (this.gather > 0 ? this.gather : 0);
-    if (this.gather > 0) return true; HANDS.thr = 0; HANDS.back = 0; HANDS.side = -(HANDS.side || 1); g.recoil = 1; if (this.card('H14') && g.player.hp > 20) g.player.hp--; }
+    const g = this.g, fast = this.card('C11') ? 1.4 : 1; let id = gun.id; gun.ammo = gun.max = 99;
+    if (ARMS.includes(id)) { if (!free && !g.echoing) { if (this.ready(cfg)) this.arms.fire(id, cfg, o, d, mz); return true; } free = true; id = 'bones'; cfg = this.def.weapons.bones; } // an echo or a dash with one of the others is a plain pair of dice
+    const F = id === 'fistful', B = id === 'boulder'; if (!free && !this.ready(cfg)) return true;
     // aim so the dice arrive where the crosshair points, whatever the distance
-    const w = g.space.ray(o.x, o.y, o.z, d.x, d.y, d.z, 34).t, e = g.castEnemy(o, d, w, null, .2), pr = g.props.length ? g.castProp(o, d, w) : null, far = Math.max(2.5, Math.min(w, e.e ? e.t : 99, pr ? pr.t : 99)), sp = (B ? 15 : F ? 25 : 28) * fast, tgt = a.copy(o).addScaledVector(d, far).clone(), rx = b.crossVectors(d, UP).normalize().clone();
+    const { far } = this.arms.aim(o, d, 34), sp = (B ? 15 : F ? 25 : 28) * fast, tgt = a.copy(o).addScaledVector(d, far).clone(), rx = b.crossVectors(d, UP).normalize().clone();
     const roll = { id: g.volleyId, cfg, dice: [], hit: false, t: 0, void: false, F, B }, list = B ? [[0, 0, 'big', 'red']] : F ? [[-.10, 0, 'red', 'red'], [.10, .02, 'red', 'red'], [-.22, .10, 'ivory', 'ivory'], [.22, .08, 'ivory', 'ivory'], [0, .2, 'ivory', 'ivory']] : [[-.17, 0, 'red', 'red'], [.17, .02, 'red', 'red']];
     if (this.charm('b_third') && !B) list.push([0, .16, 'ivory', 'gold']); for (const s of g.items.fan()) list.push([s * .3, .05, 'ivory', 'ivory', s * .20]);
     for (const [x, y, size, look, side] of list) {
-      const r = R[size] * fat * (1 + g.items.cur.size * .4), m = this.pool[look]?.pop() || dieMesh(look); g.scene.add(m); m.visible = true; m.scale.setScalar(r * 2);
       const p = mz.clone().addScaledVector(rx, x); p.y += y - (B ? .25 : 0); if (g.space.ray(o.x, o.y, o.z, (p.x - o.x) / 1, (p.y - o.y) / 1, (p.z - o.z) / 1, 1).solid) p.copy(o); // never start inside a wall
       const v = c.copy(tgt).addScaledVector(rx, x * (F ? 1.6 : .8)); if (F) v.add(n.set(rnd(-1, 1), rnd(-.7, .7), rnd(-1, 1)).multiplyScalar(far * .045)); v.sub(p); const T = v.length() / sp; v.divideScalar(T || 1); v.y += .5 * G0 * T; if (side) v.addScaledVector(rx, side * sp);
-      const D = { m, look, size, r, p, v: v.clone(), q: new THREE.Quaternion().random(), w: V(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize().multiplyScalar(rnd(14, 24)).addScaledVector(rx, -14), t: 0, hits: new Map(), n: 0, face: 0, roll, count: look === 'red', bounces: 0, chalk: this.charm('b_chalk') ? 1 : 0, last: null }; { const F = g.items.born(D).fx; D.chalk += F.bounce + F.pierce; }
-      this.dice.push(D); roll.dice.push(D);
+      this.die(roll, look, size, p, v, rx);
     }
     this.rolls.push(roll); return true;
   }
   free(D) { D.m.visible = false; this.g.scene.remove(D.m); (this.pool[D.look] ||= []).push(D.m); }
   hit(D, e, d) {
-    const g = this.g; g.items.carry(D); const was = D.hits.get(e) ?? 0, B = D.size === 'big'; D.last = e; if (was && D.t - was < (B ? .35 : .28)) return false; D.hits.set(e, D.t); D.roll.hit = true; const top = D.p.y > e.pos.y + e.cfg.head.y - e.cfg.head.r * 1.1 && D.p.y < e.pos.y + e.h + .4, k = (D.n++ ? .6 : 1) * (D.size === 'ivory' ? .6 : 1) * this.k, c0 = D.roll.cfg;
+    const g = this.g; g.items.carry(D); const was = D.hits.get(e) ?? 0, B = D.size === 'big'; D.last = e; if (was && D.t - was < (D.cd ?? (B ? .35 : .28))) return false; D.hits.set(e, D.t); D.roll.hit = true; const top = D.p.y > e.pos.y + e.cfg.head.y - e.cfg.head.r * 1.1 && D.p.y < e.pos.y + e.h + .4, k = (D.n++ && !D.even ? .6 : 1) * (D.size === 'ivory' ? .6 : 1) * (D.pow ?? 1) * this.k, c0 = D.roll.cfg;
     const keep = g.volleyId, pr = g.procs; g.volleyId = D.roll.id; g.procs = 1; const kk = k * (this.card('S10') ? 1 + .06 * Math.round(10 * clamp((e.pos.distanceTo(g.player.pos) - 3) / 10, 0, 1)) : 1), cf = (c0['k' + kk.toFixed(2)] ||= { ...c0, dmg: c0.dmg * kk });
-    g.bulletHit(e, cf, g.gun, top && !B, D.t * 20, a.copy(D.p), d); if (this.card('S11')) g.kit.push(e, D.p.x - d.x, D.p.z - d.z, 5, 2); g.volleyId = keep; g.procs = pr; g.sfx('bones_tick', D.p, .9, B ? .6 : rnd(.9, 1.1)); return true;
+    g.bulletHit(e, cf, g.gun, top && !B && !D.flat, D.t * 20, a.copy(D.p), d); if (this.card('S11')) g.kit.push(e, D.p.x - d.x, D.p.z - d.z, 5, 2); g.volleyId = keep; g.procs = pr; g.sfx('bones_tick', D.p, .9, B ? .6 : rnd(.9, 1.1)); return true;
   }
   step(D, dt) {
-    const g = this.g, B = D.size === 'big', Q1 = this.card('C11') ? .55 : 1; D.t += dt; if (D.face) return; if (D.t < 1.4) g.items.fly(D, D.p, D.v, dt, D.r, !D.n || D.chalk > 0); D.v.y -= G0 * dt; let left = dt;
+    const g = this.g, B = D.size === 'big', Q1 = this.card('C11') ? .55 : 1; D.t += dt; if (D.face) return; if (D.t < 1.4) g.items.fly(D, D.p, D.v, dt, D.r, !D.n || D.chalk > 0); D.v.y -= G0 * (D.g ?? 1) * dt; let left = dt;
     for (let i = 0; i < 3 && left > 1e-5; i++) {
       const l = D.v.length(); if (l < 1e-4) break; const d = a.copy(D.v).divideScalar(l).clone(), st = l * left, h = g.space.ray(D.p.x, D.p.y, D.p.z, d.x, d.y, d.z, st + D.r), wall = h.solid, wt = Math.max(0, h.t - D.r), nx = h.nx, ny = h.ny, nz = h.nz;
       const pr = g.props.length && D.t < 1.2 ? g.castProp(D.p, d, Math.min(st, wt) + .2) : null; if (pr && D.prop !== pr.e) { D.prop = pr.e; const keep = g.volleyId; g.volleyId = D.roll.id; g.hitProp(pr.e, D.roll.cfg, a.copy(D.p)); g.volleyId = keep; D.roll.hit = true; D.v.multiplyScalar(-.3); D.v.y += 3; break; }
       const o = l > 2.2 ? g.castEnemy(D.p, d, Math.min(st, wt) + .02, D.last && D.t - (D.hits.get(D.last) || 0) < .3 ? [D.last] : null, D.r * (B ? .8 : 1.1)) : null, e = o?.e;
       if (e && !e.dead) { D.p.addScaledVector(d, Math.max(0, o.t - .02)); left -= o.t / l; const hot = this.hit(D, e, d);
+        if (D.pierce > 0) { D.pierce--; D.p.addScaledVector(d, Math.min(.3, l * dt)); break; } // shot flat out of the sling: straight through
         if (B) { if (!e.cfg.boss) { if (hot) { const s = Math.sign((e.pos.x - D.p.x) * d.z - (e.pos.z - D.p.z) * d.x) || 1; e.vel.x += (d.x * .5 + d.z * s) * 7; e.vel.z += (d.z * .5 - d.x * s) * 7; if (!e.hover) { e.vel.y = 4; e.grounded = false; } } D.v.multiplyScalar(.94); const nx2 = hot && g.nearest(D.p, 9, [...D.hits.keys()]); if (nx2) { const h2 = Math.hypot(D.v.x, D.v.z), ax = nx2.pos.x - D.p.x, az = nx2.pos.z - D.p.z, L = Math.hypot(ax, az) || 1; D.v.x += (ax / L * h2 - D.v.x) * .8; D.v.z += (az / L * h2 - D.v.z) * .8; } D.p.addScaledVector(d, Math.min(.3, l * dt)); break; } D.v.multiplyScalar(-.35); D.v.y = 4; break; } // the big one ploughs through everybody but a boss
         const nw = D.chalk > 0 ? g.nearest(D.p, 9, [e]) : null; if (nw) { D.chalk--; b.set(nw.pos.x, nw.pos.y + nw.h * .6, nw.pos.z).sub(D.p); const T = b.length() / 20; D.v.copy(b).divideScalar(T || 1); D.v.y += .5 * G0 * T; g.sfx('pad', D.p, .25, 1.7); }
         else { b.set(D.p.x - e.pos.x, 0, D.p.z - e.pos.z).normalize(); D.v.copy(b).multiplyScalar(Math.min(4, l * .22)); D.v.x += rnd(-1, 1); D.v.z += rnd(-1, 1); D.v.y = 3.2; } D.w.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).multiplyScalar(18); break; }
       if (!wall || wt > st) { D.p.addScaledVector(d, st); break; }
-      D.p.addScaledVector(d, wt); left -= wt / l; D.bounces++; n.set(nx, ny, nz); const vn = D.v.dot(n), fl = ny > .5, hard = -vn; D.v.addScaledVector(n, -vn); if (B && fl) D.v.multiplyScalar(hard > 3 ? .93 : 1); else D.v.multiplyScalar(fl ? .62 : .75);
+      D.p.addScaledVector(d, wt); left -= wt / l; D.bounces++; if (D.bank !== undefined && this.arms.bank(D, nx, ny, nz)) break; n.set(nx, ny, nz); const vn = D.v.dot(n), fl = ny > .5, hard = -vn; D.v.addScaledVector(n, -vn); if (B && fl) D.v.multiplyScalar(hard > 3 ? .93 : 1); else D.v.multiplyScalar(fl ? .62 : .75);
       const roll = c.crossVectors(n, D.v).divideScalar(D.r); D.w.lerp(roll, fl ? .55 : .3); if (hard > 2.2) { D.w.x += rnd(-5, 5); D.w.y += rnd(-3, 3); D.w.z += rnd(-5, 5); } D.v.addScaledVector(n, hard > 1.6 ? hard * (B ? .28 : .40) : 0); D.p.addScaledVector(n, .003);
       if (hard > 2) { g.sfx('bones_tick', D.p, clamp(hard / 14, .15, .8), B ? .55 : rnd(.85, 1.15)); if (B && hard > 4) { g.shakeAt(D.p, .35); g.fx.smoke(a.copy(D.p).setY(D.p.y - D.r + .1), .7); } }
     }
@@ -85,6 +100,15 @@ class Roller extends Hero {
     let x, y; if (r.B) { x = red[0].face; if (!this.held) { this.held = x; this.last = [x, 0]; HANDS.held = 1; this.say(String(x), PAL.cream, a.copy(at).setY(at.y + 1.1)); this.pop(at, 2.8, 24 + x * 7, PAL.cream); return; } y = this.held; this.held = 0; HANDS.held = 0; [x, y] = [y, x]; } else [x, y] = [red[0].face, red[1].face];
     this.resolve(x, y, at, r);
   }
+  // a roll without loose dice: two numbers read off whatever he is holding. Same rules, same items
+  tally(x, y, at, r) {
+    if (r.void) return; const g = this.g, dm = r.cfg.dmg * this.k * g.dmgMul(), p = V(at.x, at.y + .3, at.z); this.count.rolls++; if (!r.hit) g.kit.onMiss(at, dm * .75, 0);
+    g.items.carry(r.T || r); g.items.end(p, V(at.x - g.player.pos.x, 0, at.z - g.player.pos.z), dm * .8, r.hit); g.items.load(); if (this.charm('b_third')) this.pop(at, 2.3, 52, PAL.mustard);
+    if (this.card('S14')) for (const [f, q] of [[x, -.35], [y, .35]]) { const m = this.pool.red?.pop() || dieMesh('red'), s = R.red * this.fat, D = { m, look: 'red', size: 'red', r: s, face: f, p: V(at.x + q, g.space.groundAt(at.x + q, at.z, .05, at.y + .6) + s, at.z), life: 9 }; g.scene.add(m); m.visible = true; m.position.copy(D.p); m.quaternion.setFromUnitVectors(FACES.find(k => k.n === f).v, UP); this.mines.push(D); if (this.mines.length > 10) this.free(this.mines.shift()); }
+    this.resolve(x, y, at, r);
+  }
+  // two halves make a roll
+  half(x, at, r) { if (r.void) return; if (!this.held) { this.held = x; this.last = [x, 0]; HANDS.held = 1; return; } const y = this.held; this.held = HANDS.held = 0; this.tally(y, x, at, r); }
   pop(at, R0, dm, col, quiet) { // a die going off where it lies. Everything here goes through the normal damage rules, so a guarded boss shrugs it off
     const g = this.g, d = dm * this.k * g.dmgMul(), p = at.clone(); if (R0 > 2) g.fx.explosion(p, R0, col); else g.fx.ring(a.copy(p).setY(p.y + .05), R0, col, .25); if (!quiet) g.sfx('explode', p, Math.min(.8, .22 + R0 * .09), 1.6 - R0 * .13);
     for (const e of [...g.enemies]) { if (e.dead || e.spawnT < .25) continue; const l = Math.hypot(e.pos.x - p.x, e.pos.y + e.h * .4 - p.y, e.pos.z - p.z) - e.r; if (l < R0) { g.damage(e, d * (1 - .4 * Math.max(0, l) / R0), 'normal'); if (g.items.any) g.items.touch(e, .5); } }
@@ -122,7 +146,7 @@ class Roller extends Hero {
   gift(at, n) { const g = this.g, seen = []; for (let i = 0; i < n; i++) { const e = g.nearest(at, 24, seen) || seen[0]; if (!e) return; const o = seen.includes(e) ? 1.2 : 0; seen.push(e); this.drop(V(e.pos.x + o, g.space.groundAt(e.pos.x, e.pos.z, .4, 1), e.pos.z), .9, 80, 3.2, this.last[i & 1], i * .12, o ? null : e); } }
   // every total does something of its own where it lands
   flavour(t, at, hard, r) {
-    const g = this.g, H = hard ? (this.charm('b_hard') ? 2.1 : 1.45) : 1, K = (r?.B ? 2.6 : 1.5) * (t <= 6 && this.card('S12') ? 2 : 1), near = R0 => g.enemies.filter(e => !e.dead && e.spawnT > .25 && Math.hypot(e.pos.x - at.x, e.pos.z - at.z) < R0 + e.r), dm = v => v * 1.4 * this.k * K * g.dmgMul();
+    const g = this.g, H = hard ? (this.charm('b_hard') ? 2.1 : 1.45) : 1, K = (r?.w ?? (r?.B ? 2.6 : 1.5)) * (t <= 6 && this.card('S12') ? 2 : 1), near = R0 => g.enemies.filter(e => !e.dead && e.spawnT > .25 && Math.hypot(e.pos.x - at.x, e.pos.z - at.z) < R0 + e.r), dm = v => v * 1.4 * this.k * K * g.dmgMul();
     if (t === 2) { g.fx.ring(a.copy(at).setY(at.y + .05), 5, PAL.teal, .6); for (const e of near(5)) { e.burn = Math.max(e.burn, dm(36)); e.burnT = 3; } g.sfx('burn', at, .7, .7); this.pop(at, 2.2, 14 * K, PAL.teal); }
     else if (t === 3 || t === 11) { let from = up1(at); const seen = []; for (let i = 0; i < (t === 11 ? 5 : 3); i++) { const e = g.nearest(from, 9, seen); if (!e) break; seen.push(e); b.set(e.pos.x, e.pos.y + e.h * .6, e.pos.z); g.fx.shockArc(from, b); e.shock = 1; from = b.clone(); g.damage(e, dm(t === 11 ? 46 : 26), 'shock'); } g.sfx('shock', at, .7); }
     else if (t === 5) { this.pop(at, 2.4, 16 * K, PAL.red); for (const e of near(3)) { e.burn = Math.max(e.burn, dm(30)); e.burnT = 3; } for (let i = 0; i < 4; i++) g.fx.fire(a.set(at.x + rnd(-1, 1), at.y + .3, at.z + rnd(-1, 1)), 1.2); }
@@ -147,7 +171,7 @@ class Roller extends Hero {
   sevenOut(up) {
     const g = this.g, dark = this.card('D14'); if (this.charm('b_mulligan') && !this.saved) { this.saved = true; this.say('Do-over!', PAL.teal, up); g.sfx('bones_set', null, .8, .8); return; }
     this.count.out++; this.run = 0; if (this.charm('b_insure') && this.ride) this.blast(this.worth * .5, up); const keep = Math.random() < .08 * this.perk('saved') ? this.streak : 0; this.say((dark ? 'Point rolled' : 'Seven') + (keep ? '. Streak saved' : dark ? '' : ' out'), keep ? PAL.teal : PAL.red, up); g.sfx('bones_out', null, .9); this.streak = keep; this.point = this.come = this.ride = this.held = 0; HANDS.riding = HANDS.hot = HANDS.held = 0;
-    this.gather = 1.25 / (1 + .14 * this.perk('pickup')); this.gather0 = this.gather; HANDS.busy = true; HANDS.out = 0; g.fireCd = Math.max(g.fireCd, this.gather); for (const r of this.rolls) r.void = true; for (const d of this.dice) { d.home = 0; d.roll.void = true; } g.kickP -= .02;
+    this.gather = 1.25 / (1 + .14 * this.perk('pickup')); this.gather0 = this.gather; HANDS.busy = true; HANDS.out = 0; g.fireCd = Math.max(g.fireCd, this.gather); for (const r of this.rolls) r.void = true; for (const d of this.dice) { d.home = 0; d.roll.void = true; } this.arms.out(); g.kickP -= .02;
     if (this.card('H12')) g.player.inv = Math.max(g.player.inv, .25), g.fx.ring(a.copy(g.player.pos).setY(g.player.pos.y + .2), 2.4, PAL.teal, .5);
   }
   // tap: take what is riding as one safe blast. The point comes off the table, the streak stays
@@ -174,9 +198,9 @@ class Roller extends Hero {
     }
     while (this.rolls.length) { const r = this.rolls[0]; if (r.void) { this.rolls.shift(); for (const d of r.dice) d.done = true; continue; } if (!r.dice.every(d => d.face)) break; this.rolls.shift(); for (const d of r.dice) d.done = true; this.settle(r); }
     for (let i = this.dice.length - 1; i >= 0; i--) if (this.dice[i].dead) { this.free(this.dice[i]); this.dice.splice(i, 1); }
-    this.updMines(dt); this.updSky(dt); if (this.charm('b_fever') && this.streak >= 3 && (this.fT = (this.fT || 0) - dt) <= 0) { this.fT = .06; for (const D of this.dice) if (D.sat === undefined && D.count) g.fx.fire(D.p, .7); }
+    this.arms.update(dt, raw, cad); this.updMines(dt); this.updSky(dt); if (this.charm('b_fever') && this.streak >= 3 && (this.fT = (this.fT || 0) - dt) <= 0) { this.fT = .06; for (const D of this.dice) if (D.sat === undefined && D.count) g.fx.fire(D.p, .7); }
   }
-  clear() { for (const D of this.dice) this.free(D); for (const D of this.mines) this.free(D); this.mines.length = 0; for (const o of this.sky) { o.m.visible = false; this.g.scene.remove(o.m); (this.pool.gold ||= []).push(o.m); } this.dice.length = this.sky.length = this.rolls.length = 0; if (this.gather > 0) this.gather = .01; }
+  clear() { this.arms.clear(); for (const D of this.dice) this.free(D); for (const D of this.mines) this.free(D); this.mines.length = 0; for (const o of this.sky) { o.m.visible = false; this.g.scene.remove(o.m); (this.pool.gold ||= []).push(o.m); } this.dice.length = this.sky.length = this.rolls.length = 0; if (this.gather > 0) this.gather = .01; }
   modDamage(e, dm) { return dm; }
   hud(h) { const o = this._h ||= {}; o.point = this.point; o.come = this.come; o.dark = this.card('D14'); o.x = this.last?.[0] || 0; o.y = this.last?.[1] || 0; o.streak = this.streak; o.busy = this.gather > 0; o.held = this.held; o.rolls = this.count.rolls; h.hero = o; h.heroTag = this.gather > 0 ? '' : this.point && this.ride > 0 ? `Cash in ${Math.round(14 + this.worth * 13)}` : ''; }
 }
@@ -201,11 +225,18 @@ const hud = {
 export default {
   id: 'roller', name: 'Big Bones', game: 'Craps', tagline: 'Set the point, hit the point', desc: 'Throws giant dice. Make your point and everything blows up. Do not roll a seven.', color: '#f3b63a', price: 8000, start: 'bones',
   weapons: {
-    bones:   { name: 'Pair of Bones', kind: 'Two dice', dmg: 45, rpm: 126, mag: 2, pellets: 1, spread: .004, auto: true, kick: 1.1, range: 30, falloff: 60, price: 0, desc: 'One die from each hand. Every throw is a roll, and every roll does something.' },
-    fistful: { name: 'Full Cup', kind: 'Dice cup', dmg: 34, rpm: 88, mag: 5, pellets: 1, spread: .05, auto: true, kick: 1.3, range: 18, falloff: 14, price: 3500, desc: 'Two red dice and three white ones, all at once. A white die that matches a red one goes off.' },
-    boulder: { name: 'The Boulder', kind: 'One big die', dmg: 138, rpm: 84, mag: 1, pellets: 1, spread: 0, auto: true, kick: 2, range: 26, falloff: 60, price: 7000, desc: 'Bowls through a crowd and curves to the next one. Two bowls make a roll, so you see half of it coming.' },
+    bones:    { name: 'Pair of Bones', kind: 'Two dice', dmg: 45, rpm: 126, mag: 2, pellets: 1, spread: .004, auto: true, kick: 1.1, range: 30, falloff: 60, price: 0, desc: 'One die from each hand. Every throw is a roll, and every roll does something.' },
+    knuckles: { name: 'Knuckle Bones', kind: 'Dice on fists', dmg: 46, rpm: 205, mag: 2, pellets: 1, spread: 0, auto: true, kick: 1, range: 6, falloff: 60, price: 1000, melee: 5.6, own: true, desc: 'Left, right. Every two punches are a roll, and whoever you hit flies into the ones behind him.' },
+    tops:     { name: 'Spinning Tops', kind: 'Six-sided tops', dmg: 46, rpm: 84, mag: 1, pellets: 1, spread: 0, auto: true, kick: .6, range: 26, falloff: 60, price: 1500, desc: 'Let them go and they buzz from guest to guest on their own. When two fall over, that is your roll.' },
+    longshot: { name: 'The Long Shot', kind: 'Slingshot', dmg: 74, rpm: 70, mag: 2, pellets: 1, spread: 0, auto: true, silent: true, kick: .5, range: 45, falloff: 60, price: 2500, desc: 'Hold to stretch it. A full pull goes through everybody, then comes back off the wall.' },
+    fistful:  { name: 'Full Cup', kind: 'Dice cup', dmg: 34, rpm: 88, mag: 5, pellets: 1, spread: .05, auto: true, kick: 1.3, range: 18, falloff: 14, price: 3500, desc: 'Two red dice and three white ones, all at once. A white die that matches a red one goes off.' },
+    yoyos:    { name: 'Comeback Kids', kind: 'Dice yo-yos', dmg: 50, rpm: 55, mag: 2, pellets: 1, spread: 0, auto: true, silent: true, kick: .6, range: 15, falloff: 60, price: 4500, desc: 'They bite, spin and drag people over to you. The roll counts when both are back in your hands.' },
+    dominoes: { name: 'Domino Effect', kind: 'Row of dominoes', dmg: 92, rpm: 78, mag: 7, pellets: 1, spread: 0, auto: true, silent: true, kick: .7, range: 19, falloff: 60, price: 5500, desc: 'A row runs along the floor and falls on everyone in line. The big last tile shows both your numbers.' },
+    boulder:  { name: 'The Boulder', kind: 'One big die', dmg: 138, rpm: 84, mag: 1, pellets: 1, spread: 0, auto: true, kick: 2, range: 26, falloff: 60, price: 7000, desc: 'Bowls through a crowd and curves to the next one. Two bowls make a roll, so you see half of it coming.' },
+    flail:    { name: 'Ball and Chain', kind: 'Dice on a chain', dmg: 60, rpm: 100, mag: 2, pellets: 1, spread: 0, auto: true, kick: .1, range: 6, falloff: 60, price: 8500, melee: 5, own: true, desc: 'Swings right round you. Keep going and it gets faster and wider. Every lap is a roll.' },
+    mortar:   { name: 'Moon Shot', kind: 'Hand mortar', dmg: 118, rpm: 58, mag: 1, pellets: 1, spread: 0, auto: true, kick: 1.6, range: 34, falloff: 60, price: 10000, desc: 'Lobs a bomb high over their heads. It throws the crowd in the air and breaks into two dice.' },
   },
-  models, art, hud, deck,
+  models: { ...models, ...armModels }, art: { ...art, ...armArt }, hud, deck,
   skip: ['refill'], // dice never run out
   charmText: {
     bounce: ['Rubber check', 'A roll that hits nobody bounces into the nearest enemy'],
@@ -240,11 +271,11 @@ export default {
     saved:  { name: 'Lucky chair',   desc: '8% chance to keep your streak on a seven', max: 4, base: 700 },
   },
   unlocks: [
-    { rank: 2, kind: 'charm', id: 'b_hard', text: 'The hard way joins the card tables' }, { rank: 3, kind: 'weapon', id: 'fistful', text: 'Full Cup goes on sale' },
-    { rank: 4, kind: 'charm', id: 'b_insure', text: 'Insurance joins the card tables' }, { rank: 5, kind: 'perk', id: 'stake', text: 'Bigger stake goes on sale' },
+    { rank: 2, kind: 'charm', id: 'b_hard', text: 'The hard way joins the card tables' }, { rank: 2, kind: 'weapon', id: 'tops', text: 'Spinning Tops go on sale' }, { rank: 3, kind: 'weapon', id: 'fistful', text: 'Full Cup goes on sale' },
+    { rank: 4, kind: 'charm', id: 'b_insure', text: 'Insurance joins the card tables' }, { rank: 4, kind: 'weapon', id: 'yoyos', text: 'Comeback Kids go on sale' }, { rank: 5, kind: 'perk', id: 'stake', text: 'Bigger stake goes on sale' }, { rank: 5, kind: 'weapon', id: 'dominoes', text: 'Domino Effect goes on sale' },
     { rank: 6, kind: 'start', id: 'hotstart', text: 'Start every run with a streak of 1' }, { rank: 7, kind: 'weapon', id: 'boulder', text: 'The Boulder goes on sale' },
-    { rank: 8, kind: 'charm', id: 'b_third', text: 'Third die joins the card tables' }, { rank: 9, kind: 'perk', id: 'saved', text: 'Lucky chair goes on sale' },
-    { rank: 10, kind: 'charm', id: 'b_mulligan', text: 'Do-over joins the card tables' }, { rank: 11, kind: 'charm', id: 'b_fever', text: 'Table fever joins the card tables' },
+    { rank: 8, kind: 'charm', id: 'b_third', text: 'Third die joins the card tables' }, { rank: 8, kind: 'weapon', id: 'flail', text: 'Ball and Chain goes on sale' }, { rank: 9, kind: 'perk', id: 'saved', text: 'Lucky chair goes on sale' },
+    { rank: 10, kind: 'charm', id: 'b_mulligan', text: 'Do-over joins the card tables' }, { rank: 10, kind: 'weapon', id: 'mortar', text: 'Moon Shot goes on sale' }, { rank: 11, kind: 'charm', id: 'b_fever', text: 'Table fever joins the card tables' },
     { rank: 12, kind: 'start', id: 'sip', text: 'Making the point heals 3' },
   ],
   make: (g, def) => new Roller(g, def),
