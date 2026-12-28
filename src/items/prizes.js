@@ -21,7 +21,7 @@ export class Prizes {
   reset() { this.queue.length = 0; this.showT = 0; this.card?.remove(); this.card = null; }
   slot() {
     const s = this.pool.pop(); if (s) return s; const o = new THREE.Group(), M = this.mat ||= paper(), col = new THREE.Mesh(this.gA ||= column(false), M), big = new THREE.Mesh(this.gB ||= column(true), M);
-    const plane = (w, h, W, Hh) => { const c = document.createElement('canvas'); c.width = W; c.height = Hh; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: .04, fog: false, side: THREE.DoubleSide })); m.c = c; m.t = t; return m; };
+    const plane = (w, h, W, Hh) => { const c = document.createElement('canvas'); c.width = W; c.height = Hh; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, forceSinglePass: true, transparent: true, alphaTest: .04, fog: false, side: THREE.DoubleSide })); m.c = c; m.t = t; return m; };
     const icon = plane(.8, .8, 192, 192), sign = plane(1.72, 1.02, 688, 408), halo = new THREE.Mesh(new THREE.TorusGeometry(.8, .05, 6, 32).rotateX(H), new THREE.MeshBasicMaterial({ color: PAL.mustard, fog: false })); for (const m of [col, big, icon, sign, halo]) { m.frustumCulled = false; o.add(m); } o.visible = false; return { o, col, big, icon, sign, halo };
   }
   /** o: another thing than an item (it, svg) or another line on the red strip (strip). Used by the stalls in src/rooms */

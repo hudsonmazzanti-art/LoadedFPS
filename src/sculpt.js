@@ -11,10 +11,12 @@ export const stroke = (pts, r, o = {}) => {
 };
 /** an egg: centre, radii, turn */
 export const lump = (c, r, rot = [0, 0, 0], o = {}) => { const m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...rot)).transpose().elements; return { c, r, m, ...o }; };
+/** a shape laid out flat for speed: a stroke is 9 numbers a piece (start, run, 1 / length squared, radius, change of radius) */
+const flat = s => { if (!s.S) return s; const S = s.S, n = S.length / 4 - 1, q = new Float64Array(n * 9); for (let i = 0; i < n; i++) { const o = i * 4, bx = S[o + 4] - S[o], by = S[o + 5] - S[o + 1], bz = S[o + 6] - S[o + 2]; q.set([S[o], S[o + 1], S[o + 2], bx, by, bz, 1 / (bx * bx + by * by + bz * bz || 1e-9), S[o + 3], S[o + 7] - S[o + 3]], i * 9); } return { id: s.id, melt: s.melt, q }; };
 const dist = (s, x, y, z) => {
-  if (s.S) { const S = s.S; let d = 1e9; for (let i = 0; i + 7 < S.length; i += 4) { const ax = S[i], ay = S[i + 1], az = S[i + 2], bx = S[i + 4] - ax, by = S[i + 5] - ay, bz = S[i + 6] - az, px = x - ax, py = y - ay, pz = z - az; const h = max(0, min(1, (px * bx + py * by + pz * bz) / (bx * bx + by * by + bz * bz || 1e-9))); const e = sqrt((px - bx * h) ** 2 + (py - by * h) ** 2 + (pz - bz * h) ** 2) - (S[i + 3] + (S[i + 7] - S[i + 3]) * h); if (e < d) d = e; } return d; }
-  const { c, r, m } = s, X = x - c[0], Y = y - c[1], Z = z - c[2], a = (m[0] * X + m[4] * Y + m[8] * Z), b = (m[1] * X + m[5] * Y + m[9] * Z), q = (m[2] * X + m[6] * Y + m[10] * Z);
-  const k0 = sqrt((a / r[0]) ** 2 + (b / r[1]) ** 2 + (q / r[2]) ** 2), k1 = sqrt((a / r[0] ** 2) ** 2 + (b / r[1] ** 2) ** 2 + (q / r[2] ** 2) ** 2); return k1 < 1e-9 ? -min(...r) : k0 * (k0 - 1) / k1;
+  const Q = s.q; if (Q) { let d = 1e9; for (let i = 0; i < Q.length; i += 9) { const px = x - Q[i], py = y - Q[i + 1], pz = z - Q[i + 2], bx = Q[i + 3], by = Q[i + 4], bz = Q[i + 5]; let h = (px * bx + py * by + pz * bz) * Q[i + 6]; h = h < 0 ? 0 : h > 1 ? 1 : h; const ex = px - bx * h, ey = py - by * h, ez = pz - bz * h, r = d + Q[i + 7] + Q[i + 8] * h, l = ex * ex + ey * ey + ez * ez; if (r > 0 && l >= r * r) continue; const e = sqrt(l) - Q[i + 7] - Q[i + 8] * h; if (e < d) d = e; } return d; }
+  const { c, r, m } = s, X = x - c[0], Y = y - c[1], Z = z - c[2], a = (m[0] * X + m[4] * Y + m[8] * Z) / r[0], b = (m[1] * X + m[5] * Y + m[9] * Z) / r[1], q = (m[2] * X + m[6] * Y + m[10] * Z) / r[2], a1 = a / r[0], b1 = b / r[1], q1 = q / r[2];
+  const k0 = sqrt(a * a + b * b + q * q), k1 = sqrt(a1 * a1 + b1 * b1 + q1 * q1); return k1 < 1e-9 ? -min(r[0], r[1], r[2]) : k0 * (k0 - 1) / k1;
 };
 const hull = s => { // a ball round each shape, so far away shapes cost one distance
   if (s.c) return [...s.c, max(...s.r)]; const S = s.S, c = [0, 0, 0]; let n = S.length / 4, R = 0; for (let i = 0; i < S.length; i += 4) for (let a = 0; a < 3; a++) c[a] += S[i + a] / n; for (let i = 0; i < S.length; i += 4) R = max(R, sqrt((S[i] - c[0]) ** 2 + (S[i + 1] - c[1]) ** 2 + (S[i + 2] - c[2]) ** 2) + S[i + 3]); return [...c, R];
@@ -23,9 +25,9 @@ const smin = (a, b, k) => { const h = max(0, k - abs(a - b)) / k; return min(a, 
 /** shapes -> geometry. o.melt: how far bodies flow together, o.cell: size of the net, o.groove: depth of the fold between neighbours */
 export function sculpt(shapes, o = {}) {
   const key = JSON.stringify([shapes, o]);
-  const { melt = .014, cell = .0089, groove = .004, line = .0016 } = o, bodies = shapes.filter(s => s.id == null), digits = shapes.filter(s => s.id != null), out = { p: 0, q: 0 }, hb = bodies.map(hull), hd = digits.map(hull), near = (H, x, y, z) => sqrt((x - H[0]) ** 2 + (y - H[1]) ** 2 + (z - H[2]) ** 2) - H[3];
+  const { melt = .014, cell = .0089, groove = .004, line = .0016 } = o, bodies = shapes.filter(s => s.id == null), digits = shapes.filter(s => s.id != null), out = { p: 0, q: 0 }, hb = bodies.map(hull), hd = digits.map(hull), fb = bodies.map(flat), fd = digits.map(flat), near = (H, x, y, z) => { x -= H[0]; y -= H[1]; z -= H[2]; return sqrt(x * x + y * y + z * z) - H[3]; };
   const field = (x, y, z) => { // bodies melt; digits melt into the body but only touch each other
-    let b = 1e9, ev = 1e9, od = 1e9; for (let i = 0; i < bodies.length; i++) { const s = bodies[i], k = s.melt || melt; if (b > 1e8) b = dist(s, x, y, z); else if (near(hb[i], x, y, z) < b + k) b = smin(b, dist(s, x, y, z), k); } for (let i = 0; i < digits.length; i++) { const s = digits[i]; if (near(hd[i], x, y, z) > min(ev, od) + .025) continue; const d = dist(s, x, y, z); if (s.id & 1) od = min(od, d); else ev = min(ev, d); }
+    let b = 1e9, ev = 1e9, od = 1e9; for (let i = 0; i < bodies.length; i++) { const s = fb[i], k = s.melt || melt; if (b > 1e8) b = dist(s, x, y, z); else if (near(hb[i], x, y, z) < b + k) b = smin(b, dist(s, x, y, z), k); } for (let i = 0; i < digits.length; i++) { const s = fd[i]; if (near(hd[i], x, y, z) > min(ev, od) + .025) continue; const d = dist(s, x, y, z); if (s.id & 1) od = min(od, d); else ev = min(ev, d); }
     const g = min(ev, od); if (g > 1e8) { out.p = 1; out.q = 0; return b; }
     out.p = ev - od; const own = max(0, min(1, (b - g) / .010 + .35)); out.q = own; const w = abs(out.p) / .007, f = ev > 1e8 || od > 1e8 ? 0 : w < 1 ? groove * own * (1 - w) * (1 - w) : 0; return smin(b, g, melt) + f;
   };
@@ -38,7 +40,7 @@ export function sculpt(shapes, o = {}) {
     let s = 0; for (let c = 0; c < 8; c++) { v[c] = F[at(i + (c & 1), j + (c >> 1 & 1), k + (c >> 2))]; if (v[c] < 0) s++; } if (!s || s === 8) continue;
     let x = 0, y = 0, z = 0, m = 0; for (const [a, b] of E) if (v[a] < 0 !== v[b] < 0) { const t = v[a] / (v[a] - v[b]); x += (a & 1) + ((b & 1) - (a & 1)) * t; y += (a >> 1 & 1) + ((b >> 1 & 1) - (a >> 1 & 1)) * t; z += (a >> 2) + ((b >> 2) - (a >> 2)) * t; m++; }
     x = o0[0] + (i + x / m) * cell; y = o0[1] + (j + y / m) * cell; z = o0[2] + (k + z / m) * cell; let gx, gy, gz;
-    for (let r = 0; r < 2; r++) { const d = field(x, y, z); gx = field(x + h, y, z) - field(x - h, y, z); gy = field(x, y + h, z) - field(x, y - h, z); gz = field(x, y, z + h) - field(x, y, z - h); const l = sqrt(gx * gx + gy * gy + gz * gz) || 1; gx /= l; gy /= l; gz /= l; if (r < 1) { x -= gx * d * .95; y -= gy * d * .95; z -= gz * d * .95; } }
+    for (let r = 0; r < 2; r++) { const d = r ? 0 : field(x, y, z); if (r) { gx = field(x + h, y, z) - field(x - h, y, z); gy = field(x, y + h, z) - field(x, y - h, z); gz = field(x, y, z + h) - field(x, y, z - h); } else { gx = field(x + h, y, z) - d; gy = field(x, y + h, z) - d; gz = field(x, y, z + h) - d; } const l = sqrt(gx * gx + gy * gy + gz * gz) || 1; gx /= l; gy /= l; gz /= l; if (r < 1) { x -= gx * d * .95; y -= gy * d * .95; z -= gz * d * .95; } }
     field(x, y, z); id[at(i, j, k)] = P.length / 3; P.push(x, y, z); No.push(gx, gy, gz); U.push(max(-.02, min(.02, out.p)) / line, out.q);
   }
   const quad = (a, b, c, d, f) => { if (min(a, b, c, d) < 0) return; if (f) ix.push(a, b, c, a, c, d); else ix.push(a, c, b, a, d, c); };

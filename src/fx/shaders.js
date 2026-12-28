@@ -30,7 +30,7 @@ const HASH = `
 float hash(float n){ return fract(sin(n*12.9898+4.137)*43758.5453); }
 `;
 const DEAD = `gl_Position = vec4(2.0,2.0,2.0,1.0);`;
-const MAT = { depthWrite: false, depthTest: true, transparent: true, side: THREE.DoubleSide, fog: true };
+const MAT = { depthWrite: false, depthTest: true, forceSinglePass: true, transparent: true, side: THREE.DoubleSide, fog: true };
 const uniforms = (time, extra) => ({
   uTime: time, fogColor: { value: new THREE.Color() }, fogNear: { value: 1 }, fogFar: { value: 1000 }, fogDensity: { value: 0 }, ...extra,
 });

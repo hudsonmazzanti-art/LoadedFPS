@@ -1,4 +1,4 @@
-// node test/audio.mjs : renders every effect and each music state offline, prints a level table, then checks leaks live.
+// node test/audio.mjs : renders every effect offline, prints a level table, then checks leaks live. The music has its own test, music.mjs.
 import { createRequire } from 'module'; import { writeFileSync, mkdirSync } from 'fs';
 import * as esbuild from 'esbuild'; import http from 'http';
 const { chromium } = createRequire('/opt/node22/lib/node_modules/')('playwright');
@@ -21,15 +21,6 @@ const wav = (name, s) => { const d = Buffer.from(s, 'base64'), h = Buffer.alloc(
 console.log('bake', await p.evaluate(async () => { const t = performance.now(), a = A.createAudio(); await a.ready; const s = a._stats(); return { ms: Math.round(performance.now() - t), MB: +(s.bytes / 1e6).toFixed(1), errors: s.bakeErrors }; }));
 const sfx = await p.evaluate(async (w) => { const out = []; for (const n of A.SFX_NAMES) { const oc = new OfflineAudioContext(2, 44100 * 6, 44100), a = A.createAudio(oc); a.play(n, { delay: 0.5 }); const r = await oc.startRendering(); out.push({ n, ...measure(r), live: a._stats().live, w: w && b64(r) }); } return out; }, !!wavDir);
 for (const s of sfx.sort((a, c) => c.loud - a.loud)) { if (s.w) wav('sfx_' + s.n, s.w); console.log(s.n.padEnd(20), 'loud', s.loud, 'peak', s.peak, 'mid%', s.mid, 'len', s.len); if (s.nan || s.peak >= 1 || s.loud < -45) fail(s.n); }
-const cases = [['menu'], ['shop'], ['fight', 0], ['fight', .5], ['fight', 1], ['fight', 1, 1], ['boss', .5], ['boss', 1, 1], ['final', 1], ['allin', 1], ['results'], ['fight', .5, 0, 1], ['off']];
-for (const c of cases) {
-  const r = await p.evaluate(async ([m, i = .5, ld, low, w]) => { const T = 60, oc = new OfflineAudioContext(2, 44100 * T, 44100), a = A.createAudio(oc); a.setIntensity(i); a.setLoaded(!!ld); a.setLowHealth(low || 0); a.setMusic(m);
-    // drive the scheduler in step with the render, as the timer would
-    for (let t = .1; t < T; t += .1) oc.suspend(t).then(() => { a._schedule(oc.currentTime + .22); oc.resume(); }); a._schedule(.22);
-    const buf = await oc.startRendering(); await new Promise((r) => setTimeout(r, 50)); const s = a._stats(); return { ...measure(buf), peakMus: s.peakMus, peakSfx: s.peakSfx, notes: s.started, w: w && b64(buf) }; }, [...c, ...Array(4 - c.length).fill(undefined), !!wavDir]);
-  if (r.w) wav('mus_' + c.join('_'), r.w); delete r.w; console.log('MUSIC', c.join(' ').padEnd(12), JSON.stringify(r));
-  if (r.nan || r.peak >= 1 || r.peakMus + r.peakSfx > 40 || (c[0] !== 'off' && r.rms < -45)) fail('music ' + c);
-}
 // worst-case mix, live transport, hidden-tab stall, leak check
 const live = (await p.evaluate(async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms)), a = A.createAudio(); a.unlock(); a.unlock(); a.play('nope'); a.play('constructor'); a.play('hit', { pitch: NaN, vol: Infinity, pan: 9 }); a.setMusic('fight'); a.setIntensity(1); a.setLoaded(true); a.setLowHealth(.8);
@@ -38,7 +29,7 @@ const live = (await p.evaluate(async () => {
   for (const m of ['boss', 'menu', 'off', 'shop', 'results', 'fight']) { a.setMusic(m); await wait(700); } const song = a._stats().song; a.suspend(); await wait(100); const n1 = a._stats().started; for (let i = 0; i < 20; i++) a.play('hit'); await wait(200); const queued = a._stats().started - n1; a.resume(); a.setLowHealth(0); a.setMusic('off'); await wait(6000); const end = a._stats();
   return { usPerFrame: Math.round(1000 * cost / k), busy, burstAfterStall: burst, song, queuedWhileSuspended: queued, end };
 })); console.log('LIVE', JSON.stringify(live));
-if (live.end.live || live.end.started !== live.end.ended || live.queuedWhileSuspended || live.song !== 'fight' || live.busy.peakMus + live.busy.peakSfx > 41) fail('live');
+if (live.end.live || live.end.started !== live.end.ended || live.queuedWhileSuspended || live.song !== 'lounge' || live.busy.peakMus + live.busy.peakSfx > 41) fail('live');
 // everything at once must stay under full scale
 console.log('MIX', await p.evaluate(async () => { const oc = new OfflineAudioContext(2, 44100 * 5, 44100), a = A.createAudio(oc); a.setMusic('fight'); a.setIntensity(1); a._schedule(4); for (const n of ['mega', 'explode', 'shot_double', 'shot_roller', 'enemy_slam', 'boss_roar', 'jackpot', 'kill', 'hurt']) for (let d = 0; d < 1; d += .4) a.play(n, { vol: 1.5, delay: d }); return measure(await oc.startRendering()); }));
 if (errs.length) fail(errs.join()); console.log(bad ? bad + ' FAILED' : 'ALL OK'); await b.close(); srv.close(); process.exit(bad ? 1 : 0);
