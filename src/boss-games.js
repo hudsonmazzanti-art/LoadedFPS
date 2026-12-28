@@ -253,7 +253,7 @@ export class BossShow {
   get allIn() { return this.final && this.wins >= 4; }
   next() { return this.allIn ? (this.wins > 4 ? 'last' : 'pads') : this.def.type === 'queen' && this.wins > 1 ? 'lady' : this.order[(this.final ? this.wins : 0) % this.order.length]; }
   begin() {
-    const g = this.g, e = this.e, k = this.next(), lv = this.final ? (this.allIn ? this.wins - 4 : 2) : this.wins + (this.def.type === 'pitboss' || this.def.type === 'onearm' || ALT[this.def.type] ? 0 : this.def.type === 'queen' ? 1 : 1); this.kind = k; SET.set = this.final ? k : null; e.s.data.taunt = 0; this.game = new GAMES[k](g, Math.max(0, lv - (this.streak || 0))); this.state = 'game';
+    const g = this.g, e = this.e, k = this.next(), lv = this.final ? (this.allIn ? this.wins - 4 : 2) : this.wins + (this.def.type === 'pitboss' || this.def.type === 'onearm' || ALT[this.def.type] ? 0 : this.def.type === 'queen' ? 1 : 1); this.kind = k; SET.set = this.final ? k : null; e.s.data.taunt = 0; this.game = new GAMES[k](g, Math.max(0, lv - (this.streak || 0))); this.state = 'game'; if (this.final && (k === 'hilo' || k === 'wheel')) this.game.goal = 1; /* The House plays every game: one step of the long ones is enough */
     if (this.kind !== this.told) { this.told = k; g.ui.toast(`${GAME_NAME[k]}: ${GAME_HOW[k]}`, 'gold'); } g.sfx('wheel_win', null, .7, .8);
   }
   end(result) {

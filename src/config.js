@@ -155,7 +155,7 @@ export const BOSSES = [
 // the other boss of the same wave. CAST says who is on tonight, chosen once a run. You meet the new one after beating the old one
 export const ALTS = [
   { type: 'lou',     map: 'paddock',   game: ['race'],  cap: .31 },
-  { type: 'jack',    map: 'playfield', game: ['ball'],  cap: .25 },
+  { type: 'jack',    map: 'playfield', game: ['ball'],  cap: .31 },
   { type: 'nine',    map: 'midnight', game: ['nines'], cap: .22 },
   { type: 'slim',    map: 'studio',   game: ['green'], cap: .22 },
 ];
