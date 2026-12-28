@@ -84,9 +84,9 @@ export function cardTable(ctx, d) {
       const row = q('.hr'), able = v => { busy = !v; q('.lo').disabled = q('.hi').disabled = !v; q('.stop').disabled = !v || !right; }; const f = mk(cur); row.append(f); flyIn(f); await S(340); if (!alive()) return; q('.lo').onclick = () => call(false); q('.hi').onclick = () => call(true); q('.stop').onclick = () => stop(); able(true);
       const stop = () => { if (busy || !right) return; able(false); verdict({ r: right === 1 && L > 5 ? 0 : right, why: right > 1 ? 'Two right calls' : 'One right call' }); };
       async function call(up) {
-        if (busy) return; able(false); play('ui_tap'); const nx = deck.pop(), m = mk(nx, false); row.append(m); flyIn(m, right); await S(430); if (!alive()) return; flip(m); await S(480); if (!alive()) return; const ok = hiloOk(cur, nx, up, L); m.classList.add(ok ? 'hot' : 'swap');
+        if (busy) return; able(false); play('ui_tap'); const nx = deck.pop(), m = mk(nx, false); if (row.children.length > 2) row.firstElementChild.remove(); row.append(m); flyIn(m, right); await S(430); if (!alive()) return; flip(m); await S(480); if (!alive()) return; const ok = hiloOk(cur, nx, up, L); m.classList.add(ok ? 'hot' : 'swap');
         if (!ok) { play('deny'); say('Oh, tough luck'); await S(650); return verdict({ r: 0, why: nx.rank === cur.rank ? 'A match. The house takes those now' : up ? 'It was lower' : 'It was higher' }); }
-        right++; cur = nx; play('kill_combo', { pitch: 1 + right * .16 }); const st = $$(body, '.ct-ladder div')[right - 1]; st.classList.add('on'); anim(st, [{ transform: 'scale(1.3)' }, { transform: 'none' }], 320, { easing: SPRING }); if (right === 3) { say('You cleaned me out'); await S(650); return verdict({ r: 3, why: 'Three right calls' }); } say(right === 2 ? `One more for ${top}. Or walk away` : 'Right. Again?'); able(true); if (row.children.length > 3) row.firstElementChild.remove();
+        right++; cur = nx; play('kill_combo', { pitch: 1 + right * .16 }); const st = $$(body, '.ct-ladder div')[right - 1]; st.classList.add('on'); anim(st, [{ transform: 'scale(1.3)' }, { transform: 'none' }], 320, { easing: SPRING }); if (right === 3) { say('You cleaned me out'); await S(650); return verdict({ r: 3, why: 'Three right calls' }); } say(right === 2 ? `One more for ${top}. Or walk away` : 'Right. Again?'); able(true);
       }
     }
 
