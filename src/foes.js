@@ -13,11 +13,11 @@ export function startleOn(g) { const f = g.fx.explosion; g.fx.explosion = (p, r,
 /** somebody got you: they enjoy it, and give you a moment */
 export function gloat(g, from) { let w = g.by && !g.by.dead ? g.by : null; if (!w) for (const e of g.enemies) if (!e.dead && e.pos === from) w = e; g.by = null; if (!w || w.cfg.boss) return; w.s.data.joy = 1; w.cd = max(w.cd, .8); if (g.time > (g.hahaT || 0)) { g.hahaT = g.time + 3; g.sfx('foe_haha', w.pos, .8); } }
 /** a hit lands: how much it counts, and what it wakes up */
-export function softness(e, g, dm) {
+export function softness(e, g, dm, kind) {
   const o = e.s.data;
   if (e.type === 'shark') { if (o.flop) return dm * 1.7; if (e.mode !== 'attack') { if (g.time > (e.clinkT || 0)) { e.clinkT = g.time + .5; g.sfx('foe_thud', e.pos, .6); } return dm * .35; } }
-  else if (e.type === 'mimic' && o.asleep) { o.asleep = false; o.daze = 1.5; e.stun = 1.5; g.fx.text3d(a.set(e.pos.x, e.pos.y + 1.7, e.pos.z), 'Caught', PAL.mustard); g.dumpChips(b.copy(e.pos).setY(1), 6, 0, e.cfg.chips * .8); g.sfx('foe_yelp', e.pos); return dm * 2; }
-  else if (e.type === 'magician' && o.cup) { caught(e, g); return dm * 1.5; }
+  else if (e.type === 'mimic' && o.asleep && kind !== 'burn') { o.asleep = false; o.daze = 1.5; e.stun = 1.5; g.fx.text3d(a.set(e.pos.x, e.pos.y + 1.7, e.pos.z), 'Caught', PAL.mustard); g.dumpChips(b.copy(e.pos).setY(1), 6, 0, e.cfg.chips * .8); g.sfx('foe_yelp', e.pos); return dm * 2; }
+  else if (e.type === 'magician' && o.cup) { if (e.n < 1 || kind === 'burn' || kind === 'chain') return dm * .2; caught(e, g); return dm * 1.5; }
   else if (e.type === 'roly' && e.mode === 'attack') return dm * .6;
   else if (e.type === 'pig' || e.type === 'duck') g.dumpChips(a.set(e.pos.x, e.pos.y + .7, e.pos.z), min(4, 1 + dm / 25 | 0), 2 + g.wave * .4);
   return e.stun > 0 ? dm * 1.25 : dm;

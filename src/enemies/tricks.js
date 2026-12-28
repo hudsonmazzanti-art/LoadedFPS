@@ -5,17 +5,17 @@ const { FRONT, SHELL, bbox, ball, blob, lathe, cyl, torus, tube, plate, rrect, s
 const { sin, cos, abs, max, min, PI, floor, atan2, hypot } = Math, SKIN = '#ffdcb4';
 
 // ================================================================== MIMIC: looks like a heap of chips. Is not
-const heap = (r, h, n) => { const c = chip(r, h, 15); return [c, chipPaint(r, n % 3 === 0 ? RED : n % 3 === 1 ? '#fff4dc' : TEAL, n % 3 === 1 ? RED : '#fff4dc', 5, n % 3 === 0 ? '#ff7a4a' : n % 3 === 1 ? RED : '#57d6c4')]; };
+const heap = (r, h, n) => { const c = chip(r, h, 12); return [c, chipPaint(r, n % 3 === 0 ? RED : n % 3 === 1 ? '#fff4dc' : TEAL, n % 3 === 1 ? RED : '#fff4dc', 5, n % 3 === 0 ? '#ff7a4a' : n % 3 === 1 ? RED : '#57d6c4')]; };
 export const mimic = {
-  detail: 0.9,
+  detail: 0.84,
   build(b) {
     b.bone('body', 'base', [0, 0, 0]); b.bone('head', 'body', [0, 0.46, -0.36]); b.bone('tongue', 'body', [0, 0.40, 0]); b.bone('tg2', 'tongue', [0, 0.42, 0.42]);
     limbs(b, { legs: { on: 'body', x: 0.24, y: 0.30, L: 0.28, r: 0.06, shoe: 0.16, fx: 0.28 }, arms: { on: 'body', x: 0.52, y: 0.46, L: 0.42, r: 0.05, glove: 0.16 } });
     [[0.50, 0.02, 0.60, 0.13], [0.63, 0.13, 0.63, 0.22], [0.58, 0.22, 0.60, 0.31], [0.55, 0.31, 0.54, 0.40]].forEach(([r0, y0, r1, y1], i) => b.add(lathe([[r0 - 0.06, y0], [r0, y0 + 0.015], [r1, y1 - 0.015], [r1 - 0.06, y1]], 18), 'body', { c: i % 2 ? '#f08a2c' : GOLD, gloss: 0.5 })); b.add(cyl(0.45, 0.45, 0.04, 14, 0.005), 'body', { cull: [0, 1, 0, 0.1], c: '#8d1c22', p: [0, 0.385, 0] });
     [[0.57, 0.46, 0.59, 0.56], [0.53, 0.56, 0.54, 0.66], [0.49, 0.66, 0.45, 0.76]].forEach(([r0, y0, r1, y1], i) => b.add(lathe([[r0 - 0.07, y0], [r0, y0 + 0.015], [r1, y1 - 0.015], [r1 - 0.07, y1]], 18), 'head', { c: i % 2 ? '#f08a2c' : GOLD, gloss: 0.5 })); b.add(lathe([[0.42, 0.75], [0.30, 0.87], [0.12, 0.95], [0, 0.96]], 14), 'head', { c: GOLD, gloss: 0.5 }); b.add(cyl(0.47, 0.47, 0.04, 14, 0.005), 'head', { cull: [0, -1, 0, 0.1], c: '#8d1c22', p: [0, 0.48, 0] });
     // chips and coins lying about on the outside
-    [[0.42, 0.22, 0.40, 0.9, 0.5], [-0.46, 0.20, 0.34, 0.8, -0.6], [0.05, 0.20, 0.57, 1.25, 0.1], [-0.30, 0.18, -0.48, -0.9, 0.3], [0.45, 0.18, -0.30, -0.6, -0.8]].forEach(([x, y, z, rx, rz], i) => { const [g, fc] = heap(0.19, 0.07, i); b.add(g, 'body', { fc, p: [x, y, z], r: [rx, 0, rz] }); });
-    [[0.30, 0.70, -0.26, 0.2, -0.7], [-0.28, 0.78, -0.12, 0.1, 0.6], [0.02, 0.97, -0.10, 0.15, 0.1], [0.16, 0.90, -0.34, -0.6, -0.2]].forEach(([x, y, z, rx, rz], i) => { const [g, fc] = heap(0.18, 0.07, i + 1); b.add(g, 'head', { fc, p: [x, y, z], r: [rx, 0, rz] }); });
+    [[0.42, 0.22, 0.40, 0.9, 0.5], [-0.46, 0.20, 0.34, 0.8, -0.6], [0.05, 0.20, 0.66, 1.4, 0.1], [0.45, 0.18, -0.30, -0.6, -0.8]].forEach(([x, y, z, rx, rz], i) => { const [g, fc] = heap(0.19, 0.07, i); b.add(g, 'body', { fc, p: [x, y, z], r: [rx, 0, rz] }); });
+    [[0.30, 0.70, -0.26, 0.2, -0.7], [-0.28, 0.78, -0.12, 0.1, 0.6], [0.02, 0.97, -0.10, 0.15, 0.1]].forEach(([x, y, z, rx, rz], i) => { const [g, fc] = heap(0.18, 0.07, i + 1); b.add(g, 'head', { fc, p: [x, y, z], r: [rx, 0, rz] }); });
     for (let i = 0; i < 7; i++) { const a = (i - 3) * 0.40, g = lathe([[0.062, 0], [0, 0.15]], 6); b.add(g, 'head', { c: '#fffdf4', p: [sin(a) * 0.47, 0.49, cos(a) * 0.47], r: [PI, 0, 0], glow: 0.85 }); if (i < 6) { const a2 = a + 0.2; b.add(g, 'body', { c: '#fffdf4', p: [sin(a2) * 0.45, 0.38, cos(a2) * 0.45], glow: 0.85 }); } }
     b.add(tube([[0, 0.40, -0.1], [0, 0.44, 0.20], [0, 0.42, 0.45], [0, 0.34, 0.66]], [0.13, 0.15, 0.14, 0.10], 8, 'tip'), 'tongue', { c: '#ff6a5a', w: (t) => ['tongue', 'tg2', smooth(t / 3)] });
     face(b, 'head', { eye: { x: 0.15, y: 0.75, z: 0.395, r: 0.125, ry: 1.25, d: 0.5, tilt: 0.24, rim: 0.013, asym: 0.9 }, brow: { x: 0.17, y: 0.93, z: 0.41, w: 0.27, h: 0.08 }, sweat: { x: 0.40, y: 0.92, z: 0.2, r: 0.045 }, wrap: 0.8 });

@@ -19,9 +19,10 @@ if (want('modes')) for (const t of types) {
   if (t === 'onearm') { L[18] = c({ mode: 'attack', p: .5, data: { spin: true } }); L[19] = c({ mode: 'idle', data: { spin: 1 } }); }
   await shot('modes-' + t, L, 5);
 }
+const EXTRA = { shark: { idle: { flop: 1 } } };
 const REG = types.filter((t) => t !== 'cup' && !['pitboss', 'onearm', 'queen', 'piggy', 'house'].includes(t));
 if (what.includes('looks')) { const L = REG.flatMap((type) => [0, 1, 2].map((look) => ({ type, look, yaw: .35, pad: 1.5 }))); for (let i = 0; i < L.length; i += 12) await shot('looks' + (i / 12 | 0), L.slice(i, i + 12), 4, { film: 'color' }); }
-if (what.includes('faces')) for (const t of REG) await shot('faces-' + t, [{}, { frames: 9, mode: 'windup', p: .9 }, { mode: 'attack', p: .35 }, { frames: 3, hurt: 1 }, { hp: .2 }, { data: { joy: 1 } }, { data: { daze: 1 } }, { data: { boo: 1 } }].map((o) => ({ type: t, o, yaw: .25, pad: 1.45 })), 4, { film: 'color' });
+if (what.includes('faces')) for (const t of REG) await shot('faces-' + t, [{}, { frames: 9, mode: 'windup', p: .9 }, { mode: 'attack', p: .35 }, { frames: 3, hurt: 1 }, { hp: .2 }, { data: { joy: 1 } }, { data: { daze: 1 } }, { data: { boo: 1 } }].map((o) => (EXTRA[t] ? { ...o, data: { ...o.data, ...EXTRA[t][o.mode || 'idle'] } } : o)).map((o) => ({ type: t, o, yaw: .25, pad: 1.45 })), 4, { film: 'color' });
 if (want('spheres')) await shot('spheres', TYPES.map((type) => ({ type, spheres: true, yaw: 0 })), 5);
 if (want('line')) await shot('line', TYPES.map((type) => ({ type, yaw: .35 })), 5);
 if (want('film')) { const R = ['seven', 'seven', 'seven']; await shot('film', TYPES.map((type) => ({ type, yaw: .35, reels: type === 'onearm' ? R : undefined })), 5, { film: 'color' }); await shot('film-far', TYPES.map((type) => ({ type, far: true, crop: 14, yaw: .4 })), 9, { film: 'color' }); }

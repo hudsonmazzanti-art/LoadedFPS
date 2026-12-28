@@ -12,7 +12,7 @@ const glass = (b, bone, [x, y, z], c, k = 0) => { // martini, tall one, bowl
   else { b.add(lathe([[0, 0], [0.06, 0.01], [0.014, 0.03], [0.014, 0.10], [0.10, 0.15], [0.105, 0.24, 1], [0, 0.235]], 9), bone, { c, p: [x, y, z], glow: 0.45 }); }
 };
 export const waiter = {
-  detail: 0.9,
+  detail: 0.84,
   build(b) {
     b.bone('hips', 'base', [0, 0.78, 0]); b.bone('chest', 'hips', [0, 0.95, 0]); b.bone('tails', 'hips', [0, 0.95, -0.13]); b.bone('neck', 'chest', [0, 1.44, 0]); b.bone('head', 'neck', [0, 1.46, 0]); b.bone('skull', 'head', [0, 1.52, 0]);
     limbs(b, { legs: { x: 0.13, y: 0.80, L: 0.66, r: 0.085, r1: 0.06, shoe: 0.15, fx: 0.15 }, arms: { on: 'chest', x: 0.25, y: 1.36, L: 0.54, r: 0.062, r1: 0.05, glove: 0.125, c: '#fff6e2' } });
@@ -99,7 +99,7 @@ export const shark = {
   detail: 0.95,
   build(b) {
     b.bone('mound', 'base', [0, 0, 0]); b.bone('fin', 'mound', [0, 0.08, -0.05]); b.bone('body', 'base', [0, 0.45, 0]); b.bone('head', 'body', [0, 0.45, 0.30]); b.bone('jaw', 'head', [0, 0.36, 0.45]); b.bone('tl', 'body', [0, 0.46, -0.55]); b.bone('tl2', 'tl', [0, 0.48, -0.95]);
-    [[1.02, 0, 0.86, 0.03], [0.86, 0.03, 0.66, 0.10], [0.66, 0.10, 0.47, 0.23], [0.47, 0.23, 0.24, 0.32], [0.24, 0.32, 0, 0.345]].forEach(([r0, y0, r1, y1], i) => b.add(lathe([[r0, y0], [r1, y1]], 18, 0.82, 1.2), 'mound', { c: i % 2 ? '#f0a03c' : '#a8261c' }));
+    [[1.02, 0, 0.86, 0.03], [0.86, 0.03, 0.66, 0.10], [0.66, 0.10, 0.47, 0.23], [0.47, 0.23, 0.24, 0.32], [0.24, 0.32, 0, 0.345]].forEach(([r0, y0, r1, y1], i) => b.add(lathe([[r0, y0], [r1, y1]], 18, 0.82, 1.2), 'mound', { c: i % 2 ? '#e0702e' : '#9c2018' }));
     const FY = PI / 4.6, q = (x, y, z) => [x * cos(FY) + z * sin(FY), y, -x * sin(FY) + z * cos(FY)]; // an ace stands for the fin, turned so it reads from the front and from the side
     b.add(plate(rrect(0.62, 0.88, 0.09), 0.05, 0.012, 2), 'fin', { c: '#fffaf0', p: [0, 0.50, 0], r: [0, FY, 0], glow: 0.4 });
     for (const s of [1, -1]) { const r = [0, FY + (s < 0 ? PI : 0), 0]; b.add(plate(suit('spade', 0.42), 0.01, 0, 3), 'fin', { cull: FRONT, c: BLACK, flat: true, p: q(0, 0.62, s * 0.044), r, glow: 0.2 }); b.add(plate([[-0.06, 0], [0.06, 0], [0, 0.14]], 0.01), 'fin', { cull: FRONT, c: BLACK, p: q(0, 0.38, s * 0.044), r }); }
