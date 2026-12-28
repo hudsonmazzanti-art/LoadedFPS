@@ -233,7 +233,7 @@ export default function* express(K, sym) {
       const was = S.bend, tun = S.inT; ride(t, S); ran = t; const L = S.lean;
       if (was !== undefined && S.bend !== was && S.bend & 1) { g.sfx('w_rush', null, .6, 1.25); g.addShake(.25); }
       if (tun !== undefined && S.inT !== tun) { g.sfx('w_whistle', null, .7); g.after(1.3, () => g.world.id === 'express' && g.sfx('w_rush', null, 1)); }
-      if (Math.abs(L) > .02) { const d = L * 1.15 * dt; if (g.player.grounded) g.player.pos.z += d; for (const e of g.enemies) if (e.grounded && !e.dead) e.pos.z += d; }
+      if (Math.abs(L) > .02) { const d = L * 1.15 * dt; if (g.player.grounded && !(t - g.player.rode < .1)) g.player.pos.z += d; for (const e of g.enemies) if (e.grounded && !e.dead && !(t - e.rode < .1)) e.pos.z += d; }
       if ((S.clack = (S.clack || 0) - dt) < 0) { S.clack = 1.05; g.sfx('w_rail', null, .7); } S.gan = (S.gan || 0) + dt;
       if ((S.steam = (S.steam || 0) - dt) < 0 && g.walk.here === 3) { S.steam = .5; const s = Math.random() < .5 ? -1 : 1; g.fx.smoke(V0.set(33 + Math.random() * 8, 4.6, s * 8.6), 1); } },
     anim(dt, t, m, c) { if (t - ran > 60 || ran < 0) ride(t + 9, S); const L = S.lean, U = K.uniforms, D = S.dark, d = t * SPEED;

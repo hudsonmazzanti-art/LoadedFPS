@@ -26,14 +26,14 @@ export class Live {
   pose() { for (const m of this.movers) { const M = this.K.meshes?.[m.name]; if (M) { M.position.set(m.x + m.o.x, m.y + m.o.y, m.z + m.o.z); M.rotation.y = m.o.ry; } for (let i = 0; i < m.box.length; i++) { const b = m.box[i], s = m.src[i]; b.minX = s.minX + m.o.x; b.maxX = s.maxX + m.o.x; b.minY = s.minY + m.o.y; b.maxY = s.maxY + m.o.y; b.minZ = s.minZ + m.o.z; b.maxZ = s.maxZ + m.o.z; } } }
   update(g, dt) {
     if (!(dt > 0)) return; this.t += dt; const t = this.t, S = this.S, P = g.player; this.def.live?.(g, dt, t, S, this);
-    for (const m of this.movers) { P0.x = m.o.x; P0.y = m.o.y; P0.z = m.o.z; O.x = O.y = O.z = O.ry = 0; m.path(t, O, S); const dx = O.x - P0.x, dy = O.y - P0.y, dz = O.z - P0.z; if (!dx && !dy && !dz && O.ry === m.o.ry) continue;
+    for (const m of this.movers) { P0.x = m.o.x; P0.y = m.o.y; P0.z = m.o.z; O.x = O.y = O.z = O.ry = 0; m.path(t, O, S); const dx = O.x - P0.x, dy = O.y - P0.y, dz = O.z - P0.z; 
       this.carry(m, P, dx, dy, dz); for (const e of g.enemies) if (!e.hover && !e.dead) this.carry(m, e, dx, dy, dz); m.o.x = O.x; m.o.y = O.y; m.o.z = O.z; m.o.ry = O.ry || 0; }
     if (this.movers.length) { this.pose(); for (const e of g.enemies) if (!e.hover && !e.dead) this.round(e, dt); }
     for (const s of this.spins) { this.turn(s, P, dt); for (const e of g.enemies) if (!e.hover && !e.dead && e.seen && e.d < 13) this.turn(s, e, dt * .7); /* far away they lean into it, or the slow ones would walk on the spot */ }
     for (const r of this.list) if (r.mesh) { const M = this.K.meshes[r.mesh].position; r.x = M.x; r.y = M.y + (r.oy || 0); r.z = M.z; }
     for (let i = this.wait.length - 1; i >= 0; i--) { const r = this.wait[i]; if ((r.off -= dt) > 0) continue; this.restore(r); this.wait.splice(i, 1); }
   }
-  carry(m, b, dx, dy, dz) { if (!b.grounded || !b.vel) return; const A = b.pos; for (const c of m.box) if (Math.abs(A.y - c.maxY) < .16 && A.x > c.minX - .25 && A.x < c.maxX + .25 && A.z > c.minZ - .25 && A.z < c.maxZ + .25) { A.x += dx; A.y += dy; A.z += dz; return; } }
+  carry(m, b, dx, dy, dz) { if (!b.grounded || !b.vel) return; const A = b.pos; for (const c of m.box) if (Math.abs(A.y - c.maxY) < .16 && A.x > c.minX - .25 && A.x < c.maxX + .25 && A.z > c.minZ - .25 && A.z < c.maxZ + .25) { A.x += dx; A.y += dy; A.z += dz; b.rode = this.t; return; } }
   // the paths guests walk do not know about moving things: whoever is stuck against one slips along it to the nearer corner
   round(e, dt) { const A = e.pos, R = e.r + .14; if (e.slipT > 0) e.slipT -= dt; for (const m of this.movers) for (const c of m.box) { if (A.y > c.maxY - .1 || A.y + 1 < c.minY) continue; const x = A.x - (c.minX + c.maxX) / 2, z = A.z - (c.minZ + c.maxZ) / 2, w = (c.maxX - c.minX) / 2 + R, d = (c.maxZ - c.minZ) / 2 + R; if (Math.abs(x) > w || Math.abs(z) > d) continue;
     const s = w - Math.abs(x) < d - Math.abs(z); if (!(e.slipT > 0) || s !== e.slipS) { e.slipX = s ? 0 : x < 0 ? -1 : 1; e.slipZ = s ? z < 0 ? -1 : 1 : 0; e.slipS = s; } else if (e.wall && e.slipT < .25) { e.slipX *= -1; e.slipZ *= -1; } e.slipT = .35; return; } }
