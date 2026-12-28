@@ -21,7 +21,7 @@ function walk(e, g, speed, dt, dirX, dirZ) {
 function chase(e, g, speed, dt) {
   const p = g.player.pos, d = Math.hypot(p.x - e.pos.x, p.z - e.pos.z);
   if (e.seen && d < 7 && Math.abs(p.y - e.pos.y) < .5) { a.set(p.x - e.pos.x, 0, p.z - e.pos.z).normalize(); }
-  else { const o = g.space.dir(e.pos.x, e.pos.z, g.walk.on ? e.hover ? .6 : e.pos.y : undefined); if (o.d >= 1e9 || (!o.x && !o.z)) a.set(p.x - e.pos.x, 0, p.z - e.pos.z).normalize(); else a.set(o.x, 0, o.z); }
+  else { const o = g.space.dir(e.pos.x, e.pos.z, e.hover ? .6 : e.pos.y); if (o.d >= 1e9 || (!o.x && !o.z)) a.set(p.x - e.pos.x, 0, p.z - e.pos.z).normalize(); else a.set(o.x, 0, o.z); }
   walk(e, g, speed, dt, a.x, a.z);
   face(e, e.pos.x + e.vel.x + a.x * .5, e.pos.z + e.vel.z + a.z * .5, dt, 8);
 }
@@ -113,7 +113,7 @@ const B = {
       if (e.tp < 0) { e.tp = rnd(3, 4.6); if (g.teleport(e)) { g.sfx('enemy_tp', e.pos); if (Math.random() < .4) g.sfx('enemy_laugh', e.pos); e.cd = Math.min(e.cd, .35); } }
       else if (e.cd < 0 && e.seen) setMode(e, 'windup', .5); }
     else if (e.mode === 'windup') { walk(e, g, 0, dt, 0, 0); face(e, g.player.pos.x, g.player.pos.z, dt, 12); if (e.st >= e.stT) { setMode(e, 'attack', .45); e.n = 0; } }
-    else { walk(e, g, 0, dt, 0, 0); face(e, g.player.pos.x, g.player.pos.z, dt, 12); if (e.n < 3 && e.st > e.n * .14) { e.n++; throwFan(e, g, 'card', 2, .1 + e.n * .14, 17, e.dmg * .7); g.sfx('enemy_card', e.pos); } if (e.st >= e.stT) { setMode(e, 'move', 1); e.cd = rnd(1.2, 2); } }
+    else { walk(e, g, 0, dt, 0, 0); face(e, g.player.pos.x, g.player.pos.z, dt, 12); if (e.n < 3 && e.st > e.n * .14) { e.n++; throwFan(e, g, 'card', 2, e.n * .13 - .07, 17, e.dmg * .7); g.sfx('enemy_card', e.pos); } if (e.st >= e.stT) { setMode(e, 'move', 1); e.cd = rnd(1.2, 2); } }
   },
   bandit(e, g, dt, d) {
     e.life -= dt; const p = g.player.pos;
