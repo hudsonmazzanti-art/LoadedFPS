@@ -720,3 +720,8 @@
 @media(orientation:portrait) and (max-width:620px){.t-row .t-shop,.t-row .t-jobs,.t-row .t-book{padding:0 2px 2px!important;min-width:0;font-size:17px!important}.t-main .t-row{gap:8px}}
 .pz.full .pz-items{flex:1 1 230px;min-height:200px;max-height:520px}.pz.full .keys{display:none}.pz.full .pz-hand{flex:0 1 auto;min-height:60px;max-height:22dvh}
 @media(max-height:500px){.pz.full .be-line{display:none}.pz.full .pz-items{max-height:calc(100dvh - 30px);min-height:0}}
+
+/* a boss walks in, or out: the screen is his */
+body::before,body::after{content:'';position:fixed;left:0;right:0;height:9vh;background:#120a08;z-index:40;pointer-events:none;transition:transform .35s cubic-bezier(.2,.8,.2,1)}body::before{top:0;transform:translateY(-101%)}body::after{bottom:0;transform:translateY(101%)}body.cine::before,body.cine::after{transform:none}
+.cine .hud>*:not(.versus):not(:has(.versus)),.cine .touch{opacity:0!important}
+.cine .announce:not(.versus),.cine .jack,.cine .toast,.cine .machine{display:none!important}
