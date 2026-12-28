@@ -453,6 +453,55 @@ Object.assign(SFX, {
   bones_cash: { d: 0.9, lv: -12, max: 1, wet: 1, duck: 0.15, f(s) { s.sub(170, 50, 0, 0.3, 1.2); s.clack(900, 0, 0.8); [83, 88, 91].forEach((m, i) => s.bell(mtof(m), 0.05 + i * 0.05, 0.5, 0.3)); } },
   bones_out: { d: 1.5, lv: -13, max: 1, wet: 1, duck: 0.2, jit: 0, f(s) { [67, 66, 65].forEach((m, i) => s.wahT(m, i * 0.2, i === 2 ? 0.7 : 0.2, 0.5, i === 2 ? { shake: 30 } : {})); for (let i = 0; i < 5; i++) s.clack(s.rnd(900, 1500), 0.1 + i * 0.09, 0.4, { d: 0.04, q: 8 }); } },
 });
+// ================================================================== BOSS SHOW: set pieces and voices (one block, nothing else uses it)
+{
+  const V = (d, f, lv = -13, x = {}) => ({ d, n: d < 0.75 ? 2 : 1, lv, max: 1, wet: 1, dr: 0.9, ...x, f });
+  const VOW = { a: [780, 1250], o: [420, 850], e: [520, 1800], i: [330, 2300], u: [340, 760] };
+  // a laugh or a grumble: notes, each [when, how long, from, to, vowel]
+  const say = (s, L, v, o = {}) => { for (const [t, d, f0, f1, k] of L) s.vox(t, d, [[0, f0], [d * 0.8, f1]], [[0, ...VOW[k]], [d * 0.8, ...VOW[k]]], v, { a: 0.012, ...o }); };
+  const LOW = { growl: 24, sub: 0.7, breath: 0.35 }, HI = { breath: 0.2 }, PIG = { growl: 34, breath: 0.6 }, BIG = { growl: 18, sub: 0.9, breath: 0.3 };
+  const laugh = (n, f, k, gap, drop = 0.96, up = 1.25) => Array.from({ length: n }, (_, i) => [i * gap, gap * 0.72, f * up * drop ** i, f * drop ** i, k]);
+  Object.assign(SFX, {
+    boss_return: V(0.8, (s) => { s.clack(520, 0, 1, { d: 0.08 }); s.sub(190, 60, 0, 0.3, 1.5); s.boing(260, 0.03, 0.5, 0.7); s.n('bandpass', 900, 0.02, 0.35, 1.2, { to: 2600, q: 1 }); }, -9, { duck: 0.15, max: 2 }),
+    boss_rumble: V(1.5, (s) => { s.n('lowpass', 130, 0, 1.4, 2.6, { to: 260, a: 0.25 }); for (let i = 0; i < 11; i++) s.clack(240 + (i % 3) * 60, 0.1 + i * 0.115, 0.4 + i * 0.03, { d: 0.05 }); s.sub(60, 44, 0, 1.3, 0.9); }, -13, { max: 2 }),
+    boss_rise: V(0.9, (s) => { s.n('bandpass', 260, 0, 0.75, 1.8, { to: 900, a: 0.1, q: 1.4 }); for (let i = 0; i < 7; i++) s.clack(420 + i * 70, i * 0.09, 0.5, { d: 0.035 }); s.sub(70, 120, 0, 0.7, 0.8); s.bonk(300, 0.7, 0.8); }, -13, { max: 2 }),
+    boss_flip: V(0.5, (s) => { for (let i = 0; i < 5; i++) { s.n('bandpass', 1200 + i * 300, i * 0.05, 0.07, 1.6, { to: 2600, q: 1.2 }); s.clack(800 + i * 90, i * 0.05 + 0.03, 0.6, { d: 0.03 }); } }, -14, { max: 2 }),
+    boss_card: V(0.6, (s) => { s.n('bandpass', 700, 0, 0.18, 2.2, { to: 3200, tt: 0.12, q: 1 }); s.sub(150, 50, 0.08, 0.28, 1.2); s.clack(420, 0.08, 1, { d: 0.07 }); s.o('triangle', 900, 0.09, 0.2, 0.3, { to: 300, vib: 60, vr: 30 }); }, -12, { max: 3 }),
+    boss_coins: V(1.4, (s) => { s.coins(0, 1.1, 26, 0.55); s.n('highpass', 3800, 0, 1.2, 0.6, { a: 0.3 }); s.n('lowpass', 300, 0, 1.2, 1.2, { a: 0.3 }); }, -14, { max: 2 }),
+    boss_curtain: V(1.1, (s) => { s.n('bandpass', 420, 0, 1, 2, { to: 1100, a: 0.2, q: 0.8 }); for (let i = 0; i < 9; i++) s.clack(1500 + (i % 2) * 200, i * 0.09, 0.22, { d: 0.02 }); }, -14),
+    boss_grab: V(0.6, (s) => { [72, 76, 79, 84].forEach((m, i) => s.xyl(m, i * 0.05, 0.8, 0.3)); s.clack(900, 0, 0.6, { d: 0.04 }); }, -12),
+    boss_drop: V(0.6, (s) => { s.whistle(900, 280, 0, 0.35, 0.8); s.bonk(210, 0.36, 1); }, -14),
+    boss_puff: V(0.8, (s) => { s.n('bandpass', 500, 0, 0.55, 2, { to: 1500, a: 0.12, q: 1.2 }); s.o('triangle', 130, 0, 0.55, 0.8, { to: 330, a: 0.05, vib: 30, vr: 24 }); s.pop(0.56, 0.7, 240); }, -12),
+    boss_break: V(1.2, (s) => { s.sub(170, 40, 0, 0.4, 1.6); s.n('bandpass', 1500, 0, 0.25, 2.4, { to: 400, q: 0.7 }); for (let i = 0; i < 9; i++) { s.clack(s.rnd(500, 1900), 0.05 + i * 0.06 + s.r() * 0.03, 0.6 - i * 0.04, { d: 0.05 }); } s.bell(mtof(68), 0.02, 0.7, 0.4); s.coins(0.2, 0.7, 6, 0.3); }, -9, { duck: 0.3, wet: 2 }),
+    boss_last: V(2.4, (s) => { s.sub(150, 34, 0, 0.7, 1.8); for (let i = 0; i < 18; i++) s.sub(130, 74, 0.5 + i * 0.07, 0.14, 0.3 + i * 0.05); [46, 49, 52, 58].forEach((m) => s.brass([m], 0.02, 0.5, 0.5)); [46, 52, 55, 61].forEach((m) => s.brass([m], 1.76, 0.6, 0.55)); s.cym(1.76, 0.6, 0.7); }, -9, { duck: 0.5, wet: 2, dr: 1.6 }),
+    boss_jam: V(1.0, (s) => { s.bonk(420, 0, 1); s.bell(mtof(88), 0, 0.8, 0.7); s.bell(mtof(83), 0.06, 0.7, 0.5); s.boing(180, 0.08, 0.8, 0.8); for (let i = 0; i < 6; i++) s.clack(700 - i * 60, 0.1 + i * 0.07 + i * i * 0.006, 0.5, { d: 0.04 }); }, -9, { duck: 0.2 }),
+    boss_throw: V(0.7, (s) => { for (let i = 0; i < 5; i++) s.n('bandpass', 600 + i * 120, i * 0.11, 0.1, 1.8 - i * 0.2, { to: 1300, a: 0.03, q: 1.3 }); s.whistle(500, 1100, 0, 0.4, 0.3); }, -14, { max: 2 }),
+    boss_vault: V(2.0, (s) => { s.n('bandpass', 300, 0, 1.1, 1.5, { to: 200, a: 0.1, q: 5 }); s.o('sawtooth', 92, 0.1, 0.9, 0.4, { to: 70, vib: 40, vr: 9 }); s.sub(120, 30, 1.1, 0.7, 2); s.bell(mtof(44), 1.1, 0.8, 0.9); s.clack(260, 1.1, 1.2, { d: 0.12 }); }, -10, { duck: 0.25, wet: 2, dr: 1.4 }),
+    boss_ping: V(0.5, (s) => { s.bell(mtof(86), 0, 0.4, 0.9); s.bonk(520, 0, 0.7); s.pop(0.03, 0.4, 500); }, -12, { n: 3, max: 3 }),
+    boss_gulp: V(0.4, (s) => { s.o('sine', 420, 0, 0.18, 1, { to: 110, tt: 0.14 }); s.pop(0.17, 0.8, 160); }, -13, { max: 2 }),
+    perfect: V(0.9, (s) => { s.whistle(700, 2100, 0, 0.16, 0.6); [79, 84, 88, 91].forEach((m, i) => s.xyl(m, 0.08 + i * 0.045, 0.7 - i * 0.05, 0.5)); s.n('highpass', 5200, 0.05, 0.3, 0.6, { a: 0.06 }); }, -11, { max: 2, duck: 0.12 }),
+    // Pit Boss: a big slow man
+    boss_smug_pitboss: V(1.2, (s) => say(s, laugh(5, 104, 'o', 0.2), 1.5, LOW)), boss_hurt_pitboss: V(0.6, (s) => { say(s, [[0, 0.42, 190, 96, 'a']], 1.6, LOW); s.bonk(170, 0, 0.6); }, -12), boss_talk_pitboss: V(0.6, (s) => say(s, [[0, 0.16, 120, 128, 'e'], [0.2, 0.3, 132, 92, 'o']], 1.5, LOW), -15),
+    boss_in_pitboss: V(2.4, (s) => { for (let i = 0; i < 14; i++) s.clack(900 - i * 24, i * 0.055 + i * i * 0.0035, 0.5, { d: 0.03 }); s.sub(140, 36, 1.45, 0.6, 1.7); say(s, laugh(4, 98, 'a', 0.2).map(([t, ...r]) => [t + 1.55, ...r]), 1.4, LOW); s.brass([41, 48], 1.45, 0.7, 0.4); }, -10, { duck: 0.4 }),
+    boss_out_pitboss: V(2.8, (s) => { say(s, [[0, 1.7, 150, 300, 'a']], 1.4, { ...LOW, vib: 40 }); s.whistle(400, 1700, 0.3, 1.7, 0.5); for (let i = 0; i < 24; i++) s.clack(700 + i * 20, i * 0.075, 0.35, { d: 0.02 }); s.sub(170, 30, 2.1, 0.6, 1.9); s.pop(2.1, 1.2, 180); }, -10, { duck: 0.4, wet: 2 }),
+    // One-Armed Bandit: gears, bells and a horn
+    boss_smug_onearm: V(1.0, (s) => { for (let i = 0; i < 5; i++) { s.honk(210 - i * 12, i * 0.15, 0.11, 0.6); s.clack(900, i * 0.15, 0.5, { d: 0.03 }); } }), boss_hurt_onearm: V(0.7, (s) => { s.honk(260, 0, 0.16, 0.8); s.boing(200, 0.05, 0.5, 0.7); s.bell(mtof(76), 0, 0.5, 0.5); }, -12), boss_talk_onearm: V(0.5, (s) => { s.honk(180, 0, 0.12, 0.7); s.honk(240, 0.17, 0.2, 0.7); }, -15),
+    boss_in_onearm: V(2.6, (s) => { s.whistle(1500, 260, 0, 1.05, 0.8); s.sub(170, 30, 1.09, 0.8, 2.1); s.n('lowpass', 900, 1.09, 0.5, 2, { to: 140 }); for (let i = 0; i < 9; i++) s.bell(mtof(79 + (i % 2) * 5), 1.3 + i * 0.09, 0.3, 0.45); s.honk(196, 2.1, 0.35, 0.8); }, -10, { duck: 0.4 }),
+    boss_out_onearm: V(3.0, (s) => { for (let i = 0; i < 16; i++) s.bell(mtof(84 - (i % 2) * 5 - i * 0.5), i * 0.11, 0.25, 0.45); s.honk(230, 0.1, 0.3, 0.7); s.honk(180, 0.6, 0.4, 0.7); s.honk(120, 1.3, 0.8, 0.7); s.sub(160, 32, 2.2, 0.6, 1.8); s.coins(1.8, 1.1, 22, 0.6); }, -10, { duck: 0.4, wet: 2 }),
+    // Queen of Hearts: high and cruel
+    boss_smug_queen: V(1.0, (s) => say(s, laugh(6, 440, 'a', 0.13, 0.97, 1.35), 1.1, HI)), boss_hurt_queen: V(0.6, (s) => say(s, [[0, 0.42, 820, 430, 'e']], 1.2, HI), -13), boss_talk_queen: V(0.5, (s) => say(s, [[0, 0.14, 400, 470, 'i'], [0.18, 0.26, 520, 350, 'a']], 1.1, HI), -16),
+    boss_in_queen: V(2.4, (s) => { for (let i = 0; i < 16; i++) s.n('bandpass', 1400 + i * 110, i * 0.06, 0.06, 1.3, { q: 1.6 }); s.clack(400, 1.05, 1, { d: 0.08 }); s.sub(140, 48, 1.05, 0.3, 1.2); [72, 77, 81, 84].forEach((m, i) => s.xyl(m, 1.1 + i * 0.07, 0.6)); say(s, laugh(6, 460, 'a', 0.12, 0.97, 1.35).map(([t, ...r]) => [t + 1.55, ...r]), 1.1, HI); }, -11, { duck: 0.4 }),
+    boss_out_queen: V(3.0, (s) => { say(s, [[0, 1.0, 900, 700, 'a'], [1.0, 1.1, 700, 240, 'o']], 1.2, { ...HI, vib: 50 }); for (let i = 0; i < 18; i++) s.n('bandpass', 2600 - i * 80, 0.7 + i * 0.1, 0.07, 1.2, { q: 1.4 }); s.clack(300, 2.75, 1, { d: 0.08 }); }, -11, { duck: 0.4, wet: 2 }),
+    // Piggy: snorts and squeals
+    boss_smug_piggy: V(1.0, (s) => { for (let i = 0; i < 4; i++) { s.n('bandpass', 420, i * 0.2, 0.12, 2.4, { to: 700, q: 2.4 }); s.vox(i * 0.2, 0.13, [[0, 150], [0.1, 190]], [[0, 420, 1100], [0.1, 520, 1300]], 1.2, PIG); } }), boss_hurt_piggy: V(0.7, (s) => say(s, [[0, 0.5, 620, 1050, 'i']], 1.2, { growl: 40, breath: 0.4 }), -13), boss_talk_piggy: V(0.4, (s) => { s.n('bandpass', 380, 0, 0.12, 2.6, { to: 760, q: 2.2 }); s.n('bandpass', 420, 0.16, 0.16, 2.6, { to: 560, q: 2.2 }); }, -15),
+    boss_in_piggy: V(2.4, (s) => { s.whistle(1300, 300, 0, 0.7, 0.6); for (const [t, v] of [[0.72, 1], [1.2, 0.6], [1.5, 0.35]]) { s.boing(140, t, 0.5, v); s.sub(150, 44, t, 0.35, v * 1.7); s.coins(t, 0.3, 6, v * 0.5); } s.n('bandpass', 420, 1.9, 0.3, 2.4, { to: 760, q: 2.2 }); }, -10, { duck: 0.4 }),
+    boss_out_piggy: V(3.0, (s) => { say(s, [[0, 2.2, 420, 1300, 'i']], 1.1, { growl: 36, breath: 0.4 }); s.o('triangle', 110, 0, 2.2, 0.8, { to: 420, a: 0.1, vib: 50, vr: 14 }); s.sub(200, 28, 2.4, 0.6, 2.1); s.n('highpass', 2200, 2.4, 0.4, 2); s.coins(2.4, 0.6, 30, 0.7); }, -10, { duck: 0.4, wet: 2 }),
+    // The House: a showman with thunder in him
+    boss_smug_house: V(1.5, (s) => { say(s, laugh(6, 128, 'a', 0.21, 0.94, 1.5), 1.5, BIG); s.brass([46, 53], 0, 0.2, 0.2); }, -12, { wet: 2, dr: 1.6 }), boss_hurt_house: V(0.7, (s) => { say(s, [[0, 0.5, 260, 110, 'o']], 1.6, BIG); s.clack(300, 0, 0.9, { d: 0.09 }); }, -12), boss_talk_house: V(0.7, (s) => say(s, [[0, 0.14, 150, 160, 'e'], [0.18, 0.14, 170, 150, 'i'], [0.36, 0.3, 190, 105, 'a']], 1.4, BIG), -14),
+    boss_in_house: V(3.4, (s) => { s.bonk(260, 0.9, 1); s.bonk(300, 1.3, 0.6); s.whistle(300, 1300, 1.6, 0.6, 0.6); s.sub(150, 32, 2.2, 0.8, 1.9); s.cym(2.2, 1.1, 0.8); [46, 53, 58, 62].forEach((m) => s.brass([m], 2.2, 0.9, 0.4)); say(s, laugh(5, 120, 'a', 0.19, 0.94, 1.5).map(([t, ...r]) => [t + 2.4, ...r]), 1.4, BIG); }, -9, { duck: 0.5, wet: 2, dr: 1.6 }),
+    boss_out_house: V(5.6, (s) => { say(s, [[0, 4.3, 90, 340, 'a']], 1.4, { ...BIG, vib: 60 }); s.o('sawtooth', 55, 0, 4.4, 0.4, { to: 210, a: 0.5, vib: 30, vr: 18 }); for (let i = 0; i < 40; i++) s.sub(120, 70, i * 0.11, 0.12, 0.3 + i * 0.02); s.sub(210, 24, 4.5, 1, 2.4); s.n('lowpass', 2400, 4.5, 1, 2.4, { to: 120 }); s.cym(4.5, 1.1, 1); s.coins(4.6, 0.9, 30, 0.6); }, -8, { duck: 0.6, wet: 2, dr: 2 }),
+  });
+}
 export const SFX_NAMES = Object.keys(SFX).filter((n) => n[0] !== '_');
 
 // ================================================================ The band. at = midi notes to sample (none = unpitched)

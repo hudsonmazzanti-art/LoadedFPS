@@ -8,7 +8,7 @@ const COL = [PAL.red, PAL.mustard, PAL.pink, PAL.teal], pick = l => l[Math.rando
 class Cine {
   // path(k, t) -> [angle from his front, distance x, height x, look height x]
   constructor(g, e, T, path, marks, done) {
-    Object.assign(this, { g, e, T, path, marks, done, t: 0, over: false }); this.o = e.pos.clone(); this.face = Math.atan2(g.player.pos.x - e.pos.x, g.player.pos.z - e.pos.z); this.i = 0; document.body.classList.add('cine');
+    Object.assign(this, { g, e, T, path, marks, done, t: 0, over: false }); this.o = e.pos.clone(); this.face = Math.atan2(g.player.pos.x - e.pos.x, g.player.pos.z - e.pos.z); this.i = 0; document.body.classList.add('cine'); SET.film = 1;
     this.skip = ev => { if (this.t > .4 && !ev.repeat) this.t = max(this.t, this.T - .3); }; addEventListener('pointerdown', this.skip, true); addEventListener('keydown', this.skip, true);
   }
   hold(st) { st.mx = st.mz = st.lookX = st.lookY = 0; st.fire = st.firePressed = false; st.jump = st.dash = false; }
@@ -19,7 +19,7 @@ class Cine {
     this.fov = -max(0, c.fov - (this.fov || 0) - 50) * w; q0.setFromRotationMatrix(m4.lookAt(pos, at, UP)); const s = g.shake * g.shake * .03 * g.S.shake; c.position.lerp(pos, w); c.quaternion.slerp(q0, w); c.position.y += sin(this.t * 61) * s; c.position.x += sin(this.t * 53) * s; c.updateMatrixWorld();
     if (this.t >= this.T) this.end();
   }
-  end() { if (this.over) return; this.over = true; removeEventListener('pointerdown', this.skip, true); removeEventListener('keydown', this.skip, true); document.body.classList.remove('cine'); if (this.g.cine === this) this.g.cine = null; for (; this.i < this.marks.length; this.i++) if (this.marks[this.i][2]) this.marks[this.i][1](this); this.done?.(); }
+  end() { if (this.over) return; this.over = true; removeEventListener('pointerdown', this.skip, true); removeEventListener('keydown', this.skip, true); document.body.classList.remove('cine'); SET.film = 0; if (this.g.cine === this) this.g.cine = null; for (; this.i < this.marks.length; this.i++) if (this.marks[this.i][2]) this.marks[this.i][1](this); this.done?.(); }
 }
 const boom = (g, e, h = .5, R = 2.4) => { a.set(e.pos.x + (Math.random() - .5) * 3, e.pos.y + e.h * h + Math.random() * 1.5, e.pos.z + (Math.random() - .5) * 3); g.fx.explosion(a, R, pick(COL)); g.sfx('explode', a, .6, .9 + Math.random() * .4); g.addShake(.5); };
 
