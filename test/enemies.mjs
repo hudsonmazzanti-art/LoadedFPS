@@ -20,7 +20,7 @@ if (want('modes')) for (const t of types) {
   await shot('modes-' + t, L, 5);
 }
 // node test/enemies.mjs boss --type=queen : faces, damage, attacks, entrance and death of a boss
-if (what.includes('boss')) { const MV = { pitboss: ['slam', 'cards', 'spin', 'roll'], onearm: ['bell', 'punch', 'stomp', null], queen: ['fan', 'wall', 'check', 'glide'], piggy: ['leap', 'coins', 'roll', 'flood'], house: ['dice', 'cane', 'curtain', 'drop'] };
+if (what.includes('boss')) { const MV = { pitboss: ['slam', 'cards', 'spin', 'roll'], onearm: ['bell', 'arm', null], queen: ['fan', 'wall', 'tiles', 'glide'], piggy: ['leap', 'coins', 'pinball', 'flood'], house: ['dice', 'cane', 'curtain', 'laugh'] };
   for (const t of types.filter(t => MV[t])) { const c = (o, yaw = .45) => ({ type: t, o: { frames: 14, ...o }, yaw, pad: 1.62 }), d = data => ({ data });
     await shot('boss-' + t, [c({}), c({}, 2.6), c(d({ mood: 'smug' }), .2), c(d({ mood: 'panic' }), .2), c({ hp: .5, ...d({ mood: 'mad' }) }), c({ hp: .2, ...d({ mood: 'mad' }) }), c(d({ taunt: 1 })), c(d({ stun: 1 })), ...MV[t].flatMap(a => [c({ mode: 'windup', p: 1, ...d({ attack: a }) }), c({ mode: 'attack', p: .35, ...d({ attack: a }) })]), c({ spawn: .22 }), c({ spawn: .5 }), c({ spawn: .8 }), c({ hp: .1, mode: 'dead', p: .25 }), c({ hp: .1, mode: 'dead', p: .5 }), c({ hp: .1, mode: 'dead', p: .75 }), c({ hp: .1, mode: 'dead', p: .88 }), c({ hp: .1 }, 2.6)], 6); } }
 if (want('spheres')) await shot('spheres', TYPES.map((type) => ({ type, spheres: true, yaw: 0 })), 5);

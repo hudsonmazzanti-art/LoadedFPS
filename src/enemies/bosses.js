@@ -162,6 +162,15 @@ export const onearm = {
     // the arm: one enormous hose with a glove round the lever knob
     b.add(cyl(0.46, 0.46, 0.30, 20, 0.05), 'torso', { c: GOLD, p: [-1.40, 2.75, 0], r: [0, 0, PI / 2] }); b.add(ball(0.30, 12, 8), 'torso', { c: BLACK, p: [-1.58, 2.75, 0] });
     b.hose('shR', 'torso', 'haR', [-1.62, 2.75, 0], 1.35, 0.20, 0.18, { c: BLACK, seg: 10 }); glove(b, 'haR', [-1.62, 1.40, 0], 0.46, -1, { back: -1 }); b.bone('knob', 'haR', [-1.62, 0.62, 0.10]); b.add(ball(0.40, 18, 12), 'knob', { c: RED, p: [-1.62, 0.66, 0.16], gloss: 0.8 });
+    // sheriff of the slots: a ten gallon hat, a tin star, spurs. The hat goes first, then the star, then his head comes off its bolts
+    b.bone('hat', 'head', [0, 4.95, 0]); for (const [n, q] of [['z1hat', 'hat'], ['z2star', 'torso'], ['a1spr', 'torso'], ['a1hurt', 'head'], ['a2hurt', 'torso'], ['a2teeth', 'jaw'], ['a2coil', 'neck']]) b.bone(n, q, b.at(q).slice());
+    { const br = lathe([[1.36, 0.10], [1.30, 0.02], [0.70, 0], [0.62, 0.06], [0.58, 0.62], [0.50, 0.80], [0.26, 0.74], [0, 0.66]], 28), P = br.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), q = max(0, abs(x) - 0.6); P.setY(i, y + q * q * 0.75 - (abs(P.getZ(i)) > 0.8 ? 0.10 : 0)); if (y > 0.5) P.setX(i, x * 0.86); } br.computeVertexNormals(); b.add(br, 'z1hat', { c: '#8a4f2a', p: [0, 5.06, 0], r: [-0.06, 0, 0.05], s: [1, 1.12, 0.92] }); b.add(torus(0.62, 0.07, 5, 24), 'z1hat', { c: GOLD, p: [0, 5.17, 0], r: [PI / 2 - 0.06, 0.05, 0], s: [1, 0.92, 1] }); b.add(plate(suit('heart', 0.26), 0.05, 0.01, 4), 'z1hat', { c: RED, p: [0, 5.30, 0.60], glow: 0.4 }); }
+    { const st = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU, q = i % 2 ? 0.13 : 0.30; st[i ? 'lineTo' : 'moveTo'](sin(a) * q, cos(a) * q); } b.add(plate(st, 0.05, 0.015), 'z2star', { c: GOLD, p: [1.06, 3.42, F + 0.04], r: [0, 0, 0.12], glow: 0.5 }); b.add(ball(0.09, 8, 6), 'z2star', { c: RED, p: [1.06, 3.42, F + 0.10] }); }
+    const coil = (bn, x, y, z, R, n, h, w, tilt) => { const P = []; for (let i = 0; i <= n * 7; i++) { const a = i / 7 * TAU, k = i / (n * 7); P.push([x + cos(a) * R + tilt[0] * k * h, y + (1 - abs(tilt[0])) * k * h, z + sin(a) * R + tilt[1] * k * h]); } b.add(tube(P, P.map(() => w), 4), bn, { c: '#d8cdb8' }); };
+    coil('a1spr', 1.30, 2.95, 0.1, 0.13, 4, 0.8, 0.035, [0.75, 0.2]); b.add(ball(0.13, 9, 6), 'a1spr', { c: RED, p: [1.92, 3.17, 0.26] }); coil('a2coil', 0, 3.70, 0, 0.34, 4, 0.72, 0.06, [0, 0]);
+    plaster(b, 'a1hurt', [-0.52, 4.52, 0.56], [0, 0], 1.2); crack(b, 'a1hurt', [[0.80, 4.55, 0.53], [0.58, 4.40, 0.54], [0.66, 4.26, 0.54], [0.48, 4.10, 0.54]], 0.035); crack(b, 'a2hurt', [[-1.05, 3.45, F + 0.02], [-0.8, 3.28, F + 0.02], [-0.92, 3.12, F + 0.02]], 0.05); for (const [x, y] of [[-1.12, 1.72], [1.1, 2.0]]) { b.add(blob(0.24, 0.18, 0.05, 0.9, 10, 6), 'a2hurt', { c: BLACK, p: [x, y, F + 0.01] }); } plaster(b, 'a2hurt', [1.02, 2.62, F + 0.06], [0, 0], 1.5);
+    for (const x of [-1.5, 0.5, 1.5]) b.add(bbox(0.27, 0.22, 0.06, 0.01), 'a2teeth', { cull: FRONT, c: BLACK, p: [x * 0.275, 1.95, F + 0.50] });
+    face(b, { x: 0.27, y: 4.30, z: 0.545, r: 0.215, ry: 1.18, d: 0.40, asym: 0.93, c: '#b52a1c', top: 4.7, w: 1.0, zs: 0.3 });
   },
   muzzle: ['jaw', 0, 2.0, 1.35], beats: 0.5, dip: 0.13,
   init(st, model) {
@@ -171,7 +180,7 @@ export const onearm = {
     model.materials.push(st.reelMat);
     model.setReels = (ids) => { st.set = !!ids; for (let i = 0; i < 3; i++) { const k = ids ? SYMBOL_IDS.indexOf(ids[i]) : -1; if (k >= 0) { st.to[i] = k; st.stop[i] = 1; } else if (!ids) st.stop[i] = 0; } };
   },
-  reset(st) { st.a.fill(0); st.b.fill(0); st.pos.fill(5); st.to.fill(5); st.stop.fill(0); st.set = false; },
+  reset(st) { st.stun = 0; st.a.fill(0); st.b.fill(0); st.pos.fill(5); st.to.fill(5); st.stop.fill(0); st.set = false; },
   animate(r, dt, s, st) {
     const t = st.t, m = st.mv, ph = st.ph, W = st.windup, A = st.attack, D = st.dead, sp = st.spawn, sd = s.data ? s.data.spin : 0, spinning = !!sd;
     const h = strike(A, 0.18, 0.55), up = max(smooth(W * 1.5), A > 0 && A < 0.06 ? 1 : 0), sl = spinning ? 0 : 1, imp = A > 0.18 && A < 0.45 ? sin((A - 0.18) / 0.27 * PI) : 0, sh = spinning ? 1 : 0;
@@ -182,17 +191,18 @@ export const onearm = {
       if (st.snap && !spinning) st.pos[i] = st.to[i];
       st.reels[i].rotation.x = st.pos[i] * CELL + (D ? D * 9 * (i + 1) : 0);
     }
-    const bob = -abs(sin(ph)) * 0.13 * m, crouch = up * 0.16 + h * 0.42 * sl + imp * 0.12, drop = inCubic(1 - clamp(sp * 1.6)), land = sp < 1 ? max(0, sin(clamp((sp - 0.62) / 0.38) * PI)) : 0, ty = bob - crouch - land * 0.4;
+    const bob = -abs(sin(ph)) * 0.13 * m, crouch = up * 0.16 + h * 0.42 * sl + imp * 0.12, drop = inCubic(1 - clamp(sp * 2.2)), land = sp < 1 ? max(0, sin(clamp((sp - 0.4545) / 0.28) * PI)) : 0, M = feel(r, dt, s, st, { jaw: 0, bulge: 0.02 }), stun = st.stun = st.fresh ? 0 : (st.stun || 0) + ((s.data?.stun || 0) - (st.stun || 0)) * min(1, dt * 8), tau = max(M.tau, ramp(sp, 0.72, 0.8) * (1 - ramp(sp, 0.95, 1))), kind = s.data?.attack, ty = bob - crouch - land * 0.4;
     r.P('base', 0, drop * 11, 0); r.P('pelvis', 0, -r.sink, 0); r.P('pelvis', sin(ph) * 0.16 * m, ty, 0); r.R('pelvis', 0, sin(ph) * 0.10 * m, -sin(ph) * 0.09 * m);
     const rat = sh * 0.02; // money shot: whole cabinet rattles while the reels run
     r.P('torso', sin(t * 47) * rat, sin(t * 39) * rat, 0); r.R('torso', m * 0.05 - up * sl * 0.22 + h * sl * 0.42 - sh * 0.08 - st.hurt * 0.05 + land * 0.15, -sin(ph) * 0.13 * m - up * sl * 0.30 + h * sl * 0.42 + sin(t * 0.7) * 0.05 * (1 - m), sin(ph) * 0.07 * m); r.Q('torso', 1 + sin(t * 1.8) * 0.008 - imp * 0.06 - land * 0.10 + up * 0.03); r.setRate('torso', 18);
-    r.R('neck', spring(st.a, up * 0.10 - h * 0.35 * sl - land * 0.3 + sin(ph * 2) * 0.03 * m, 90, 7, dt), sin(t * 0.6) * 0.20 * (1 - m) * (1 - up) + sin(ph) * 0.08 * m, sin(ph) * 0.06 * m + D * 0.5); r.P('neck', 0, sh * abs(sin(t * 14)) * 0.05 + D * 0.12, D * 0.3);
+    r.R('neck', spring(st.a, up * 0.10 - h * 0.35 * sl - land * 0.3 + sin(ph * 2) * 0.03 * m, 90, 7, dt), sin(t * 0.6) * 0.20 * (1 - m) * (1 - up) + sin(ph) * 0.08 * m, sin(ph) * 0.06 * m + D * 0.5 + stun * sin(t * 4) * 0.35); const loose = M.k > 1 ? 1 : 0; r.P('neck', loose * sin(t * 5.3) * 0.12, sh * abs(sin(t * 14)) * 0.05 + D * 0.12 + tau * abs(sin(t * 7)) * 0.10, D * 0.3); r.P('head', 0, loose * (0.50 + sin(t * 8) * 0.10), 0); r.R('head', stun * cos(t * 4) * 0.25, 0, loose * sin(t * 5.3) * 0.16); r.S('a2coil', 1, 0.8 + 0.14 * sin(t * 8), 1); r.R('hat', -tau * 0.3 + sin(ph * 2) * 0.05 * m, 0, st.a[1] * 0.02); r.P('hat', 0, h * 0.12 + tau * abs(sin(t * 7)) * 0.16 + M.panic * 0.25, 0);
     r.S('crown', 1, 1 + st.a[1] * 0.08, 1);
     const gn = max(W, sh, h); r.R('jaw', 0, 0, 0); r.P('jaw', 0, -(0.03 + 0.03 * sin(t * 2.2)) * (1 - gn) - gn * (0.16 + 0.05 * sin(t * 30)) - D * 0.25, 0); r.setRate('jaw', 40);
     const lv = spring(st.b, 0.10 * sin(t * 1.1) + m * 0.16 * sin(ph * 2) - up * sl * 0.85 + h * sl * 2.25 + sh * 0.9 + st.hurt * 0.2, 260, 17, dt);
     // bound hanging, carried straight up like a lever: PI = up, more = wound back, less = coming down in front
-    arm(r, 'R', PI + 0.10 - lv * 0.92 + r.sink * 0.8 - D * 1.2, 0.10 + up * 0.15 * sl + D * 0.7, 0, 0.12 - up * 0.75 * sl + h * sl * 0.35 + sh * 0.25); r.S('haR', 1 + up * 0.14 * sl, 1 + up * 0.10 * sl - imp * 0.12, 1 + up * 0.14 * sl);
-    if (D > 0.02) r.hide('pupils', 0); else { r.hide('dead', 0); r.S('eyes', 1 + W * 0.06, st.blink * (1 + W * 0.08), 1); } r.P('pupils', sin(t * 0.6 + 0.3) * 0.045 * (1 - up), sh ? -0.05 : 0, 0);
+    if (kind === 'arm' && A > 0) r.hide('haR', 0); r.setRate('a1spr', 60); r.R('a1spr', sin(t * 13) * 0.10, 0, sin(t * 11) * 0.14);
+    arm(r, 'R', PI + 0.10 - lv * 0.92 - tau * sin(t * 14) * 0.5 + r.sink * 0.8 - D * 1.2, 0.10 + up * 0.15 * sl + D * 0.7, 0, 0.12 - up * 0.75 * sl + h * sl * 0.35 + sh * 0.25); r.S('haR', 1 + up * 0.14 * sl, 1 + up * 0.10 * sl - imp * 0.12, 1 + up * 0.14 * sl);
+    if (D > 0.02 || stun > 0.4) r.hide('pupils', 0); else { r.hide('dead', 0); r.S('eyes', 1 + W * 0.06, st.blink * (1 + W * 0.08), 1); } r.P('pupils', sin(t * 0.6 + 0.3) * 0.045 * (1 - up), sh ? -0.05 : 0, 0);
     for (const q of SIDES) { const d = SX[q]; r.P('brow' + q, 0, -W * 0.05 + st.hurt * 0.05 + D * 0.15 + sin(t * 14) * 0.02 * sh, 0); r.R('brow' + q, 0, 0, d * (W * 0.08 - D * 0.65)); }
     for (const q of SIDES) step(r, q, ph, 0.98, 0.44 * m, 0.40 * m, (q === 'R' ? 0.18 : -0.18) * max(up, h) * sl, 0.05 + D * 0.12, -ty);
     st.chase = (s.mode === 'windup' ? 2.2 : 0.8) + sh * 1.6 + D * 3;
