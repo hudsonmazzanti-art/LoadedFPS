@@ -43,7 +43,7 @@ export function createEnemyModel(type) {
   const cadence = (def.beats || 1) * BEAT * TAU, dipH = def.dip || 0, seed = (id * 0.618034) % 1;
 
   model.reset = () => {
-    st.t = seed * 9; st.ph = 0; st.mv = 0; st.windup = st.attack = st.dead = st.hurt = st.glow = 0; st.spawn = 1; st.blink = 1; st.charge = 0.6; st.chase = 0.8; st.snap = st.fresh = true;
+    st.t = seed * 9; st.ph = 0; st.mv = 0; st.windup = st.attack = st.dead = st.hurt = st.glow = st.up = 0; st.spawn = 1; st.blink = 1; st.charge = 0.6; st.chase = 0.8; st.snap = st.fresh = true;
     if (def.reset) def.reset(st);
     rig.cur.fill(0); rig.snap = true; head.scale.set(1, 1, 1);
     model.animate(0, EMPTY); rig.snap = st.snap = st.fresh = true; st.t = seed * 9;
@@ -54,7 +54,7 @@ export function createEnemyModel(type) {
     const mode = s.mode || 'idle', p = clamp(s.p || 0), speed = s.speed || 0;
     st.t += dt; const t = st.t;
     const mvT = mode === 'windup' || mode === 'dead' ? 0 : clamp(speed / (cfg.speed * 0.75)); st.mv = st.snap ? mvT : st.mv + (mvT - st.mv) * (1 - Math.exp(-11 * dt));
-    st.ph = (st.ph + cadence * dt * (speed > 0.2 ? clamp(speed / cfg.speed, 0.55, 1.35) : 0)) % (TAU * 4);
+    st.ph = (st.ph + cadence * dt * (speed > 0.2 ? clamp(speed / cfg.speed, 0.3, 2) : 0)) % (TAU * 4);
     st.windup = mode === 'windup' ? Math.max(p, 0.001) : 0; st.attack = mode === 'attack' ? Math.max(p, 0.001) : 0; st.dead = mode === 'dead' ? Math.max(p, 0.001) : 0;
     st.spawn = s.spawn === undefined ? 1 : clamp(s.spawn); st.hurt = clamp(s.hurt || 0); st.glow = 0;
     const bp = (t * 0.31 + seed) % 1; st.blink = bp < 0.05 && mode !== 'windup' ? Math.max(0.1, Math.abs(bp - 0.025) / 0.025) : 1;
@@ -69,7 +69,9 @@ export function createEnemyModel(type) {
     // shared reactions: hit flinch, electric jitter, airborne stretch, final shrink into the pop
     if (hurt) { rig.S('base', 1 + hurt * 0.05, 1 - hurt * 0.07, 1 + hurt * 0.05); }
     if (shock) { rig.P('base', Math.sin(t * 83) * 0.03 * shock, 0, Math.cos(t * 71) * 0.03 * shock); rig.R('base', 0, Math.sin(t * 97) * 0.06 * shock, Math.sin(t * 61) * 0.05 * shock); }
-    if (s.air) rig.S('base', 0.96, 1.08, 0.96);
+    st.up = (st.up || 0) + ((s.air ? 1 : 0) - (st.up || 0)) * (1 - Math.exp(-14 * dt)); if (st.up > .01) rig.S('base', 1 - .045 * st.up, 1 + .09 * st.up, 1 - .045 * st.up);
+    if (st.windup) { const q = Math.sin(Math.min(1, st.windup * 1.25) * Math.PI * .5) * .075; rig.S('base', 1 + q * .5, 1 - q, 1 + q * .5); } // gather before the swing
+    if (st.attack) { const q = Math.max(0, 1 - st.attack * 3.5) * .10; rig.S('base', 1 - q * .5, 1 + q, 1 - q * .5); }
     if (st.dead > 0.86) { const k = 1 - smooth((st.dead - 0.86) / 0.14) * 0.92; rig.S('base', k, k, k); }
     if (st.spawn < 0.02) rig.hide('base', 0);
     rig.end(dt); st.snap = st.fresh = false;

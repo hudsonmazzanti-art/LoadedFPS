@@ -37,10 +37,10 @@ export class Space {
   // Moves a body {pos, vel, grounded}. Returns the downward speed at landing (0 if none).
   move(o, r, h, g, dt) {
     const p = o.pos, v = o.vel, n = Math.max(1, Math.min(8, Math.ceil(Math.hypot(v.x, v.z) * dt / (r * .7)))), s = dt / n;
-    let landed = 0; o.wall = false;
+    let landed = 0; o.wall = false; const px = v.x, pz = v.z;
     for (let i = 0; i < n; i++) {
       p.x += v.x * s; p.z += v.z * s;
-      if (this.pushOut(p, r, h)) o.wall = true;
+      if (this.pushOut(p, r, h)) { o.wall = true; if (o.climb && !o.grounded && v.y < 3.2 && v.y > -7) this.mantle(o, r, h, px, pz, g); }
       v.y -= g * s;
       const was = o.grounded, gy = this.groundAt(p.x, p.z, r * .7, p.y);
       let ny = p.y + v.y * s;
@@ -55,6 +55,13 @@ export class Space {
       p.y = ny;
     }
     return landed;
+  }
+  // a jump that just misses a ledge gets a hand up: enough lift to clear it, never a teleport
+  mantle(o, r, h, vx, vz, g) {
+    const p = o.pos, l = Math.hypot(vx, vz); if (l < 1.5) return; const x = p.x + vx / l * (r + .14), z = p.z + vz / l * (r + .14); let top = 0;
+    for (const b of this.c) if (b.minY < p.y + h && b.maxY > p.y + STEP && x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ) top = Math.max(top, b.maxY); const up = top - p.y; if (!top || up > .95) return;
+    for (const b of this.c) if (b.maxY > top + .05 && b.minY < top + h && x > b.minX - .1 && x < b.maxX + .1 && z > b.minZ - .1 && z < b.maxZ + .1) return; // no headroom up there
+    const need = Math.sqrt(2 * Math.max(g, 9) * Math.max(.05, up - STEP + .12)); if (o.vel.y < need) { o.vel.y = need; o.climbed = .3; }
   }
   ray(ox, oy, oz, dx, dy, dz, max) {
     const h = this.hit; h.t = max; h.solid = false; h.nx = 0; h.ny = 1; h.nz = 0;
