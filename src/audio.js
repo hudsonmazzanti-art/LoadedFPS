@@ -103,7 +103,7 @@ class Synth {
   o(type, f, t, d, v, o = {}) {
     t += T0;
     const x = this.c.createOscillator(); x.type = type;
-    x.frequency.setValueAtTime(f, t);
+    x.frequency.setValueAtTime(Math.min(f, this.c.sampleRate * .49), t);
     if (o.to) x.frequency.exponentialRampToValueAtTime(o.to, t + (o.tt ?? d));
     if (o.det) x.detune.value = o.det;
     const end = t + d + 0.02;
