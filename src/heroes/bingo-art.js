@@ -8,7 +8,7 @@ import { eyes, spr, hump } from '../weapons/critters.js';
 const lathe = (p, ...a) => lathe0(p[0][1] < p.at(-1)[1] ? [...p].reverse() : p, ...a); // profiles must run back to front
 const PI = Math.PI, TAU = PI * 2, INK = '#211510';
 export const COLS = ['#d8321f', '#0fa3a0', '#e89a1c'], OFF = '#a08a72', GOLD = '#ffc531';
-export const HAND = { rack: 0, line: 0, call: 0 }; // what the hero is doing, read by the models
+export const HAND = { rack: 0, rk: 0, line: 0, call: 0, stab: 9, side: 1, tight: 0, bag: 0, bagA: 0, tong: 9, reach: 2.6, pour: 0, cat: 0 }; // what the hero is doing, read by the models
 const cylX = (r, x0, x1, seg = 18) => xf(lathe([[0, x0], [r, x0], [r, x1], [0, x1]], seg, .5), 0, 0, 0, 0, PI / 2, 0);
 
 function cradle(K, hands, C, wide) { // the stand, crank, bell and front horn shared by both cages

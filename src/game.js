@@ -325,7 +325,7 @@ export class Game {
   auto(o, d, g, dt) {
     const c = g.cfg, P = this.props, pr = P.length ? this.castProp(o, d, c.range) : null, H = this._hold ||= { e: null, t: 0 }; H.t -= dt;
     if (pr && !this.bust(pr.e)) { this.dwell = this.dwellOn === pr.e ? this.dwell + dt : 0; this.dwellOn = pr.e; if (this.dwell > .22) return true; } else this.dwellOn = null;
-    if (c.melee) { for (const q of this.enemies) if (!q.dead && q.spawnT > .4 && !(q.guard && P.length) && this.inSweep(q, c, .45)) return true; return false; } if (pr) return false;
+    if (c.melee) { for (const q of this.enemies) if (!q.dead && q.spawnT > .4 && !(q.guard && P.length) && this.inSweep(q, c, c.round ? -2 : .45)) return true; return false; } if (pr) return false;
     let h = this.castEnemy(o, d, c.range * .8, null, .22); if (!h.e && H.t > 0 && H.e && !H.e.dead) { h = this.castEnemy(o, d, c.range * .8, null, .6); if (h.e !== H.e) return false; } const e = h.e, t = h.t; if (!e || (e.guard && P.length)) return false; const w = this.space.ray(o.x, o.y, o.z, d.x, d.y, d.z, t); if (w.solid && w.t < t - .3) return false; if (H.e !== e || H.t < .06) { H.e = e; H.t = .12; } return true;
   }
   trace(o, d, mz, c, g, i, colr) {
