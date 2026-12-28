@@ -1,5 +1,6 @@
 // What the charms do in the arena: props, homing shots and the hooks the game calls.
 import * as THREE from 'three';
+import * as BAL from './balance.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PAL, SYMBOLS } from './config.js';
 import { CHARMS } from './charms.js';
@@ -56,7 +57,7 @@ export class CharmKit {
   free(k, m) { m.visible = false; m.removeFromParent(); (this.pool[k] ||= []).push(m); }
   clear() { for (const o of this.live) this.free(o.k, o.m); this.live.length = 0; for (const s of this.seek) this.free(s.k, s.m); this.seek.length = 0; this.fires.length = 0; this.g.items.clear(); }
   showCompanions(v) { if (this.gl) this.gl.visible = v; if (this.cards) for (const m of this.cards) m.visible = v; }
-  dmg(n) { return n * this.g.dmgMul(); }
+  dmg(n) { return n * BAL.thing * this.g.dmgMul(); }
   ok(e) { return !e.dead && e.spawnT > .3; }
   near(x, y, z, R, f) { for (const e of [...this.g.enemies]) if (this.ok(e)) { const d = Math.hypot(e.pos.x - x, e.pos.z - z); if (d < R + e.r && Math.abs(e.pos.y + e.h * .5 - y) < R + e.h * .5 + 1) f(e, d); } }
   push(e, x, z, k, up = 0) { if (e.cfg.boss) return; const d = Math.hypot(e.pos.x - x, e.pos.z - z) || 1, w = e.type === 'bouncer' ? .45 : 1; e.vel.x += (e.pos.x - x) / d * k * w; e.vel.z += (e.pos.z - z) / d * k * w; if (up && !e.hover) { e.vel.y = up * w; e.grounded = false; } }

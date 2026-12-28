@@ -88,7 +88,7 @@ export const COMPS = {
   secrets: { name: 'House secrets', desc: 'Bosses take 5% more damage', max: 4, base: 700 },
   skin:  { name: 'Thick skin',     desc: 'Take 3% less damage',         max: 5, base: 600 },
 };
-export const compCost = (id, level) => Math.round(COMPS[id].base * Math.pow(1.8, level) / 10) * 10;
+export const compCost = (id, level) => Math.round(COMPS[id].base * 1.5 * 2 ** level / 10) * 10; // a run pays about 1,000 early on, 5,000 around round 15 and 25,000 for the whole way
 
 // ---------------------------------------------------------------- Roulette modifiers (equal odds for every pocket)
 export const MODS = [
