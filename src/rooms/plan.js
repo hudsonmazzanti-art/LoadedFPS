@@ -10,6 +10,6 @@ export const tiersAt = w => w < 5 ? [5, 4, .5] : w < 10 ? [2.4, 5, 1.6] : w < 16
 /** what a round is worth in chips: chests, prizes and prices are shares of it. Follows the chips a normal player really brings home from a round */
 export const worth = w => 60 + 45 * w + 1.2 * w * w;
 /** Sal's prices. They rise with the round, the rarity and with everything you bought before in this run */
-export const price = (w, tier, bought, k = 1) => Math.round(worth(w) * [0, 2, 3.4, 5.4][tier] * k * (1 + .25 * bought) / 10) * 10;
+export const price = (w, tier, bought, k = 1) => Math.round(worth(w) * [0, 1.7, 3, 4.8][tier] * k * (1 + .25 * bought) / 10) * 10;
 /** what a hand at the side table pays: lost, even, won, won big */
 export const stakes = w => [.1, .35, .9, 1.7].map(k => Math.round(worth(w) * k / 10) * 10);
