@@ -34,7 +34,7 @@ function atlas() {
   return mats = { tex: t, vm: new THREE.MeshBasicMaterial({ map: t, alphaTest: .5, fog: false }), world: new THREE.MeshBasicMaterial({ map: t, alphaTest: .5, side: THREE.DoubleSide }), glow: new THREE.MeshBasicMaterial({ color: '#37e08c', fog: false }), hot: new THREE.MeshBasicMaterial({ color: '#ffc93f', fog: false }), trail: {} };
 }
 export const cardMats = atlas;
-export const trailMat = s => atlas().trail[s] ||= new THREE.MeshBasicMaterial({ color: GLOW[s], transparent: true, opacity: .55, side: THREE.DoubleSide, depthWrite: false, fog: false });
+export const trailMat = s => atlas().trail[s] ||= new THREE.MeshBasicMaterial({ color: GLOW[s], forceSinglePass: true, transparent: true, opacity: .55, side: THREE.DoubleSide, depthWrite: false, fog: false });
 const geos = {};
 /** plane 1 wide, 1.4 tall, facing +Z, showing a card id, 'back' or 'joker' */
 export function cardGeo(id) {

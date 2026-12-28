@@ -330,7 +330,7 @@ Object.assign(GUNS, {
       // the sign: a dark arrow plate with bulbs round the edge
       { const S = new THREE.Shape(); S.moveTo(-.034, .26); S.lineTo(.034, .26); S.lineTo(.034, .46); S.lineTo(.072, .46); S.lineTo(0, .60); S.lineTo(-.072, .46); S.lineTo(-.034, .46); S.closePath(); K.add('body', xf(plate(S, .024, .005, 2), 0, .052, 0, -PI / 2), 'ink'); }
       K.part('tube', 0, 0, 0); const T = [[-.022, .27], [-.022, .472], [-.050, .474], [0, .572], [.050, .474], [.022, .472], [.022, .27]].map(([x, z]) => [x, .092, -z]); for (let i = 0; i < T.length - 1; i++) K.add('tube', limb(T[i], T[i + 1], .0062, 8), 'glowPink'); for (const q of T) K.add('tube', xf(ball(.0062, 8, 6), ...q), 'glowPink'); K.add('tube', limb([0, .092, -.285], [0, .092, -.52], .0050, 8), 'glowTeal');
-      K.part('bulbs', 0, 0, 0); for (let i = 0; i < 6; i++) for (const s of [-1, 1]) K.add('bulbs', xf(ball(.0070, 8, 6), s * .040, .070, -.285 - i * .032), 'bulb', { em: 1.02 + ((i + (s > 0 ? 3 : 0)) % 6) / 7 });
+      K.part('bulbs', 0, 0, 0); for (let i = 0; i < 6; i++) for (const s of [-1, 1]) K.add('bulbs', xf(ball(.0070, 6, 4), s * .040, .070, -.285 - i * .032), 'bulb', { em: 1.02 + ((i + (s > 0 ? 3 : 0)) % 6) / 7 });
       K.add('body', at(lathe([[.010, -.575], [.019, -.590], [.022, -.612], [.016, -.616], [.008, -.60]], 16), 0, .066, 0), 'steel');
       for (const s of [-1, 1]) K.add('body', hose([[s * .034, .080, -.13], [s * .050, .094, -.20], [s * .024, .096, -.268]], .0045, 6, 4), 'red'); flamingo(K); K.spot('barrel', 'body', .040, .040, -.450); K.spot('top', 'bird', .020, .160, -.135); K.spot('eject', 'body', .040, .100, -.135);
       if (hands) handLeft(K, 'body', 0, .010, -.215, { r: .040, sq: .85, elbow: [-.18, -.28, .1] });

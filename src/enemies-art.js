@@ -32,8 +32,11 @@ export const enemyTemplate = (type) => {
   const D = DEFS[type], b = new Builder(); K.setDetail(D.detail || 1); D.build(b); const L = b.buildLooks(D.looks || [{}]); K.setDetail(1); L[0].looks = L; return (TPL[type] = L[0]);
 };
 const turn = {}; // looks are dealt in turn so a crowd is never all the same
-// build every template up front (loading screen) so no wave hitches
-export const prewarmEnemies = () => { for (const k in DEFS) enemyTemplate(k); };
+/** the same work in two bites, for building behind the title */
+export function* templateSteps(type) {
+  if (TPL[type]) return; const D = DEFS[type], b = new Builder(); K.setDetail(D.detail || 1); D.build(b); K.setDetail(1); yield 'big'; if (TPL[type]) return;
+  K.setDetail(D.detail || 1); const L = b.buildLooks(D.looks || [{}]); K.setDetail(1); L[0].looks = L; TPL[type] = L[0]; yield;
+}
 
 export function createEnemyModel(type, look) {
   const def = DEFS[type]; if (!def) throw new Error('unknown enemy ' + type);

@@ -21,7 +21,7 @@ export class Stage {
   constructor(scene) { this.scene = scene; this.sets = {}; this.t = 0; this.all = []; }
   make(k, geo, mat, n) { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; m.count = 0; m.visible = false; m.setColorAt(0, col.set('#fff')); this.scene.add(m); m.name = 'items_' + k; this.all.push(m); return this.sets[k] = m; }
   get(k) { return this.sets[k] || this.make(k, mergeGeometries((SHAPES[k] || SHAPES.pearl)()), this.mat ||= paper(), 42); }
-  soft(k, geo, n, o) { return this.sets[k] || this.make(k, geo(), new THREE.MeshBasicMaterial({ transparent: true, opacity: o, depthWrite: false, fog: false, side: k === 'aura' ? THREE.BackSide : THREE.DoubleSide }), n); }
+  soft(k, geo, n, o) { return this.sets[k] || this.make(k, geo(), new THREE.MeshBasicMaterial({ forceSinglePass: true, transparent: true, opacity: o, depthWrite: false, fog: false, side: k === 'aura' ? THREE.BackSide : THREE.DoubleSide }), n); }
   hide() { for (const m of this.all) { m.count = 0; m.visible = false; } }
   put(m, x, y, z, qq, sx, sy, sz, c) { const i = m.count; if (i >= m.instanceMatrix.count) return; m4.compose(p.set(x, y, z), qq, s.set(sx, sy, sz)); m.setMatrixAt(i, m4); m.setColorAt(i, col.set(c)); m.count++; }
   tail(x, y, z, vx, vy, vz, r, c, k = 1) { const l = Math.hypot(vx, vy, vz); if (l < 3) return; const L = Math.min(1.7, .3 + l * .04) * k; v.set(-vx / l, -vy / l, -vz / l); q.setFromUnitVectors(Z, v); this.put(this.soft('tail', () => new THREE.ConeGeometry(1, 1, 7, 1, true).rotateX(H).translate(0, 0, .5), 96, .5), x, y, z, q, r, r, L, c); }

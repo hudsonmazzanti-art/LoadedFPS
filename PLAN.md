@@ -7,3 +7,4 @@ Release B: item system with shot effects that stack on every hero + named synerg
 Release C: item packs (to 150+), secret rooms, chests, shops, deals with the shark, controls and snappiness pass 2, weapon and hand models, music.
 Release D: more levels and themes, alternative bosses, room events, final balance, performance, polish.
 Merge steps and tests: see test/. Integration worktree /home/user/lw/merge, branch heroes, push to main.
+Status 28 Dec 14:00 UTC: A, controls, B, C (rooms, 54 items) and the levels and bosses of D are live. Left: music and speed (branch music), polish (branch polish), balance over full runs (branch balance).

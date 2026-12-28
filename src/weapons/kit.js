@@ -1,6 +1,5 @@
 // Geometry kit + the one "lounge lacquer" material every weapon, hand and pickup shares.
 import * as THREE from 'three';
-import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { SKINS } from '../config.js';
 import { getSkinTexture, getDecals, DECAL } from './skins.js';
@@ -81,21 +80,43 @@ export function glassMaterial(fog = false) {
 // ------------------------------------------------------------------ primitives (all in gun space: -Z is forward)
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Eu = new THREE.Euler(), V1 = new THREE.Vector3(), V2 = new THREE.Vector3();
 export const xf = (g, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) => g.applyMatrix4(M.compose(V1.set(x, y, z), Q.setFromEuler(Eu.set(rx, ry, rz)), V2.set(sx, sy, sz)));
-export const box = (w, h, d, r = .006, s = 1) => new RoundedBoxGeometry(w, h, d, s, Math.min(r, w / 2.01, h / 2.01, d / 2.01));
+/** a box with its edges taken off. One soft bevel is 44 triangles; s > 1 asks for a rounder one */
+export function box(w, h, d, r = .006, s = 1) {
+  r = Math.min(r, w / 2.01, h / 2.01, d / 2.01); if (s > 1 && Math.max(w, h, d) > .05) return new RoundedBoxGeometry(w, h, d, s, r); const H = [w / 2, h / 2, d / 2], P = [], N = [], I = [], id = (a, sg) => a * 8 + sg; // corner sg (bit per axis) seen from the face on axis a
+  for (let a = 0; a < 3; a++) for (let k = 0; k < 8; k++) for (let c = 0; c < 3; c++) { const q = k >> c & 1 ? 1 : -1; P.push(q * (H[c] - (c === a ? 0 : r))); N.push(c === a ? q : 0); }
+  const tri = (a, b, c) => { const n = [0, 1, 2].map(q => N[a * 3 + q] + N[b * 3 + q] + N[c * 3 + q]), u = [0, 1, 2].map(q => P[b * 3 + q] - P[a * 3 + q]), v = [0, 1, 2].map(q => P[c * 3 + q] - P[a * 3 + q]); (u[1] * v[2] - u[2] * v[1]) * n[0] + (u[2] * v[0] - u[0] * v[2]) * n[1] + (u[0] * v[1] - u[1] * v[0]) * n[2] > 0 ? I.push(a, b, c) : I.push(a, c, b); };
+  for (let a = 0; a < 3; a++) { const b = 1 << (a + 1) % 3, c = 1 << (a + 2) % 3; for (const s0 of [0, 1 << a]) { tri(id(a, s0), id(a, s0 | b), id(a, s0 | b | c)); tri(id(a, s0), id(a, s0 | b | c), id(a, s0 | c)); }
+    const e = (a + 1) % 3; for (const sg of [0, 1 << a, b, 1 << a | b]) { tri(id(a, sg), id(e, sg), id(e, sg | c)); tri(id(a, sg), id(e, sg | c), id(a, sg | c)); } } // the edge between this face and the next
+  for (let k = 0; k < 8; k++) tri(id(0, k), id(1, k), id(2, k));
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I); return g;
+}
 export const hardBox = (w, h, d) => new THREE.BoxGeometry(w, h, d);
-export const ball = (r, w = 10, h = 7) => new THREE.SphereGeometry(r, w, h);
-export const cap = (r, l, s = 8, c = 2) => new THREE.CapsuleGeometry(r, l, c, s, 1);
-export const torus = (R, r, a = 8, b = 20, arc = Math.PI * 2) => new THREE.TorusGeometry(R, r, a, b, arc);
+// how many sides a round thing needs: small ones get fewer, whatever the builder asked for. r in metres, at arm's length
+const sides = r => r < .003 ? 5 : r < .006 ? 6 : r < .010 ? 8 : r < .014 ? 9 : r < .018 ? 12 : r < .030 ? 11 : 15;
+export const ball = (r, w = 10, h = 7) => { w = Math.min(w, sides(r)); return new THREE.SphereGeometry(r, w, Math.min(h, Math.max(4, Math.ceil(w * .7)))); };
+export const cap = (r, l, s = 8, c = 2) => new THREE.CapsuleGeometry(r, l, r < .006 ? 1 : c, Math.min(s, sides(r)), 1);
+export const torus = (R, r, a = 8, b = 20, arc = Math.PI * 2) => new THREE.TorusGeometry(R, r, Math.min(a, r < .004 ? 4 : r < .008 ? 6 : 8), Math.min(b, Math.max(4, Math.ceil((R < .012 ? 10 : R < .03 ? 14 : 18) * arc / Math.PI / 2))), arc);
 /** profile [[radius, z], ...] listed back (+z) to front (-z), revolved round the Z axis */
 export function lathe(pts, seg = 20, crease = .6, a0 = 0, a = Math.PI * 2) {
+  let R = 0; for (const p of pts) R = Math.max(R, p[0]); if (R > .001 && R < .2) seg = Math.min(seg, Math.max(3, Math.ceil(sides(R) * a / Math.PI / 2)));
   let g = new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(Math.max(p[0], 0), -p[1])), seg, a0, a);
   g.rotateX(-Math.PI / 2); // +Y -> -Z
-  return toCreasedNormals(clean(g), crease);
+  return creased(g, crease);
 }
-function clean(g) { // drop zero-area triangles so tips do not poison normals
-  g = g.index ? g.toNonIndexed() : g; const p = g.attributes.position, u = g.attributes.uv, P = [], U = [], a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
-  for (let i = 0; i < p.count; i += 3) { a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 1); c.fromBufferAttribute(p, i + 2); if (V1.subVectors(b, a).cross(V2.subVectors(c, a)).lengthSq() < 1e-16) continue; for (let k = 0; k < 3; k++) { P.push(p.getX(i + k), p.getY(i + k), p.getZ(i + k)); U.push(u.getX(i + k), u.getY(i + k)); } }
-  const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); o.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); o.computeVertexNormals(); return o;
+/** drops empty triangles (they poison normals at a tip), then smooths across every edge flatter than the angle. Shared corners stay shared */
+function creased(g, angle) {
+  const p = g.attributes.position.array, u = g.attributes.uv.array, ix = g.index?.array, n = ix ? ix.length : p.length / 3, lim = Math.cos(angle), C0 = [], F = [], at = new Map(), pid = [], fan = [];
+  const pos = i => { const x = Math.round(p[i * 3] * 5e4), y = Math.round(p[i * 3 + 1] * 5e4), z = Math.round(p[i * 3 + 2] * 5e4), k = (x + 131072) * 68719476736 + (y + 131072) * 262144 + z + 131072; let v = at.get(k); if (v === undefined) at.set(k, v = at.size); return v; };
+  for (let t = 0; t < n; t += 3) { const a = ix ? ix[t] : t, b = ix ? ix[t + 1] : t + 1, c = ix ? ix[t + 2] : t + 2, ax = p[a * 3], ay = p[a * 3 + 1], az = p[a * 3 + 2], ux = p[b * 3] - ax, uy = p[b * 3 + 1] - ay, uz = p[b * 3 + 2] - az, vx = p[c * 3] - ax, vy = p[c * 3 + 1] - ay, vz = p[c * 3 + 2] - az; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l2 = nx * nx + ny * ny + nz * nz; if (l2 < 1e-16) continue; const l = 1 / Math.sqrt(l2), f = F.length / 3; F.push(nx * l, ny * l, nz * l); for (const i of [a, b, c]) { const q = pos(i); C0.push(i); pid.push(q); (fan[q] ||= []).push(f); } }
+  const P = [], N = [], U = [], I = [], made = []; for (let k = 0; k < C0.length; k++) { const i = C0[k], q = pid[k], f = (k / 3 | 0) * 3, fx = F[f], fy = F[f + 1], fz = F[f + 2]; let x = 0, y = 0, z = 0; for (const j of fan[q]) { const a = F[j * 3], b = F[j * 3 + 1], c = F[j * 3 + 2]; if (a * fx + b * fy + c * fz > lim) { x += a; y += b; z += c; } } const l = 1 / Math.sqrt(x * x + y * y + z * z); x *= l; y *= l; z *= l;
+    let v = -1; const M0 = made[q] ||= []; for (const e of M0) if (Math.abs(N[e * 3] - x) + Math.abs(N[e * 3 + 1] - y) + Math.abs(N[e * 3 + 2] - z) < .004 && Math.abs(U[e * 2] - u[i * 2]) + Math.abs(U[e * 2 + 1] - u[i * 2 + 1]) < 1e-4) { v = e; break; } if (v < 0) { v = P.length / 3; P.push(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]); N.push(x, y, z); U.push(u[i * 2], u[i * 2 + 1]); M0.push(v); } I.push(v); }
+  const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); o.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); o.setIndex(I); return o;
+}
+/** many indexed pieces into one */
+function merge(list) {
+  let nv = 0, ni = 0; for (const g of list) { nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; } const o = new THREE.BufferGeometry(), I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
+  for (const k in list[0].attributes) { const A = list[0].attributes[k], T = new A.array.constructor(nv * A.itemSize); let at = 0; for (const g of list) { T.set(g.attributes[k].array, at); at += g.attributes[k].array.length; } o.setAttribute(k, new THREE.BufferAttribute(T, A.itemSize)); }
+  let v = 0, i = 0; for (const g of list) { const x = g.index && g.index.array, n = x ? x.length : g.attributes.position.count; if (x) for (let j = 0; j < n; j++) I[i++] = x[j] + v; else for (let j = 0; j < n; j++) I[i++] = j + v; v += g.attributes.position.count; } o.setIndex(new THREE.BufferAttribute(I, 1)); return o;
 }
 /** side profile in (forward f, up y), extruded across X by width w, centred. Points may carry a corner radius: [f, y, r] */
 export function profile(pts, w, bevel = .004, holes = []) {
@@ -103,12 +124,12 @@ export function profile(pts, w, bevel = .004, holes = []) {
   const s = path(pts, new THREE.Shape()); holes.forEach(h => s.holes.push(path(h, new THREE.Path())));
   const g = new THREE.ExtrudeGeometry(s, { depth: w - bevel * 2, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelOffset: -bevel, bevelSegments: 1, curveSegments: 3 });
   g.translate(0, 0, -(w - bevel * 2) / 2); g.rotateY(Math.PI / 2); // x(f)-> -z, z -> x
-  return toCreasedNormals(clean(g), .75);
+  return creased(g, .75);
 }
 /** flat plate in XY facing +Z */
 export function plate(shape, depth, bevel = .002, curve = 4) {
   const g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelOffset: -bevel, bevelSegments: 1, curveSegments: curve });
-  return toCreasedNormals(clean(g), .75);
+  return creased(g, .75);
 }
 export function rrShape(w, h, r, S = new THREE.Shape()) { const x = -w / 2, y = -h / 2; S.moveTo(x + r, y); S.lineTo(x + w - r, y); S.quadraticCurveTo(x + w, y, x + w, y + r); S.lineTo(x + w, y + h - r); S.quadraticCurveTo(x + w, y + h, x + w - r, y + h); S.lineTo(x + r, y + h); S.quadraticCurveTo(x, y + h, x, y + h - r); S.lineTo(x, y + r); S.quadraticCurveTo(x, y, x + r, y); return S; }
 /** quad facing +Z showing a decal cell */
@@ -126,6 +147,7 @@ export function decalDisc(name, r0, r1, seg = 24) {
 /** a rubber hose through points, with round ends. r: one radius or one per point. Carries aT (0..1 along it) so K.add can bend it over a chain of parts */
 const Pa = new THREE.Vector3(), Pt = new THREE.Vector3(), Pn = new THREE.Vector3(), Pq = new THREE.Vector3();
 export function hose(pts, r, sides = 8, per = 3, cap = 2) {
+  const big = Array.isArray(r) ? Math.max(...r) : r; sides = Math.min(sides, big < .004 ? 5 : big < .008 ? 6 : 8); if (big < .005) cap = Math.min(cap, 1);
   const n = pts.length, cr = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p)), false, 'centripetal'), rad = t => { if (!Array.isArray(r)) return r; const f = t * (n - 1), i = Math.min(n - 2, f | 0), k = f - i, q = k * k * (3 - 2 * k); return r[i] + (r[i + 1] - r[i]) * q; };
   const N = (n - 1) * per, P = [], T = [], No = [], I = []; Pn.set(0, 1, 0); cr.getTangent(0, Pt); if (Math.abs(Pt.y) > .9) Pn.set(1, 0, 0);
   const ring = (c, tn, q, rr, t, ax) => { Pn.addScaledVector(tn, -Pn.dot(tn)).normalize(); Pq.crossVectors(tn, Pn); for (let k = 0; k <= sides; k++) { const a = k / sides * Math.PI * 2, x = Math.cos(a), y = Math.sin(a), l = Math.hypot(1, ax); for (const w of ['x', 'y', 'z']) { P.push(c[w] + tn[w] * q + (Pn[w] * x + Pq[w] * y) * rr); No.push((Pn[w] * x + Pq[w] * y) / l + tn[w] * ax / l); } T.push(t); } };
@@ -135,7 +157,7 @@ export function hose(pts, r, sides = 8, per = 3, cap = 2) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(No, 3)); g.setAttribute('aT', new THREE.Float32BufferAttribute(T, 1)); g.setIndex(I); return g;
 }
 /** mark a straight piece with 0..1 along one axis so it can bend like a hose */
-export function along(g, axis, a, b) { g = g.index ? g.toNonIndexed() : g; const p = g.attributes.position, T = new Float32Array(p.count); for (let i = 0; i < p.count; i++) T[i] = Math.max(0, Math.min(1, (p.array[i * 3 + axis] - a) / (b - a))); g.setAttribute('aT', new THREE.BufferAttribute(T, 1)); return g; }
+export function along(g, axis, a, b) { const p = g.attributes.position, T = new Float32Array(p.count); for (let i = 0; i < p.count; i++) T[i] = Math.max(0, Math.min(1, (p.array[i * 3 + axis] - a) / (b - a))); g.setAttribute('aT', new THREE.BufferAttribute(T, 1)); return g; }
 
 // ------------------------------------------------------------------ builder
 const C = new THREE.Color();
@@ -157,16 +179,14 @@ export class Kit {
   spot(name, part, x, y, z) { const v = new THREE.Vector3(x, y, z); if (this.post) v.applyMatrix4(this.post); this.spots[name] = { part, v }; return this; }
   /** opts: tint, ao (0..1 darkening toward the underside), em, cyl [cx, cy, r] cylindrical skin mapping around Z, chain [parts] bend a hose over them */
   add(part, geo, fin = 'skin', o = {}) {
-    let g = geo.index ? geo.toNonIndexed() : geo; if (this.post) g.applyMatrix4(this.post); const F = this.F[fin] ? this.F[fin] : [fin, .8, 0, o.paper ? 7 : 0, 0], X3 = o.ink ? 8 : F[3];
-    const n = g.attributes.position.count, P = g.attributes.position, N = g.attributes.normal, col = new Float32Array(n * 3), f = new Float32Array(n * 4);
-    let uv = g.attributes.uv; if (!uv || (X3 === 6 || X3 === 8) && !geo.userData.sculpt) { uv = new THREE.BufferAttribute(new Float32Array(n * 2), 2); g.setAttribute('uv', uv); }
+    const F = this.F[fin] ? this.F[fin] : [fin, .8, 0, o.paper ? 7 : 0, 0], X3 = o.ink ? 8 : F[3], map = F[3] === 1 || F[3] > 2 && F[3] < 6, own = geo.userData; // only the skin pattern is laid on triangle by triangle
+    let g = map && geo.index ? geo.toNonIndexed() : geo; if (this.post) g.applyMatrix4(this.post);
+    const n = g.attributes.position.count, P = g.attributes.position, N = g.attributes.normal, Na = N.array, col = new Float32Array(n * 3), f = new Float32Array(n * 4);
+    let uv = g.attributes.uv; if (!uv || (X3 === 6 || X3 === 8) && !own.sculpt) { uv = new THREE.BufferAttribute(new Float32Array(n * 2), 2); g.setAttribute('uv', uv); }
     C.set(F[0]); if (o.tint) C.multiplyScalar(o.tint);
-    const ao = o.ao ?? .3, em = o.em ?? F[4];
-    for (let i = 0; i < n; i++) {
-      const s = X3 > 5 ? 1 : 1 - ao * (.5 - .5 * N.getY(i)); col[i * 3] = C.r * s; col[i * 3 + 1] = C.g * s; col[i * 3 + 2] = C.b * s;
-      f[i * 4] = o.gloss ?? F[1]; f[i * 4 + 1] = o.metal ?? F[2]; f[i * 4 + 2] = X3; f[i * 4 + 3] = em;
-    }
-    if (F[3] === 1 || F[3] > 2 && F[3] < 6) for (let i = 0; i < n; i += 3) {
+    const ao = X3 > 5 ? 0 : o.ao ?? .3, em = o.em ?? F[4], gl = o.gloss ?? F[1], me0 = o.metal ?? F[2], { r, g: gr, b: bl } = C;
+    for (let i = 0; i < n; i++) { const s = 1 - ao * (.5 - .5 * Na[i * 3 + 1]); col[i * 3] = r * s; col[i * 3 + 1] = gr * s; col[i * 3 + 2] = bl * s; f[i * 4] = gl; f[i * 4 + 1] = me0; f[i * 4 + 2] = X3; f[i * 4 + 3] = em; }
+    if (map) for (let i = 0; i < n; i += 3) {
       if (o.cyl) {
         const [cx, cy, r] = o.cyl, rep = Math.max(1, Math.round(Math.PI * 2 * r / TILE * 2) / 2); let a0 = 0;
         for (let k = 0; k < 3; k++) { let a = Math.atan2(P.getY(i + k) - cy, P.getX(i + k) - cx) / (Math.PI * 2) + .25; if (k && a - a0 > .5) a--; else if (k && a - a0 < -.5) a++; if (!k) a0 = a; uv.setXY(i + k, P.getZ(i + k) / TILE, a * rep); }
@@ -185,16 +205,16 @@ export class Kit {
   }
   mesh(name, mat) {
     const list = this.parts[name]; if (!list || !list.length) return null;
-    const g = mergeGeometries(list), p = this.pivots[name]; g.translate(-p.x, -p.y, -p.z); list.forEach(x => x.dispose());
+    const g = merge(list), p = this.pivots[name]; g.translate(-p.x, -p.y, -p.z); list.forEach(x => x.dispose());
     const m = new THREE.Mesh(g, mat); m.position.copy(p); m.name = name; m.frustumCulled = false; return m;
   }
   /** the live weapon: every part a bone of one mesh, so any number of moving bits is one draw call. Returns { mesh, p } with p[name] a bone */
   rigged(mat, skip = []) {
     const all = [], p = {}, bones = [], inv = []; for (const n of this.ids) { if (!skip.includes(n)) all.push(...(this.parts[n] || [])); const b = p[n] = new THREE.Bone(), v = this.pivots[n]; b.name = n; b.position.copy(v); bones.push(b); inv.push(new THREE.Matrix4().makeTranslation(-v.x, -v.y, -v.z)); b.updateMatrix = hide; }
-    const g = mergeGeometries(all); all.forEach(x => x.dispose()); const m = new THREE.SkinnedMesh(g, mat), top = []; m.name = 'gun'; m.frustumCulled = false; for (const n of this.ids) { const u = p[this.up[n]]; if (u) { p[n].position.sub(this.pivots[this.up[n]]); u.add(p[n]); } else top.push(p[n]); }
+    const g = merge(all); all.forEach(x => x.dispose()); const m = new THREE.SkinnedMesh(g, mat), top = []; m.name = 'gun'; m.frustumCulled = false; for (const n of this.ids) { const u = p[this.up[n]]; if (u) { p[n].position.sub(this.pivots[this.up[n]]); u.add(p[n]); } else top.push(p[n]); }
     m.bind(new THREE.Skeleton(bones, inv), new THREE.Matrix4()); return { mesh: m, p, top };
   }
   /** everything merged into one static mesh (display models) */
-  flat(mat, skip = []) { const all = []; for (const k in this.parts) if (!skip.includes(k)) all.push(...this.parts[k]); const g = mergeGeometries(all); all.forEach(x => x.dispose()); g.deleteAttribute('skinIndex'); g.deleteAttribute('skinWeight'); return new THREE.Mesh(g, mat); }
+  flat(mat, skip = []) { const all = []; for (const k in this.parts) if (!skip.includes(k)) all.push(...this.parts[k]); const g = merge(all); all.forEach(x => x.dispose()); g.deleteAttribute('skinIndex'); g.deleteAttribute('skinWeight'); return new THREE.Mesh(g, mat); }
 }
 function hide() { if (this.visible) this.matrix.compose(this.position, this.quaternion, this.scale); else this.matrix.makeScale(0, 0, 0).setPosition(this.position); this.matrixWorldNeedsUpdate = true; } // a bone has no visible flag of its own
