@@ -1,16 +1,16 @@
 // The Pit Boss, The One-Armed Bandit
 import { PAL, SYMBOLS, SYMBOL_IDS } from '../config.js';
 import * as K from './kit.js';
-import { feel, face, plaster, crack, sector } from './bosskit.js';
+import { feel, face, plaster, crack, sector, mold, mitt, boot, stroke, lump } from './bosskit.js';
 import { arm, step, SIDES, RED, INK, BLACK, CREAM, TEAL, GOLD, PINK, GREEN } from './crowd.js';
-const { FRONT, SHELL, bbox, ball, blob, onBlob, lathe, cyl, torus, tube, plate, rrect, disc, suit, cap, eyes, crosses, grin, glove, shoe, clamp, lerp, smooth, ramp, strike, outBack, outCubic, inCubic, bounceOut, spring, newSpring, SEVEN, scalePts, TAU, THREE } = K;
+const { FRONT, SHELL, bbox, ball, blob, onBlob, lathe, cyl, torus, tube, plate, rrect, disc, suit, cap, eyes, crosses, grin, clamp, lerp, smooth, ramp, strike, outBack, outCubic, inCubic, bounceOut, spring, newSpring, SEVEN, scalePts, TAU, THREE } = K;
 const { sin, cos, abs, max, min, PI, floor } = Math;
 const SX = { L: 1, R: -1 };
 
 // ================================================================== PIT BOSS
 const WH = '#fff4dc', WH2 = '#dd9d74', TAN = '#ffbd8e', TAN2 = '#d98a62';
 export const pitboss = {
-  detail: 0.92,
+  detail: 0.80,
   build(b) {
     b.bone('pelvis', 'base', [0, 1.45, 0]); b.bone('chest', 'pelvis', [0, 1.95, 0]); b.bone('neck', 'chest', [0, 3.2, 0.12]); b.bone('head', 'neck', [0, 3.2, 0.12]); b.bone('jaw', 'head', [0, 3.52, 0.1]); b.bone('cigar', 'jaw', [0.22, 3.50, 0.56]);
     b.bone('eyes', 'head', [0, 3.84, 0.50]); b.bone('pupils', 'eyes', [0, 3.84, 0.50]); b.bone('dead', 'head', [0, 3.84, 0.62]); b.bone('browL', 'head', [0.19, 4.03, 0.55]); b.bone('browR', 'head', [-0.19, 4.03, 0.55]); b.bone('hair', 'head', [0, 4.05, 0.2]);
@@ -18,26 +18,26 @@ export const pitboss = {
     const BEL = [0, 2.02, 0.06], BR = [0.94, 0.72, 0.82, 0.85], CHE = [0, 2.70, 0], CR = [1.06, 0.62, 0.70, 0.75];
     for (const s of SIDES) {
       const x = SX[s];
-      b.hose('th' + s, 'pelvis', 'ft' + s, [0.46 * x, 1.42, 0], 1.04, 0.22, 0.18, { c: WH, seg: 10 }); shoe(b, 'ft' + s, [0.48 * x, 0, 0.04], 0.36, { spat: '#fffaf0', sole: GOLD });
+      b.hose('th' + s, 'pelvis', 'ft' + s, [0.46 * x, 1.42, 0], 1.04, 0.22, 0.18, { c: WH, seg: 10 }); boot(b, 'ft' + s, [0.48 * x, 0, 0.04], 0.36, { spat: '#fffaf0', sole: GOLD });
       b.hose('sh' + s, 'chest', 'ha' + s, [1.08 * x, 2.90, 0], 1.24, 0.24, 0.20, { c: WH, seg: 10 }); b.add(cyl(0.25, 0.25, 0.16, 14, 0.03), 'ha' + s, { c: BLACK, p: [1.08 * x, 1.76, 0] });
-      const gs = 0.56, gp = [1.08 * x, 1.66, 0]; glove(b, 'ha' + s, gp, gs, x, { pose: 'fist' });
-      for (let i = -1; i <= 1; i++) { const fx = gp[0] + i * gs * 0.40; b.add(torus(gs * 0.215, 0.034, 5, 10), 'ha' + s, { cull: [0, 0, 1, -0.6], c: GOLD, p: [fx, gp[1] - gs * 0.86, gs * 0.36], r: [PI / 2 - 0.3, 0, 0], s: [1.05, 1.15, 1.3] }); b.add(blob(0.075, 0.065, 0.055, 0.7, 8, 5), 'ha' + s, { cull: FRONT, c: [RED, '#3fc98a', '#ffffff'][i + 1], p: [fx, gp[1] - gs * 0.80, gs * 0.63], glow: 0.7 }); }
-      b.add(blob(0.44, 0.35, 0.44, 0.78, 14, 9), 'chest', { c: WH, p: [1.02 * x, 2.94, 0] });
+      const gs = 0.56, gp = [1.08 * x, 1.66, 0]; mitt(b, 'ha' + s, gp, gs, x, { pose: 'fist' });
+      b.add(torus(gs * 0.25, 0.05, 6, 14), 'ha' + s, { cull: [0, 0, 1, -0.6], c: GOLD, p: [gp[0], gp[1] - gs * 1.12, gs * 0.40], r: [PI / 2 - 0.3, 0, 0], s: [1.05, 1.15, 1.2] }); b.add(plate(suit('diamond', 0.24), 0.05, 0.02), 'ha' + s, { cull: SHELL, c: RED, p: [gp[0], gp[1] - gs * 1.10, gs * 0.74], glow: 0.5 });
     }
-    b.add(blob(0.84, 0.40, 0.70, 0.75, 18, 8), 'pelvis', { c: WH, p: [0, 1.56, 0.02] }); b.add(blob(...BR, 24, 12), 'chest', { c: WH, p: BEL }); b.add(blob(...CR, 24, 10), 'chest', { c: WH, p: CHE });
-    for (const a of [0.66, 1.15, 1.75, 2.45]) for (const d of [1, -1]) { const g = []; for (let i = 0; i <= 6; i++) g.push(onBlob(BEL, ...BR, a * d, lerp(-0.75, 0.55, i / 6), 1.0)); b.add(tube(g, g.map(() => 0.024), 4, false), 'chest', { c: RED }); if (a > 0.7) { const q = []; for (let i = 0; i <= 5; i++) q.push(onBlob(CHE, ...CR, a * d * 0.95, lerp(-0.45, 0.85, i / 5), 1.0)); b.add(tube(q, q.map(() => 0.024), 4, false), 'chest', { c: RED }); } }
+    // one suit: huge shoulders pouring into a belly, two ink folds where it strains at the button
+    b.add(blob(0.80, 0.40, 0.68, 0.8, 18, 8), 'pelvis', { c: WH, p: [0, 1.56, 0.02] });
+    mold(b, 'chest', [lump(BEL, [0.92, 0.76, 0.84]), stroke([[-1.06, 2.86, 0], [0, 2.86, 0], [1.06, 2.86, 0]], [0.40, 0.62, 0.40], { per: 2 })], { c: WH, cell: 0.20, melt: 0.7, w: 0.035, marks: [1, -1].map((d) => [[d * 0.34, 1.90, 1], [d * 0.56, 1.98, 0.9], [d * 0.78, 1.96, 0.7]]) });
     b.add(plate([[-0.36, 3.24], [0.36, 3.24], [0.05, 2.18], [-0.05, 2.18]], 0.34, 0.03), 'chest', { cull: SHELL, c: BLACK, p: [0, 0.03, 0.58] });
     b.pair(plate([[0.20, 3.32], [0.48, 3.22], [0.62, 2.86], [0.42, 2.80], [0.44, 2.66], [0.06, 1.98], [0.0, 2.02], [0.30, 2.84]], 0.32, 0.03), 'chest', { cull: SHELL, c: RED, p: [0, 0.02, 0.645], r: [0, 0.14, 0], mirror: true });
     b.add(blob(0.16, 0.13, 0.10, 0.7, 10, 7), 'tie', { c: GOLD, p: [0, 3.10, 0.80] }); b.add(plate([[-0.09, 3.04], [0.09, 3.04], [0.22, 2.32], [0, 2.10], [-0.22, 2.32]], 0.05, 0.03), 'tie', { cull: SHELL, c: GOLD, p: [0, 0, 0.84] }); b.add(plate(suit('spade', 0.28), 0.02, 0, 3), 'tie', { cull: FRONT, c: BLACK, p: [0, 2.56, 0.90] });
-    for (let i = 0; i < 2; i++) b.pair(ball(0.085, 10, 6), 'chest', { cull: FRONT, c: BLACK, p: [0.20, 1.98 - i * 0.28, 0.88 - i * 0.035], s: [1, 1, 0.6], gloss: 0.6 }); b.add(ball(0.12, 9, 6), 'chest', { cull: FRONT, c: PINK, p: [0.66, 2.98, 0.65] });
+    for (let i = 0; i < 2; i++) b.pair(ball(0.085, 10, 6), 'chest', { cull: FRONT, c: BLACK, p: [0.20, 1.98 - i * 0.28, 0.88 - i * 0.035], s: [1, 1, 0.6], gloss: 0.6 });
     b.add(torus(0.33, 0.10, 6, 16), 'chest', { c: BLACK, p: [0, 3.24, 0.10], r: [PI / 2 + 0.18, 0, 0] });
     // head
-    b.add(blob(0.41, 0.46, 0.42, 0.82, 18, 11), 'head', { c: TAN, p: [0, 3.78, 0.12] }); b.add(blob(0.53, 0.30, 0.45, 0.75, 18, 9), 'jaw', { c: TAN2, p: [0, 3.44, 0.14] }); b.pair(ball(1, 9, 7), 'head', { c: TAN, p: [0.43, 3.74, 0.10], s: [0.08, 0.13, 0.09] });
-    b.add(blob(0.15, 0.115, 0.15, 0.9, 12, 8), 'head', { c: '#ee8a66', p: [0, 3.665, 0.60], gloss: 0.6 });
+    mold(b, 'head', [lump([0, 3.84, 0.12], [0.41, 0.42, 0.41]), lump([0, 3.58, 0.12], [0.44, 0.24, 0.40]), lump([0, 3.675, 0.60], [0.145, 0.105, 0.14], [0, 0, 0], { melt: 0.08 }), stroke([[-0.47, 3.80, 0.10], [-0.44, 3.68, 0.10]], [0.10, 0.07]), stroke([[0.47, 3.80, 0.10], [0.44, 3.68, 0.10]], [0.10, 0.07])], { c: TAN, cell: 0.082, melt: 0.12 });
+    mold(b, 'jaw', [lump([0, 3.46, 0.12], [0.55, 0.25, 0.44]), lump([0.15, 3.32, 0.36], [0.24, 0.15, 0.20]), lump([-0.15, 3.32, 0.36], [0.24, 0.15, 0.20])], { c: TAN2, cell: 0.095, melt: 0.14, w: 0.022, marks: [[[0, 3.36, 0.7], [0, 3.29, 0.66], [0, 3.22, 0.55]]] });
     grin(b, 'jaw', { y: 3.53, z: 0.612, w: 0.33, h: 0.17, up: 0.16, wrap: 0.75, teeth: 7, gold: 2 });
     eyes(b, { x: 0.15, y: 3.85, z: 0.475, r: 0.135, ry: 1.32, d: 0.55, tilt: 0.16, asym: 0.92, rim: 0.016, seg: 16 }); crosses(b, 'dead', { x: 0.15, y: 3.85, z: 0.565, r: 0.12 });
     for (const s of SIDES) b.add(bbox(0.40, 0.14, 0.18, 0.05), 'brow' + s, { c: BLACK, p: [0.195 * SX[s], 4.045, 0.53], r: [0, 0.2 * SX[s], 0.34 * SX[s]] });
-    b.add(cap(0.44, 1.35, 16, 5), 'hair', { c: BLACK, p: [0, 3.88, 0.08], r: [-0.50, 0, 0], s: [1, 0.98, 1.02] }); b.add(tube([[-0.30, 4.12, 0.28], [-0.12, 4.22, 0.38], [0.10, 4.25, 0.40], [0.30, 4.15, 0.30]], [0.10, 0.14, 0.14, 0.08], 9), 'hair', { c: BLACK, gloss: 0.7 });
+    b.add(cap(0.455, 1.35, 16, 5), 'hair', { c: BLACK, p: [0, 3.88, 0.08], r: [-0.50, 0, 0], s: [1, 0.98, 1.02] }); b.add(tube([[-0.30, 4.12, 0.28], [-0.12, 4.22, 0.38], [0.10, 4.25, 0.40], [0.30, 4.15, 0.30]], [0.10, 0.14, 0.14, 0.08], 9), 'hair', { c: BLACK, gloss: 0.7 });
     b.add(tube([[0.20, 3.47, 0.56], [0.33, 3.49, 0.80], [0.45, 3.52, 1.02]], [0.07, 0.088, 0.076], 9), 'cigar', { c: '#9a5a30' }); b.add(torus(0.090, 0.024, 4, 10), 'cigar', { c: GOLD, p: [0.31, 3.487, 0.77], r: [0, 0.5, 0] }); b.add(ball(0.082, 9, 6), 'cigar', { c: '#ff5a1c', p: [0.468, 3.523, 1.055], glow: 1.1, dyn: 1 });
     // roulette halo: three slabs, two of them break off
     const C = [0, 3.82, -0.42], N = 16, RW = 1.36, cut = [[-0.35, 0.83], [2.2, 3.4]].map(([q, w]) => [q, w]), disk = lathe([[RW - 0.05, 0.12], [0.70, 0.06, 1], [0.44, 0.13]], N * 3), board = cyl(RW - 0.05, RW - 0.05, 0.14, 32, 0.03), paint = (x, y, z) => { const k = floor((Math.atan2(x, z) / TAU + 1) * N) % N; return Math.hypot(x, z) < 0.69 ? GOLD : k === 0 ? '#2fb56e' : k % 2 ? RED : BLACK; };
@@ -50,7 +50,7 @@ export const pitboss = {
     const cp = lathe([[1.52, 0.72], [1.44, 1.3], [1.20, 2.2], [1.06, 3.02]], 30, 1, 0.80);
     for (const [bn, q, w] of [['z1cape', PI * 0.38, PI], ['z2cape', PI, PI * 1.62]]) { b.add(sector(cp, q, w), bn, { c: RED, p: [0, 0, -0.08] }); { const h = []; for (let i = 0; i <= 7; i++) { const a = lerp(q, w, i / 7); h.push([sin(a) * 1.52, 0.74, cos(a) * 1.22 - 0.08]); } b.add(tube(h, h.map(() => 0.075), 5), bn, { c: GOLD }); } }
     b.add(sector(lathe([[1.24, 2.0], [1.06, 3.02]], 30, 1, 0.80), PI * 0.38, PI), 'a1tear', { c: RED, p: [0, 0, -0.08] });
-    for (let i = 0; i < 9; i++) { const a = PI * 0.34 + i / 8 * PI * 1.32; b.add(blob(0.24, 0.20, 0.22, 0.9, 9, 6), 'z2collar', { c: i % 2 ? '#fff4dc' : GOLD, p: [sin(a) * 1.10, 3.16, cos(a) * 0.74 - 0.05] }); }
+    { const P = [], F = []; for (let i = 0; i < 9; i++) { const a = PI * 0.34 + i / 8 * PI * 1.32; P.push([sin(a) * 1.12, 3.14 + sin(i / 8 * PI) * 0.10, cos(a) * 0.78 - 0.05]); F.push(0.15 + sin(i / 8 * PI) * 0.15); } mold(b, 'z2collar', [stroke(P, F, { per: 2 })], { c: '#fff4dc', cell: 0.17 }); }
     // what a bad night does to him
     plaster(b, 'a1hurt', [0.16, 4.10, 0.50], [-0.35, 0.25]); b.add(blob(0.20, 0.25, 0.07, 0.9, 12, 7), 'a1hurt', { c: '#b061c4', p: [-0.16, 3.82, 0.46], r: [0, -0.16, 0] }); b.add(blob(0.15, 0.17, 0.15, 0.9, 10, 7), 'a2hurt', { c: '#e85a3c', p: [-0.22, 4.30, 0.22], gloss: 0.6 }); plaster(b, 'a2hurt', [-0.22, 4.44, 0.30], [-0.7, 0], 0.7);
     b.add(bbox(0.10, 0.085, 0.03, 0.01), 'a2tooth', { cull: FRONT, c: BLACK, p: [0.07, 3.49, 0.628] }); for (let i = 0; i < 3; i++) b.add(tube([[(i - 1) * 0.12, 4.22, 0.25], [(i - 1) * 0.2, 4.45, 0.2 + i * 0.06], [(i - 1) * 0.34 + 0.05, 4.62, 0.30]], [0.05, 0.045, 0.01], 6), 'a2hair', { c: BLACK });
@@ -137,7 +137,7 @@ const CELL = TAU / 6, WY = 2.80;
 export const onearm = {
   build(b) {
     b.bone('pelvis', 'base', [0, 1.35, 0]); b.bone('torso', 'pelvis', [0, 1.5, 0]); b.bone('neck', 'torso', [0, 3.62, 0]); b.bone('head', 'neck', [0, 3.72, 0]); b.bone('jaw', 'torso', [0, 2.0, 0.6]); b.bone('eyes', 'head', [0, 4.29, 0.50]); b.bone('pupils', 'eyes', [0, 4.29, 0.50]); b.bone('dead', 'head', [0, 4.29, 0.62]); b.bone('browL', 'head', [0.40, 4.62, 0.62]); b.bone('browR', 'head', [-0.40, 4.62, 0.62]); b.bone('crown', 'head', [0, 4.75, 0]);
-    for (const s of SIDES) { const x = 0.66 * SX[s]; b.hose('th' + s, 'pelvis', 'ft' + s, [x, 1.38, 0], 0.98, 0.20, 0.17, { c: BLACK, seg: 10 }); shoe(b, 'ft' + s, [x * 1.04, 0, 0.05], 0.43, { sole: GOLD, spat: RED }); b.add(torus(0.21, 0.07, 5, 12), 'pelvis', { c: GOLD, p: [x, 1.24, 0], r: [PI / 2, 0, 0] }); }
+    for (const s of SIDES) { const x = 0.66 * SX[s]; b.hose('th' + s, 'pelvis', 'ft' + s, [x, 1.38, 0], 0.98, 0.20, 0.17, { c: BLACK, seg: 10 }); boot(b, 'ft' + s, [x * 1.04, 0, 0.05], 0.43, { sole: GOLD, spat: RED }); b.add(torus(0.21, 0.07, 5, 12), 'pelvis', { c: GOLD, p: [x, 1.24, 0], r: [PI / 2, 0, 0] }); }
     b.add(bbox(1.9, 0.34, 1.0, 0.10), 'pelvis', { c: BLACK, p: [0, 1.42, 0] });
     // cabinet with a real recess for the drums
     const F = 0.76; b.add(bbox(2.56, 2.14, 1.10, 0.14), 'torso', { c: T1, p: [0, 2.56, -0.25] }); b.add(bbox(2.56, 0.40, 1.10, 0.12), 'torso', { c: T1, p: [0, 3.44, F - 0.55] }); b.add(bbox(2.56, 0.84, 1.10, 0.14), 'torso', { c: T1, p: [0, 1.92, F - 0.55] });
@@ -161,7 +161,7 @@ export const onearm = {
     for (let i = 0; i < 5; i++) { const k = i - 2, x = k * 0.36, y = 4.80 - k * k * 0.055; b.add(cyl(0.16, 0.10, 0.13, 10, 0.02), 'crown', { c: BLACK, p: [x, y, 0.05], r: [0, 0, -k * 0.16] }); b.add(blob(0.135, 0.16, 0.135, 0.9, 11, 8), 'crown', { c: '#fff3b0', p: [x + k * 0.03, y + 0.17 + (k ? 0 : 0.03), 0.05], glow: 1.05, dyn: 2 + i / 5 + 0.001 }); }
     // the arm: one enormous hose with a glove round the lever knob
     b.add(cyl(0.46, 0.46, 0.30, 20, 0.05), 'torso', { c: GOLD, p: [-1.40, 2.75, 0], r: [0, 0, PI / 2] }); b.add(ball(0.30, 12, 8), 'torso', { c: BLACK, p: [-1.58, 2.75, 0] });
-    b.hose('shR', 'torso', 'haR', [-1.62, 2.75, 0], 1.35, 0.20, 0.18, { c: BLACK, seg: 10 }); glove(b, 'haR', [-1.62, 1.40, 0], 0.46, -1, { back: -1 }); b.bone('knob', 'haR', [-1.62, 0.62, 0.10]); b.add(ball(0.40, 18, 12), 'knob', { c: RED, p: [-1.62, 0.66, 0.16], gloss: 0.8 });
+    b.hose('shR', 'torso', 'haR', [-1.62, 2.75, 0], 1.35, 0.20, 0.18, { c: BLACK, seg: 10 }); mitt(b, 'haR', [-1.62, 1.40, 0], 0.46, -1, { back: -1 }); b.bone('knob', 'haR', [-1.62, 0.62, 0.10]); b.add(ball(0.40, 18, 12), 'knob', { c: RED, p: [-1.62, 0.66, 0.16], gloss: 0.8 });
     // sheriff of the slots: a ten gallon hat, a tin star, spurs. The hat goes first, then the star, then his head comes off its bolts
     b.bone('hat', 'head', [0, 4.95, 0]); for (const [n, q] of [['z1hat', 'hat'], ['z2star', 'torso'], ['a1spr', 'torso'], ['a1hurt', 'head'], ['a2hurt', 'torso'], ['a2teeth', 'jaw'], ['a2coil', 'neck']]) b.bone(n, q, b.at(q).slice());
     { const br = lathe([[0.55, -0.05], [1.28, -0.05], [1.36, 0.10], [1.30, 0.02], [0.70, 0], [0.62, 0.06], [0.58, 0.62], [0.50, 0.80], [0.26, 0.74], [0, 0.66]], 28), P = br.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), q = max(0, abs(x) - 0.6); P.setY(i, y + q * q * 0.75 - (abs(P.getZ(i)) > 0.8 ? 0.10 : 0)); if (y > 0.5) P.setX(i, x * 0.86); } br.computeVertexNormals(); b.add(br, 'z1hat', { c: '#8a4f2a', p: [0, 5.06, 0], r: [-0.06, 0, 0.05], s: [1, 1.12, 0.92] }); b.add(torus(0.62, 0.07, 5, 24), 'z1hat', { c: GOLD, p: [0, 5.17, 0], r: [PI / 2 - 0.06, 0.05, 0], s: [1, 0.92, 1] }); b.add(plate(suit('heart', 0.26), 0.05, 0.01, 4), 'z1hat', { c: RED, p: [0, 5.30, 0.60], glow: 0.4 }); }

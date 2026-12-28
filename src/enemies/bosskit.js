@@ -2,7 +2,8 @@
 // Bones named a1* / a2* turn up once a third / two thirds of the health is gone, z1* / z2* fall off then.
 import * as K from './kit.js';
 import { SIDES } from './crowd.js';
-const { cap, ball, blob, bbox, tube, lathe, clamp, smooth, SHELL, FRONT } = K, { sin, cos, abs, max, min, PI, atan2, floor } = Math, SX = { L: 1, R: -1 };
+import { sculpt, stroke, lump, press } from '../sculpt.js';
+const { cap, ball, blob, bbox, tube, lathe, cyl, clamp, smooth, SHELL, FRONT } = K, { sin, cos, abs, max, min, PI, atan2, floor } = Math, SX = { L: 1, R: -1 };
 
 export const stageOf = hp => hp > .67 ? 0 : hp > .34 ? 1 : 2;
 // keep only the triangles between two angles round Y (0 = +Z, toward +X)
@@ -32,3 +33,25 @@ export function feel(r, dt, s, st, o = {}) {
 }
 export const plaster = (b, bone, p, r, s = 1) => { for (const q of [.7, -.7]) b.add(bbox(.34 * s, .11 * s, .05, .02), bone, { cull: SHELL, c: '#ffd9ae', p, r: [r[0], r[1], q] }); };
 export const crack = (b, bone, pts, w = .03) => b.add(tube(pts, pts.map((_, i) => w * (1 - i / pts.length * .7)), 4, false), bone, { c: '#170f0d' });
+// ------------------------------------------------------------------ one clean surface at boss size (STYLE.md). Points in model units, q = how much smaller the sculpting bench is
+const small = (s, q) => s.S ? { ...s, S: s.S.map(v => v * q) } : { ...s, c: s.c.map(v => v * q), r: s.r.map(v => v * q), ...(s.melt ? { melt: s.melt * q } : {}) };
+export { stroke, lump };
+export function mold(b, bone, shapes, { cell = .08, melt = .16, q = .1, marks = [], w = .03, at = [0, 0, 0], ...o }) {
+  const g = sculpt(shapes.map(s => small(s, q)), { cell: cell * q, melt: melt * q, groove: .004, line: .0016 }); g.deleteAttribute('uv'); g.scale(1 / q, 1 / q, 1 / q); b.add(g, bone, { ...o, p: at });
+  for (const m of marks) { const P = press(m.map(p => p.map(v => v * q)), .0004).map(p => p.map(v => v / q)); const n = P.length - 1; b.add(tube(P, P.map((_, i) => w * (.25 + .75 * sin(i / n * PI))), 4, false), bone, { c: '#170f0d', p: at, s: o.s }); }
+}
+// one glove: slim knuckles, plump tips, three ink darts, a rolled cuff. Same call as the shared glove
+export function mitt(b, bone, p, s, side, { back = 1, pose = 'open', c = '#ffffff' } = {}) {
+  const f = pose === 'fist', B = back, G = f ? [-1, 0, 1].map(i => stroke([[i * .36, -.76, -.06], [i * .39, -1.14, .10], [i * .39, -1.08, .44], [i * .36, -.74, .48]], [.19, .225, .235, .20], { id: i + 1, per: 3 })) : [-1, 0, 1].map(i => stroke([[i * .34, -.98, 0], [i * .47, -1.42, -B * .05], [i * .55, -1.84 + abs(i) * .12, -B * .24]], [.185, .205, .25], { id: i + 1, per: 3 }));
+  const T = f ? stroke([[-side * .44, -.42, .06], [-side * .66, -.74, .36], [-side * .20, -.80, .74]], [.20, .20, .235], { id: 3, per: 3 }) : stroke([[-side * .34, -.48, 0], [-side * .80, -.76, .02], [-side * 1.04, -1.20, -B * .08]], [.20, .195, .255], { id: 3, per: 3 });
+  const z = B * .5, gaps = [-1, 1].map(i => f ? [[i * .19, -.98, .7], [i * .195, -1.16, .5], [i * .195, -1.3, .16], [i * .19, -1.1, -.3]] : [[i * .17, -.92, z], [i * .20, -1.12, z], [i * .235, -1.34, z]]), darts = [-1, 0, 1].map(i => [[i * .20, -.40, B], [i * .235, -.56, B], [i * .25, -.72, B]]);
+  mold(b, bone, [lump([0, -.68, f ? .05 : 0], [.58, .50, f ? .42 : .34]), stroke([[0, -.02, 0], [0, -.5, 0]], [.29, .40]), ...G, T], { q: .06, cell: .22, melt: .22, c, glow: .1, at: p, s, marks: [...gaps, ...(f ? [] : darts)], w: .05 });
+  b.add(lathe([[.34, -.10], [.47, -.08], [.53, .02], [.49, .13], [.34, .15]], 14), bone, { c, glow: .1, p, s });
+}
+// one shoe: a fat toe that melts into the heel, on a flat sole
+export function boot(b, bone, [x, y, z], s, { c = '#170f0d', sole = '#c98a4a', spat } = {}) {
+  mold(b, bone, [lump([0, .78, .92], [.98, .74, .98]), lump([0, .72, -.30], [.66, .60, .72]), stroke([[0, .8, -.2], [0, 1.55, -.26]], [.56, .44])], { q: .07, cell: .40, melt: .7, c, at: [x, y, z], s });
+  if (spat) b.add(lathe([[.92, .84], [.78, 1.24], [.68, 1.66], [.46, 1.70]], 14, .92, 1.05), bone, { c: spat, p: [x, y, z - .26 * s], s });
+  b.add(cyl(1, 1, .24, 16, .06), bone, { c: sole, p: [x, y + s * .12, z + s * .32], s: [s * 1.02, s, s * 1.68] });
+  b.add(ball(1, 7, 4), bone, { c: '#ffffff', glow: 1, cull: [0, 1, 0, .05], p: [x - s * .34, y + s * 1.38, z + s * 1.28], s: [s * .26, s * .10, s * .18], r: [.5, 0, .35] });
+}
