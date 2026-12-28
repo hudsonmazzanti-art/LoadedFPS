@@ -13,7 +13,7 @@ const BIG = new Set(['hotel', 'showboat', 'backhouse']), PORT = [390, 844, 82], 
 for (const id of maps.split(',')) {
   const ms = await pg.evaluate(id => load(id), id); await pg.evaluate(() => step(3)); await pg.evaluate(() => gates(3)); console.log(`== ${id} built in ${ms.toFixed(0)}ms`);
   if (what !== 'check') { let max = [0, 0]; for (const [name, v] of Object.entries({ ...(BIG.has(id) ? {} : VIEWS.all), ...VIEWS[id] })) {
-    if (filter && !new RegExp(filter).test(name)) continue; const [x, y, z, yaw, pitch, o = {}] = v; const S = o.p ? PORT : DESK;
+    if (!Array.isArray(v) || filter && !new RegExp(filter).test(name)) continue; const [x, y, z, yaw, pitch, o = {}] = v; const S = o.p ? PORT : DESK;
     const i = await pg.evaluate(([S, v, o]) => { size(...S); w.setMood(o.mood || 'fight'); debug(!!o.dbg); crowd(!!o.crowd); gates(o.gates ?? 3); step(45); if (o.pulse) { w.pulse(1); step(2); } if (o.reels) { w.machines.forEach(m => m.setReels(o.reels)); step(60); } return shot(...v); }, [S, [x, y, z, yaw, pitch], o]);
     if (i.calls > 28 || i.tris > 149e3) console.log('  over', name, i.calls, i.tris); if (!o.dbg && !o.crowd) max = [Math.max(max[0], i.calls), Math.max(max[1], i.tris)]; const url = await pg.evaluate(() => document.querySelector('canvas').toDataURL('image/jpeg', .9)); fs.writeFileSync(`${OUT}/world-${id}-${name}.jpg`, Buffer.from(url.split(',')[1], 'base64')); }
     console.log('max calls', max[0], 'max tris', max[1]); }
