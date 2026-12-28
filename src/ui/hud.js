@@ -18,7 +18,7 @@ export function createHud(root, play) {
     <div class="h-top"><div class="h-pot">${I.chip}<b class="num pot-n">0</b><b class="num ride"></b></div>
       <div class="h-heat"><span class="ht-ic">${I.flame}</span><b class="num ht-n">1</b><div class="bar"><i class="fill"></i></div></div>
       <div class="h-boss"><b></b><div class="bar"><i class="lag"></i><i class="fill"></i></div><p class="bs-t"></p></div></div>
-    <div class="h-cross"><i></i><i></i><i></i><i></i><u></u></div><div class="h-hits"></div><div class="h-hurt"></div>
+    <div class="h-cross"><i></i><i></i><i></i><i></i><u></u></div><div class="h-cue" aria-live="off"></div><div class="h-hits"></div><div class="h-hurt"></div>
     <div class="h-prompt"></div>
     <div class="h-gun"><div class="h-eff"></div><div class="h-reels">${bulbs(17, 5)}<div class="rl"></div><div class="rl"></div><div class="rl"></div>
       <div class="h-ammo"><b class="num"></b><span class="num"></span></div><div class="bar am-bar"><i class="fill"></i></div></div><div class="h-weap"><b></b><span class="h-second"></span></div></div>
@@ -26,7 +26,7 @@ export function createHud(root, play) {
   root.append(hud);
   const q = s => $(hud, s), c = {};
   const E = { hpN: q('.hp-n'), hpM: q('.hp-max'), hpF: q('.hp-bar .fill'), hpL: q('.hp-bar .lag'), hp: q('.h-hp'), low: q('.h-low'), dash: q('.h-dash'), pot: q('.h-pot'), potN: q('.pot-n'), ride: q('.ride'), heat: q('.h-heat'), heatN: q('.ht-n'), heatF: q('.h-heat .fill'),
-    wave: q('.h-wave b'), left: q('.h-wave span'), mod: q('.h-mod'), boss: q('.h-boss'), bossN: q('.h-boss b'), bossF: q('.h-boss .fill'), bossL: q('.h-boss .lag'), bossT: q('.bs-t'), cross: q('.h-cross'), ticks: $$(hud, '.h-cross i'), prompt: q('.h-prompt'), eff: q('.h-eff'),
+    wave: q('.h-wave b'), left: q('.h-wave span'), mod: q('.h-mod'), boss: q('.h-boss'), bossN: q('.h-boss b'), bossF: q('.h-boss .fill'), bossL: q('.h-boss .lag'), bossT: q('.bs-t'), cue: q('.h-cue'), cross: q('.h-cross'), ticks: $$(hud, '.h-cross i'), prompt: q('.h-prompt'), eff: q('.h-eff'),
     reels: q('.h-reels'), rl: $$(hud, '.rl'), am: q('.h-ammo b'), mag: q('.h-ammo span'), amF: q('.am-bar .fill'), weap: q('.h-weap b'), second: q('.h-second'), hand: q('.h-hand'), handC: q('.hh-cards'), handN: q('.hh-name span'), handM: q('.hh-name b'), frenzy: q('.h-frenzy') };
   const strips = E.rl.map(r => { const s = stripCanvas(); r.append(s); r.append(el('<em></em>')); return s; });
   const effs = {};
@@ -62,6 +62,7 @@ export function createHud(root, play) {
     const mk = s.mod?.name || ''; if (set('mod', mk)) { E.mod.hidden = !mk; if (mk) { E.mod.textContent = mk; E.mod.style.setProperty('--c', s.mod.color); } }
     const cn = s.charms?.length || 0; if (set('charms', cn)) { const box = q('.h-charms'); box.innerHTML = (s.charms || []).map(id => charmSVG(id)).join(''); box.hidden = !cn; }
     const bk = s.boss?.name || ''; if (set('boss', bk)) { E.boss.hidden = !bk; lagBoss = 1; hud.classList.toggle('bossy', !!bk); root.classList.toggle('bossing', !!bk); if (bk) { E.bossN.textContent = bk; anim(E.boss, [{ opacity: 0, transform: 'scaleX(.3)' }, { opacity: 1, transform: 'none' }], 600, { easing: SPRING }); } }
+    const say = s.boss?.cue || ''; if (set('cue', say)) { E.cue.classList.toggle('on', !!say); if (say) { E.cue.textContent = say; anim(E.cue, [{ transform: 'translate(-50%,0) scale(1.5)' }, { transform: 'translate(-50%,0)' }], 220, { easing: SPRING }); } }
     if (s.boss) { if (set('bst', s.boss.text || '')) { E.bossT.textContent = s.boss.text || ''; E.bossT.hidden = !s.boss.text; if (s.boss.text) anim(E.bossT, [{ transform: 'scale(1.12)' }, { transform: 'none' }], 240, { easing: SPRING }); } if (set('bso', !!s.boss.open)) E.boss.classList.toggle('open', !!s.boss.open); if (set('bsg', !!s.boss.guard)) E.boss.classList.toggle('guard', !!s.boss.guard); sx(E.bossF, 'bf', s.boss.frac); lagBoss += (s.boss.frac - lagBoss) * Math.min(1, dt * 3); sx(E.bossL, 'bl', lagBoss); }
     const sp = Math.round(Math.max(4, s.spread || 0)); if (set('spr', sp)) for (let i = 0; i < 4; i++) E.ticks[i].style.transform = `rotate(${i * 90}deg) translateY(${-sp}px)`;
     const pr = s.prompt || ''; if (set('prompt', pr)) { if (pr) { E.prompt.textContent = pr; anim(E.prompt, [{ transform: 'translateY(8px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 220); } hud.classList.toggle('prompting', !!pr); }
@@ -175,6 +176,7 @@ export function createPops(root, play) {
     wheel(on, y) { wheeling = on; root.classList.toggle('wheeling', on); if (on) lay.style.setProperty('--wy', y + 'px'); else { if (held) { const h = held; held = null; api.announce(...h); } const q = heldT; heldT = []; for (const x of q) api.toast(...x); } },
     clear() { held = null; heldT = []; for (const w of [...lay.querySelectorAll('.wheel')]) w.remove(); if (wheeling) api.wheel(false); for (const n of [...live]) { clearTimeout(n._t); n.remove(); } live.clear(); },
     toast(text, tone = 'info') {
+      if (root.classList.contains('bossing')) return; // boss fights keep the screen clear
       if (wheeling) { heldT = heldT.filter(x => x[0] !== text).slice(-1); heldT.push([text, tone]); return; }
       for (const n of [...toasts.children]) if (n.textContent === text) { clearTimeout(n._t); live.delete(n); n.remove(); }
       while (toasts.children.length > 1) { const n = toasts.firstElementChild; clearTimeout(n._t); live.delete(n); n.remove(); }

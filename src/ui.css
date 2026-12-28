@@ -610,3 +610,11 @@
 @media(max-height:500px){.beat .r-hero h1{font-size:36px;max-width:7.5em}.beat .r-m{width:78px!important}}
 @media(min-width:760px) and (min-height:501px){.beat .r-hero h1{max-width:none;font-size:clamp(34px,min(8.5vw,8vh),64px);white-space:nowrap}}
 @media(max-height:500px){.beat .r-hero h1.r-hero h1,.beat .r-hero h1{font-size:32px;max-width:7em}}
+.h-cue{position:absolute;left:50%;top:calc(50% + 34px);transform:translate(-50%,0);white-space:nowrap;padding:5px 16px 8px;border-radius:12px;background:var(--grain),var(--red);color:var(--cream);font:400 23px/1.1 var(--disp);box-shadow:0 0 0 3px var(--ink),0 5px 0 2px var(--ink);-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;visibility:hidden}.h-cue.on{visibility:visible}
+@media(max-height:500px){.h-cue{font-size:19px;top:calc(50% - 52px);padding:3px 13px 5px}}
+/* boss fights: your health, one slim bar, one short line. Nothing else */
+.bossing .h-pot,.bossing .h-heat,.bossing .h-side,.bossing .h-eff,.bossing .h-weap,.bossing .t-reload span,.bossing .p-toasts,.bossing .machine,.bossing .jack,.bossing .announce:not(.versus),.bossing .h-frenzy{display:none!important}
+.bossing .h-boss.h-boss.h-boss{position:absolute;top:0;left:50%;width:min(46vw,440px);max-width:none;margin:0;transform:none;translate:-50% 0;display:block;text-align:center}
+.bossing .h-top.h-top{left:0;right:0;width:auto;margin:0}.bossing .h-boss.h-boss b{display:none}.bossing .h-boss.h-boss .bar{height:9px}
+.bossing .bs-t.bs-t{background:none;box-shadow:none;color:var(--cream);-webkit-text-stroke:4px var(--ink);paint-order:stroke fill;font-size:18px;padding:0!important;margin:4px auto 0!important;white-space:nowrap;width:max-content;max-width:none;position:relative;left:50%;translate:-50% 0}.bossing .h-boss.open .bs-t{color:var(--mus)}
+.bossing .versus{height:clamp(84px,15vh,150px)}
