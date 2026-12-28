@@ -13,7 +13,7 @@ export class Space {
   }
   near(x, z) { if (this.of !== this.c) return this.c; const i = Math.floor((x - this.b.minX) / 3) + 1, j = Math.floor((z - this.b.minZ) / 3) + 1; return i < 0 || j < 0 || i >= this.gw || j >= this.gh ? this.c : this.lists[j * this.gw + i]; }
   groundAt(x, z, r, feet) {
-    let g = 0;
+    let g = this.base || 0; // base: how high the floor is flooded
     for (const b of this.near(x, z)) {
       if (b.maxY > feet + STEP || b.maxY <= g) continue;
       const dx = x - Math.max(b.minX, Math.min(x, b.maxX)), dz = z - Math.max(b.minZ, Math.min(z, b.maxZ));

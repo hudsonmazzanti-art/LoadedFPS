@@ -61,7 +61,7 @@ export function createInput(canvas, ui, settings) {
   const dropStick = () => { drawStick(0, 0); T.stick.classList.remove('on'); T.stick.style.cssText = ''; };
   const cap = (el, id) => { try { el.setPointerCapture(id); } catch {} }, fat = e => Math.max(e.width || 0, e.height || 0) > 110;
   const base = () => { const b = mv.b; T.stick.style.left = (mv.x - b.left) + 'px'; T.stick.style.top = (mv.y - b.top) + 'px'; };
-  const startMove = e => { mv = { id: e.pointerId, x: e.clientX, y: e.clientY, b: T.move.getBoundingClientRect(), go: false }; st.mx = st.mz = 0; drawStick(0, 0); base(); T.stick.style.bottom = T.stick.style.right = 'auto'; T.stick.classList.add('on'); };
+  const startMove = e => { mv = { id: e.pointerId, t0: e.timeStamp, x: e.clientX, y: e.clientY, b: T.move.getBoundingClientRect(), go: false }; st.mx = st.mz = 0; drawStick(0, 0); base(); T.stick.style.bottom = T.stick.style.right = 'auto'; T.stick.classList.add('on'); };
   T.move.addEventListener('pointerdown', e => {
     if (e.pointerType === 'mouse') return; e.preventDefault(); cap(T.move, e.pointerId); if (mv?.go || (mv && fat(e))) return; startMove(e); // a grip that never moved gives way to a real thumb
   });
@@ -74,7 +74,7 @@ export function createInput(canvas, ui, settings) {
     const E = Math.PI / 4, a = Math.atan2(y, x), n = Math.round(a / E) * E, u = Math.abs(a - n) / (E / 2), t = n + Math.sign(a - n) * E / 2 * u ** 1.6;
     st.mx = Math.cos(t) * q; st.mz = Math.sin(t) * q;
   });
-  const endMove = e => { if (mv && e.pointerId === mv.id) { mv = null; st.mx = st.mz = 0; dropStick(); } };
+  const endMove = e => { if (mv && e.pointerId === mv.id) { if (!mv.go && e.type === 'pointerup' && e.timeStamp - mv.t0 < 260) st.tapAt = { x: mv.x / innerWidth, y: mv.y / innerHeight }; mv = null; st.mx = st.mz = 0; dropStick(); } };
   T.move.addEventListener('lostpointercapture', endMove);
 
   // look: px to radians. Speed is measured on the events' own clock, so frame rate and event rate do not matter. Slow is fine work, a quick swipe turns you right round
@@ -109,7 +109,7 @@ export function createInput(canvas, ui, settings) {
     });
     const up = e => {
       const l = looks.get(e.pointerId); if (l?.el !== el) return; looks.delete(e.pointerId); clearTimeout(l.timer); if (steer === e.pointerId) { steer = null; lead.x = lead.y = 0; for (const [id, o] of looks) if (o.moved) steer = id; }
-      const age = e.timeStamp - l.t0, d = Math.max(l.far, Math.hypot(e.clientX - l.x0, e.clientY - l.y0)); if (press && !l.moved && !l.done && e.type === 'pointerup' && (age < 150 ? d < ROLL : age < 280 && d < 14)) press(l); release?.();
+      const age = e.timeStamp - l.t0, d = Math.max(l.far, Math.hypot(e.clientX - l.x0, e.clientY - l.y0)); if (press && !l.moved && !l.done && e.type === 'pointerup' && (age < 150 ? d < ROLL : age < 280 && d < 14)) press(l); if (!press && e.type === 'pointerup' && age < 260 && d < 12 && !l.edge) st.tapAt = { x: l.x0 / innerWidth, y: l.y0 / innerHeight }; release?.(); // a short tap on the picture: rooms asks what was under it
     };
     ups.push(up); el.addEventListener('lostpointercapture', up);
   };
@@ -128,7 +128,7 @@ export function createInput(canvas, ui, settings) {
   let idle = null, padMove = false, kbMove = false, padFire = false;
   return {
     st, lock,
-    setActive(v) { st.active = v; clear(); st.dashX = null; st.jump = st.dash = st.reload = st.swap = st.use = st.pause = st.firePressed = false; ui.setTouch(v && st.device === 'touch'); if (!v && document.pointerLockElement) document.exitPointerLock(); },
+    setActive(v) { st.active = v; clear(); st.dashX = null; st.jump = st.dash = st.reload = st.swap = st.use = st.pause = st.firePressed = false; st.tapAt = null; ui.setTouch(v && st.device === 'touch'); if (!v && document.pointerLockElement) document.exitPointerLock(); },
     poll(dt) {
       if (owe.x || owe.y) { const k = 1 - Math.exp(-dt * 38), x = owe.x * k, y = owe.y * k; turn(x, y, .3); owe.x -= x; owe.y -= y; if (Math.abs(owe.x) + Math.abs(owe.y) < .3) owe.x = owe.y = 0; }
       if (lead.x || lead.y) { const l = looks.get(steer); if (!l || (idle?.l === l && idle.t === l.t && (idle.n += dt) > .03)) { st.lookX -= lead.x; st.lookY -= lead.y; lead.x = lead.y = 0; } else if (idle?.l !== l || idle.t !== l.t) idle = { l, t: l.t, n: 0 }; } // the finger stopped: so does the view
